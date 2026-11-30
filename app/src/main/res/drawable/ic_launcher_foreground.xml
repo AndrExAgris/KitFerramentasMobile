@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ícone "tools" da Tabler Icons (MIT), traço 1,75 do Open Design, na zona segura do ícone adaptativo. -->
+<!-- Caixa de ferramentas: alça, tampa, corpo e fecho, em formas cheias para ler bem pequeno.
+     Desenhada dentro da zona segura do ícone adaptativo (círculo de 66 dp no centro de 108 dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="2.25"
-        android:scaleY="2.25"
-        android:translateX="27"
-        android:translateY="27">
-        <path
-            android:pathData="M3 21h4l13 -13a1.5 1.5 0 0 0 -4 -4l-13 13v4M14.5 5.5l4 4M12 8l-5 -5l-4 4l5 5M7 8l-1.5 1.5M16 12l5 5l-4 4l-5 -5M16 17l-1.5 1.5"
-            android:strokeWidth="1.75"
-            android:strokeColor="@color/od_laranja_sobre"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
+    <group android:pivotX="54" android:pivotY="55" android:scaleX="1.1" android:scaleY="1.1">
+    <!-- Alça -->
+    <path
+        android:pathData="M43,46 V41 a4,4 0 0 1 4,-4 H61 a4,4 0 0 1 4,4 V46"
+        android:strokeWidth="4.5"
+        android:strokeColor="@color/od_laranja_sobre"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Tampa e corpo, com uma fresta entre eles; o fecho atravessa a fresta. -->
+    <path
+        android:fillColor="@color/od_laranja_sobre"
+        android:pathData="M33,46 H75 a4,4 0 0 1 4,4 V54 H29 V50 a4,4 0 0 1 4,-4 Z
+            M29,57 H79 V70 a4,4 0 0 1 -4,4 H33 a4,4 0 0 1 -4,-4 Z
+            M50,51 H58 V60 H50 Z" />
     </group>
 </vector>

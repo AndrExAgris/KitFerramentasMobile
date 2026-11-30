@@ -39,7 +39,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.andrexagris.ferramentas.base.Serie
+import io.github.andrexagris.ferramentas.servicos.MotorWifi
 import io.github.andrexagris.ferramentas.base.Sons
 import io.github.andrexagris.ferramentas.base.AvisoLocalizacaoDesligada
 import io.github.andrexagris.ferramentas.base.portaWifi
@@ -131,9 +131,8 @@ fun distanciaRssi(rssi: Int, freqMhz: Int, potenciaRoteadorDbm: Double = 20.0): 
 private fun InfoWifi() {
     val c = LocalContext.current
     val wifi = rememberEstadoWifi()
-    val serie = remember { Serie(120) }
-    val rssiAtual by rememberUpdatedState(wifi.rssi)
-    LaunchedEffect(Unit) { while (true) { rssiAtual?.let { serie.add(it.toFloat()) }; delay(1000) } }
+    DisposableEffect(Unit) { MotorWifi.adquirir(c, "wifi.info"); onDispose { MotorWifi.liberar("wifi.info") } }
+    val serie = MotorWifi.rssi
     if (!portaWifi(wifi, precisaSinal = false)) return
     val info = wifi.info
     val rede = c.infoRede()
@@ -275,10 +274,11 @@ private fun MelhorCanal() {
 private fun PontoCego() {
     val wifi = rememberEstadoWifi(500)
     var som by rememberSaveable { mutableStateOf(false) }
-    val serie = remember { Serie(240) }
-    // rememberUpdatedState: os laços abaixo leem sempre o sinal atual (sem isso, ficavam com o da abertura).
+    val c = LocalContext.current
+    DisposableEffect(Unit) { MotorWifi.adquirir(c, "wifi.ponto-cego"); onDispose { MotorWifi.liberar("wifi.ponto-cego") } }
+    val serie = MotorWifi.rssi
+    // rememberUpdatedState: o laço do som lê sempre o sinal atual (sem isso, ficava com o da abertura).
     val rssiAtual by rememberUpdatedState(wifi.rssi)
-    LaunchedEffect(Unit) { while (true) { rssiAtual?.let { serie.add(it.toFloat()) }; delay(500) } }
     LaunchedEffect(som) { while (som) { rssiAtual?.let { Sons.bipe(400.0 + (it + 100) * 15.0, 60) }; delay(700) } }
     io.github.andrexagris.ferramentas.base.ManterTelaLigada()
     if (!portaWifi(wifi)) return

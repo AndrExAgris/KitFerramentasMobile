@@ -17,6 +17,15 @@ import io.github.andrexagris.ferramentas.widgets.WidgetBateria
 import io.github.andrexagris.opendesign.OpenDesignTema
 import io.github.andrexagris.opendesign.rememberOdPreferencias
 import kotlinx.coroutines.launch
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import io.github.andrexagris.ferramentas.dados.dataStore
+import io.github.andrexagris.ferramentas.servicos.ChavesColeta
+import io.github.andrexagris.ferramentas.servicos.ColetaAppAberto
+import io.github.andrexagris.ferramentas.servicos.ServicoColeta
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Única Activity do app. O fundo vai atrás das barras do sistema; o OdTelaApp cuida das áreas seguras. */
 class MainActivity : ComponentActivity() {
@@ -27,6 +36,20 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         lerPedido(intent)
+        // "Ferramentas em segundo plano": com o app na frente, GPS, bateria e Wi-Fi já vão medindo.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                try {
+                    dataStore.data.map { it[booleanPreferencesKey(ChavesColeta.ABERTO)] ?: true }.distinctUntilChanged().collect { ligado ->
+                        if (ligado) ColetaAppAberto.ligar(this@MainActivity) else ColetaAppAberto.desligar()
+                    }
+                } finally {
+                    ColetaAppAberto.desligar()
+                }
+            }
+        }
+        // Coleta com o app fechado: o serviço só pode começar com o app na frente.
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { ServicoColeta.atualizar(this@MainActivity) } }
         setContent {
             var prefs by rememberOdPreferencias()
             OpenDesignTema(prefs) { App(prefs, ferramentaPedida, { ferramentaPedida = null }) { prefs = it } }

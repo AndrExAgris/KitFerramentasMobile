@@ -8,6 +8,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
 import androidx.navigation.NavBackStackEntry
@@ -112,6 +115,7 @@ fun App(prefs: OdPreferencias, ferramentaPedida: String? = null, aoAbrirPedida: 
                     prefs, aoMudarPrefs, versao = BuildConfig.VERSION_NAME, toasts = toasts,
                     aoAbrirLicencas = { nav.navigate(ROTA_LICENCAS) }, barraInferior = barra,
                 ) {
+                    ConfigSegundoPlano()
                     OdGrupoConfig("Ferramentas") {
                         val escondidas = estado.indisponiveis(Catalogo.ferramentas)
                         OdLinhaInterruptor(
@@ -163,4 +167,33 @@ private fun NavBackStackEntry.argumento(nome: String): String? = arguments?.getS
 @Composable
 private fun VoltarSeInvalido(nav: NavHostController) {
     LaunchedEffect(Unit) { nav.popBackStack() }
+}
+
+/** Configuração geral da coleta em segundo plano e o resumo do que coleta com o app fechado. */
+@Composable
+private fun ConfigSegundoPlano() {
+    val c = androidx.compose.ui.platform.LocalContext.current
+    var aberto by io.github.andrexagris.ferramentas.dados.rememberAjusteBool(io.github.andrexagris.ferramentas.servicos.ChavesColeta.ABERTO, true)
+    val gps by io.github.andrexagris.ferramentas.dados.rememberAjusteBool(io.github.andrexagris.ferramentas.servicos.ChavesColeta.FECHADO_GPS, false)
+    val bateria by io.github.andrexagris.ferramentas.dados.rememberAjusteBool(io.github.andrexagris.ferramentas.servicos.ChavesColeta.FECHADO_BATERIA, false)
+    val escopo = androidx.compose.runtime.rememberCoroutineScope()
+    fun desligarFechado(chave: String) = escopo.launch {
+        io.github.andrexagris.ferramentas.dados.Ajustes.definirBool(c, chave, false)
+        io.github.andrexagris.ferramentas.servicos.ServicoColeta.atualizar(c)
+    }
+    OdGrupoConfig("Ferramentas em segundo plano") {
+        OdLinhaInterruptor(
+            "Medir com o app aberto", aberto, { aberto = it },
+            "Enquanto o app está aberto, mesmo em outra tela, o GPS já procura sinal e a bateria e o Wi-Fi já vão medindo, para os dados estarem prontos ao abrir a ferramenta. Gasta um pouco mais de bateria.",
+            FtIcones.Satellite,
+        )
+        if (gps) OdLinhaInterruptor("GPS com o app fechado", true, { if (!it) desligarFechado(io.github.andrexagris.ferramentas.servicos.ChavesColeta.FECHADO_GPS) },
+            "Ligado em Status do GNSS ou Coordenadas. Toque para parar.", FtIcones.MapPin)
+        if (bateria) OdLinhaInterruptor("Corrente da bateria com o app fechado", true, { if (!it) desligarFechado(io.github.andrexagris.ferramentas.servicos.ChavesColeta.FECHADO_BATERIA) },
+            "Ligado em Corrente e potência. Toque para parar.", FtIcones.Bolt)
+        if (!gps && !bateria) io.github.andrexagris.opendesign.OdLinhaConfig(
+            "Com o app fechado: nada coleta",
+            descricao = "Para continuar com o app fechado, ligue a opção dentro da ferramenta (Status do GNSS, Coordenadas, Corrente e potência, Histórico da bateria, Tendência do tempo, Franquia, Monitor de hosts).",
+        )
+    }
 }

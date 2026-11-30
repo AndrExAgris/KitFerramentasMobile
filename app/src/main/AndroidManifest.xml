@@ -108,6 +108,15 @@
         </service>
 
         <service
+            android:name=".servicos.ServicoColeta"
+            android:exported="false"
+            android:foregroundServiceType="specialUse|location">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Coleta que a pessoa liga em cada ferramenta (GPS, corrente da bateria) para os dados estarem prontos ao abrir o app." />
+        </service>
+
+        <service
             android:name=".servicos.ServicoVelocidade"
             android:exported="false"
             android:foregroundServiceType="specialUse">

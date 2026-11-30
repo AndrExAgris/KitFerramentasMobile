@@ -111,6 +111,7 @@ object Tipos {
     const val PONTO = "ponto"
     const val CARREGADOR = "carregador"
     const val STANDBY = "standby"
+    const val SAUDE_BATERIA = "saude-bateria"
     const val APPS_REDE = "apps-rede"
     const val SITIO = "sitio"
 }

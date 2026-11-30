@@ -100,7 +100,7 @@ Caminho de uma ferramenta: Início → grupo → lista por seção → tela da f
 
 | Grupo | Seções | Ferramentas |
 | --- | --- | --- |
-| Bateria | Ao vivo, Saúde, Testes, Histórico | 11 |
+| Bateria | Ao vivo, Saúde, Testes, Histórico | 12 |
 | Internet | Uso de dados, Wi-Fi, Diagnóstico | 25 |
 | Sinais | Rede celular, Bluetooth, Outros rádios | 7 |
 | NFC | Ler, Gravar, Proteger, Avançado, Automação | 13 |
@@ -112,7 +112,7 @@ Caminho de uma ferramenta: Início → grupo → lista por seção → tela da f
 | Câmera | Códigos, Imagem, Documentos, Flash | 9 |
 | Saúde | Coração, Atividade | 4 |
 | Aparelho | Informações, Testes, Desempenho, Uso e armazenamento | 11 |
-| Estatística | Probabilidade | 3 |
+| Estatística | Probabilidade | 4 |
 | Utilidades | Geral | 5 |
 
 **Recursos gerais do app** (não são ferramentas):
@@ -125,7 +125,7 @@ Caminho de uma ferramenta: Início → grupo → lista por seção → tela da f
 
 ## Catálogo de ferramentas
 
-São 130 ferramentas (as 128 originais, menos 3 removidas depois dos testes da v0.1.0, mais 5 pedidas depois). A coluna "Seus aparelhos" diz se roda no S20 FE e no A24: **Os dois**, **Os dois (limitado)**, **Só A24**, **Verificar** (testar no aparelho) ou **Aparelho futuro** (falta hardware; fica em cinza). Dificuldade: F = fácil, M = média, D = difícil.
+São 132 ferramentas (as 128 originais, menos 3 removidas depois dos testes da v0.1.0, mais 7 pedidas depois). A coluna "Seus aparelhos" diz se roda no S20 FE e no A24: **Os dois**, **Os dois (limitado)**, **Só A24**, **Verificar** (testar no aparelho) ou **Aparelho futuro** (falta hardware; fica em cinza). Dificuldade: F = fácil, M = média, D = difícil.
 
 ### Bateria
 
@@ -138,6 +138,7 @@ São 130 ferramentas (as 128 originais, menos 3 removidas depois dos testes da v
 | Capacidade estimada (mAh) contra a de fábrica | Saúde | Os dois | M | `BATTERY_PROPERTY_CHARGE_COUNTER` + nível | Confiável só numa carga longa (ex.: 20% a 100%) |
 | Ciclos de carga | Saúde | Só A24 | F | `EXTRA_CYCLE_COUNT` (Android 14+) | Samsung pode não preencher: testar |
 | Saúde % oficial (SoH) | Saúde | Só A24 | M | `BATTERY_PROPERTY_STATE_OF_HEALTH` (Android 14+) | Exige `BATTERY_STATS` via ADB ou Shizuku |
+| Teste de saúde (guiado: carga e uso de meia hora cada) | Saúde | Os dois | M | Contagem de carga + nível | Estimativa da capacidade e da saúde para aparelhos que não informam |
 | Teste de consumo em standby | Testes | Os dois | M | Foreground service + `CHARGE_COUNTER` e `CURRENT_NOW` | Usuário escolhe a duração (ex.: 10 min) e apaga a tela; resultado: mA médio, %/hora, autonomia. Mede consumo, não saúde |
 | Teste de carregador e cabo | Testes | Os dois | F | `CURRENT_NOW` + voltagem | Comparar na mesma faixa de nível |
 | Histórico e gráficos de nível, temperatura e corrente | Histórico e alertas | Os dois | M | Serviço + Room | Intervalos que não gastem bateria |
@@ -328,6 +329,7 @@ No A24 o NFC depende do mercado, por isso tudo aqui está como "Verificar". MIFA
 | Dados (expressões como 2d6, 1d20+3, 3d6+1d4) | Probabilidade | Os dois | M | Cálculo puro | Inspirado no AnyDice: curva e probabilidade de cada valor |
 | Moedas (X caras em N lançamentos) | Probabilidade | Os dois | F | Binomial |  |
 | Compra de cartas (pelo menos uma do tipo) | Probabilidade | Os dois | F | Hipergeométrica | Ex.: terrenos no Magic; também a chance de cada quantidade |
+| Próxima carta (contando as que saíram) | Probabilidade | Os dois | F | Contagem de cartas | Baralho comum, com curingas, dois baralhos, truco, Uno ou personalizado |
 
 ### Removidas depois dos testes da v0.1.0
 

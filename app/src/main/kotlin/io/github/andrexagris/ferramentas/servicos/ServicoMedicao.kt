@@ -65,6 +65,26 @@ sealed interface TarefaMedicao {
     ) : TarefaMedicao {
         val amostras: Int get() = leituras.size
     }
+    /** Teste guiado de saúde da bateria (veja TesteSaude.kt). */
+    data class SaudeBateria(
+        val inicio: Long,
+        val fase: FaseSaude,
+        val inicioFase: Long,
+        val nivelInicioFase: Float,
+        val nivelAgora: Float = nivelInicioFase,
+        val mahFase: Float = 0f,
+        val deltaFase: Float = 0f,
+        val mahCarga: Float = 0f,
+        val deltaCarga: Float = 0f,
+        val pausado: Boolean = false,
+        val resistenciaMohm: Float? = null,
+        val leituras: List<Pair<Long, Float>> = emptyList(),
+        val fabricaMah: Int? = null,
+        val resultado: ResultadoSaude? = null,
+        val erro: String? = null,
+    ) : TarefaMedicao {
+        val terminou: Boolean get() = resultado != null || erro != null
+    }
     data class Trajeto(val inicio: Long, val pontos: List<PontoTrajeto>, val distanciaM: Double) : TarefaMedicao
     data class LogCelular(val inicio: Long, val registros: List<RegistroCelular>) : TarefaMedicao
 }
@@ -86,6 +106,7 @@ class ServicoMedicao : Service() {
             ACAO_STANDBY -> iniciarStandby(intent.getLongExtra(EXTRA_DURACAO, 10 * 60_000L), intent.getLongExtra(EXTRA_INTERVALO, 60_000L))
             ACAO_TRAJETO -> iniciarTrajeto()
             ACAO_LOG_CELULAR -> iniciarLogCelular()
+            ACAO_SAUDE -> iniciarTesteSaude(intent.getIntExtra(EXTRA_FABRICA, 0).takeIf { it > 0 })
             ACAO_PARAR -> parar()
         }
         return START_NOT_STICKY
@@ -165,6 +186,50 @@ class ServicoMedicao : Service() {
         }
     }
 
+    private fun iniciarTesteSaude(fabricaMah: Int?) {
+        encerrarTarefaAtual()
+        primeiroPlano("Teste de saúde da bateria: fase de carga.", io.github.andrexagris.ferramentas.base.TIPO_USO_ESPECIAL)
+        // Leituras a cada 5 s também com a tela apagada (na fase de carga o aparelho está na tomada).
+        travaCpu = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Ferramentas:saude").apply {
+            setReferenceCounted(false); acquire(4 * 3_600_000L)
+        }
+        trabalho = escopo.rodarTesteSaude(this, fabricaMah,
+            atualizar = { e ->
+                val anterior = estado.value as? TarefaMedicao.SaudeBateria
+                estado.value = e
+                if (anterior?.fase != e.fase || e.leituras.size % 12 == 0) atualizarNotificacao(when (e.fase) {
+                    FaseSaude.Carga -> "Teste de saúde: carregando, nível subiu ${(e.nivelAgora - e.nivelInicioFase).toInt()} pontos."
+                    FaseSaude.Desconectar -> "Teste de saúde: desconecte o carregador e use normalmente."
+                    FaseSaude.Uso -> if (e.pausado) "Teste de saúde: pausado enquanto carrega." else "Teste de saúde: em uso, nível caiu ${e.deltaFase.toInt()} pontos."
+                })
+            },
+            aviso = { titulo, texto ->
+                getSystemService(android.app.NotificationManager::class.java).notify(IdsNotificacao.SERVICO_MEDICAO + 2,
+                    NotificationCompat.Builder(this, Canais.ALERTAS).setSmallIcon(R.drawable.ic_notificacao).setContentTitle(titulo).setContentText(texto)
+                        .setContentIntent(intentAbrirApp()).setAutoCancel(true).build())
+            },
+            fim = { r, erro ->
+                val atual = estado.value as? TarefaMedicao.SaudeBateria
+                if (atual != null) estado.value = atual.copy(resultado = r, erro = erro)
+                if (r != null) escopo.launch {
+                    val c = this@ServicoMedicao
+                    BancoDados.de(c).itens().salvar(ItemSalvo.de(Tipos.SAUDE_BATERIA, "Teste de saúde", mapOf(
+                        "capacidade" to r.capacidadeMah, "saude" to r.saudePct, "margem" to r.margemPct, "resistencia" to r.resistenciaMohm,
+                        "capCarga" to r.capCarga, "capUso" to r.capUso,
+                    )))
+                    io.github.andrexagris.ferramentas.dados.Ajustes.definirFloat(c, io.github.andrexagris.ferramentas.base.ChavesCapacidade.MEDIDA_MAH, r.capacidadeMah)
+                    io.github.andrexagris.ferramentas.dados.Ajustes.definirTexto(c, io.github.andrexagris.ferramentas.base.ChavesCapacidade.MEDIDA_QUANDO, System.currentTimeMillis().toString())
+                }
+                getSystemService(android.app.NotificationManager::class.java).notify(IdsNotificacao.SERVICO_MEDICAO + 2,
+                    NotificationCompat.Builder(this, Canais.ALERTAS).setSmallIcon(R.drawable.ic_notificacao)
+                        .setContentTitle(if (r != null) "Teste de saúde concluído" else "Teste de saúde interrompido")
+                        .setContentText(r?.saudePct?.let { "Saúde estimada: ${num(it, 0)}%" } ?: r?.let { "Capacidade: ${num(it.capacidadeMah, 0)} mAh" } ?: erro)
+                        .setContentIntent(intentAbrirApp()).setAutoCancel(true).build())
+                pararServico()
+            },
+        )
+    }
+
     @SuppressLint("MissingPermission")
     private fun iniciarTrajeto() {
         encerrarTarefaAtual()
@@ -212,6 +277,7 @@ class ServicoMedicao : Service() {
     private fun parar() {
         val e = estado.value
         if (e is TarefaMedicao.Standby && e.resultado == null) estado.value = TarefaMedicao.Nenhuma
+        if (e is TarefaMedicao.SaudeBateria && !e.terminou) estado.value = TarefaMedicao.Nenhuma
         pararServico()
     }
 
@@ -233,15 +299,18 @@ class ServicoMedicao : Service() {
         const val ACAO_TRAJETO = "trajeto"
         const val ACAO_LOG_CELULAR = "log-celular"
         const val ACAO_PARAR = "parar"
+        const val ACAO_SAUDE = "saude-bateria"
+        const val EXTRA_FABRICA = "fabrica"
         const val EXTRA_DURACAO = "duracao"
         const val EXTRA_INTERVALO = "intervalo"
 
         val estado = MutableStateFlow<TarefaMedicao>(TarefaMedicao.Nenhuma)
         val estadoAtual: StateFlow<TarefaMedicao> get() = estado
 
-        fun iniciar(c: Context, acao: String, duracaoMs: Long? = null, intervaloMs: Long? = null) {
+        fun iniciar(c: Context, acao: String, duracaoMs: Long? = null, intervaloMs: Long? = null, fabricaMah: Int? = null) {
             c.startForegroundService(Intent(c, ServicoMedicao::class.java).setAction(acao).apply {
                 duracaoMs?.let { putExtra(EXTRA_DURACAO, it) }
+                fabricaMah?.let { putExtra(EXTRA_FABRICA, it) }
                 intervaloMs?.let { putExtra(EXTRA_INTERVALO, it) }
             })
         }

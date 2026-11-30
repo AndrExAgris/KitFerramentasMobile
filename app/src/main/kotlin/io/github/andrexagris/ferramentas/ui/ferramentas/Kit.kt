@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -115,6 +116,7 @@ fun FtCampo(
     sufixo: String? = null,
     linhas: Int = 1,
     erro: String? = null,
+    acaoFinal: (@Composable () -> Unit)? = null,
 ) {
     OutlinedTextField(
         valor, aoMudar, modifier.fillMaxWidth(),
@@ -123,6 +125,7 @@ fun FtCampo(
         suffix = sufixo?.let { { Text(it) } },
         isError = erro != null,
         supportingText = erro?.let { { Text(it) } },
+        trailingIcon = acaoFinal,
         shape = RoundedCornerShape(OdRaios.controle),
         textStyle = OdTema.tipografia.ui.copy(fontSize = OdTema.tipografia.uiSubtitulo.fontSize),
         keyboardOptions = if (numerico) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions.Default,
@@ -190,6 +193,29 @@ fun FtAvisoVolume(ativo: Boolean = true) {
         value = false
     }
     if (zerado) FtNota("O volume de mídia está no zero. Aumente pelos botões de volume para ouvir o som.")
+}
+
+/**
+ * Interruptor "Continuar com o app fechado" de uma fonte de coleta (ChavesColeta). Ao mudar, grava e
+ * liga ou para o ServicoColeta. Com o app fechado nada coleta sem isto.
+ */
+@Composable
+fun FtColetaFechado(chave: String, descricao: String) {
+    val c = androidx.compose.ui.platform.LocalContext.current
+    val ligado by io.github.andrexagris.ferramentas.dados.rememberAjusteBool(chave, false)
+    val escopo = androidx.compose.runtime.rememberCoroutineScope()
+    val comNotificacao = io.github.andrexagris.ferramentas.base.rememberComPermissao(io.github.andrexagris.ferramentas.catalogo.Permissao.Notificacoes)
+    OdGrupoConfig(null) {
+        io.github.andrexagris.opendesign.OdLinhaInterruptor("Continuar com o app fechado", ligado, { v ->
+            val gravar = {
+                escopo.launch {
+                    io.github.andrexagris.ferramentas.dados.Ajustes.definirBool(c, chave, v)
+                    io.github.andrexagris.ferramentas.servicos.ServicoColeta.atualizar(c)
+                }
+            }
+            if (v) comNotificacao { gravar() } else gravar()
+        }, descricao)
+    }
 }
 
 /** Para pré-visualizações e testes. */

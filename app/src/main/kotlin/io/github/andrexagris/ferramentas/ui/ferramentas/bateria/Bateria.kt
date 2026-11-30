@@ -19,7 +19,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import io.github.andrexagris.ferramentas.base.MinMax
+import io.github.andrexagris.ferramentas.servicos.MotorBateria
+import io.github.andrexagris.ferramentas.servicos.EstimativaSaude
+import io.github.andrexagris.ferramentas.servicos.FaseSaude
+import io.github.andrexagris.ferramentas.servicos.ChavesColeta
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtColetaFechado
+import androidx.compose.runtime.DisposableEffect
 import io.github.andrexagris.ferramentas.base.Serie
 import io.github.andrexagris.ferramentas.base.cargaMah
 import io.github.andrexagris.ferramentas.base.correnteMa
@@ -100,6 +105,7 @@ fun telasBateria(): Map<String, TelaDeFerramenta> = mapOf(
     "bateria.capacidade" com { CapacidadeEstimada() },
     "bateria.ciclos" com { Ciclos() },
     "bateria.saude-oficial" com { SaudeOficial() },
+    "bateria.teste-saude".com(emptyList()) { TesteSaudeBateria() },
     "bateria.standby".com(emptyList()) { TesteStandby() },
     "bateria.carregador" com { TesteCarregador() },
     "bateria.historico" com { HistoricoBateria() },
@@ -133,18 +139,11 @@ private fun PainelBateria() {
 private fun CorrentePotencia() {
     val c = LocalContext.current
     val e by rememberBateria()
-    val serie = remember { Serie(120) }
-    val mm = remember { MinMax() }
-    val registro = remember { mutableStateListOf<List<Any?>>() }
-    var atual by remember { mutableStateOf<Float?>(null) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val ma = c.correnteMa()
-            atual = ma
-            if (ma != null) { serie.add(ma); mm.add(ma); registro += listOf(System.currentTimeMillis(), ma, c.estadoBateriaAgora()?.voltagem) }
-            delay(500)
-        }
-    }
+    // A série vem do MotorBateria: com "Ferramentas em segundo plano" ligado, o gráfico já abre preenchido.
+    DisposableEffect(Unit) { MotorBateria.adquirir(c, "bateria.corrente"); onDispose { MotorBateria.liberar("bateria.corrente") } }
+    val serie = MotorBateria.corrente
+    val pontos = serie.instantaneo()
+    val atual = pontos.lastOrNull()?.second
     val v = e?.voltagem ?: 0f
     FtColuna {
         FtPainel {
@@ -152,12 +151,16 @@ private fun CorrentePotencia() {
             OdLeitura(atual?.let { odFormatar((it * v / 1000).toDouble(), 2, largura = 6) } ?: "—", unidade = "W", largura = 6)
         }
         FtGraficoAoVivo(listOf(serie.linha("Corrente")), "Corrente (mA): positiva carregando, negativa descarregando", incluirZero = true)
-        FtInfos("Desde que abriu", listOf(
-            "Mínima" to (if (mm.min.value.isNaN()) null else "${num(mm.min.value, 0)} mA"),
-            "Máxima" to (if (mm.max.value.isNaN()) null else "${num(mm.max.value, 0)} mA"),
-            "Média" to serie.pontos.takeIf { it.isNotEmpty() }?.average()?.let { "${num(it, 0)} mA" },
+        FtInfos("No período do gráfico", listOf(
+            "Mínima" to pontos.minOfOrNull { it.second }?.let { "${num(it, 0)} mA" },
+            "Máxima" to pontos.maxOfOrNull { it.second }?.let { "${num(it, 0)} mA" },
+            "Média" to pontos.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.let { "${num(it, 0)} mA" },
         ))
-        OdBotao("Exportar CSV", { exportarCsv(c, "corrente", listOf("tempo_ms", "corrente_ma", "voltagem_v"), registro.toList()) }, Modifier.fillMaxWidth())
+        OdBotao("Exportar CSV", {
+            val desloc = System.currentTimeMillis() - SystemClock.elapsedRealtime()
+            exportarCsv(c, "corrente", listOf("tempo_ms", "corrente_ma"), pontos.map { listOf(it.first + desloc, it.second) })
+        }, Modifier.fillMaxWidth())
+        FtColetaFechado(ChavesColeta.FECHADO_BATERIA, "Segue lendo a corrente em segundo plano, com uma notificação, para o gráfico dos últimos 10 minutos estar pronto ao abrir.")
     }
 }
 
@@ -165,12 +168,12 @@ private fun CorrentePotencia() {
 private fun TempoRestante() {
     val c = LocalContext.current
     val e by rememberBateria()
-    val medias = remember { Serie(60) }
-    LaunchedEffect(Unit) { while (true) { c.correnteMa()?.let { medias.add(it) }; delay(2000) } }
+    DisposableEffect(Unit) { MotorBateria.adquirir(c, "bateria.tempo"); onDispose { MotorBateria.liberar("bateria.tempo") } }
+    MotorBateria.corrente.pontos.size // lê o estado: recalcula a cada leitura nova
     val b = e ?: return
     val bm = c.getSystemService(BatteryManager::class.java)
     val carga = c.cargaMah()
-    val media = medias.pontos.takeIf { it.size >= 3 }?.average()?.toFloat()
+    val media = MotorBateria.media(120_000)
     val estimativa: Long? = when {
         b.carregando -> bm.computeChargeTimeRemaining().takeIf { it > 0 } ?: if (media != null && media > 0 && carga != null) {
             val total = carga / (b.nivel / 100f)
@@ -478,5 +481,98 @@ private fun ConsumoPorApp() {
             lista.take(25).forEach { (nome, ms) -> FtBarra(nome, ms.toFloat(), lista.first().second.toFloat(), "${num(ms * 100.0 / total, 0)}% · ${formatarDuracao(ms)}") }
         }
         FtNota("O Android não informa o consumo de bateria por app para outros apps. A estimativa usa o tempo de cada app na tela, que é a maior parte do gasto.")
+    }
+}
+
+/**
+ * Teste guiado de saúde: carga de pelo menos 30 min, depois uso normal de pelo menos 30 min, somando a
+ * corrente nas duas fases (contagem de carga). O serviço continua com o app em segundo plano.
+ */
+@Composable
+private fun TesteSaudeBateria() {
+    val c = LocalContext.current
+    val e by rememberBateria()
+    val tarefa by ServicoMedicao.estadoAtual.collectAsState()
+    val t = tarefa as? TarefaMedicao.SaudeBateria
+    val m = modeloBateria()
+    var fabricaTexto by rememberAjusteTexto("bateria.teste-saude.fabrica", "")
+    val fabrica = m?.mah ?: fabricaTexto.toIntOrNull()
+    val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
+    val historico by produceState(emptyList<ItemSalvo>()) { BancoDados.de(c).itens().observar(Tipos.SAUDE_BATERIA).collect { value = it } }
+    val b = e ?: return
+    val cor = OdTema.cores.graficoResultante
+    FtColuna {
+        when {
+            t?.resultado != null -> {
+                val r = t.resultado
+                FtPainel(titulo = "Resultado") {
+                    if (r.saudePct != null) {
+                        OdLeitura(odFormatar(r.saudePct.toDouble().coerceAtMost(100.0), 0), unidade = "% de saúde (± ${num(r.margemPct, 0)})", tamanho = OdTamanhoLeitura.Destaque)
+                        Text(EstimativaSaude.veredito(r.saudePct), style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
+                    } else OdLeitura(odFormatar(r.capacidadeMah.toDouble(), 0), unidade = "mAh (± ${num(r.margemPct, 0)}%)", tamanho = OdTamanhoLeitura.Destaque)
+                }
+                FtInfos("Detalhes", listOf(
+                    "Capacidade estimada" to "${num(r.capacidadeMah, 0)} mAh",
+                    "Capacidade de fábrica" to t.fabricaMah?.let { "$it mAh" },
+                    "Pela fase de carga" to r.capCarga?.let { "${num(it, 0)} mAh (nível subiu ${num(t.deltaCarga, 0)} pontos)" },
+                    "Pela fase de uso" to r.capUso?.let { "${num(it, 0)} mAh (nível caiu ${num(t.deltaFase, 0)} pontos)" },
+                    "Resistência interna" to r.resistenciaMohm?.let { "${num(it, 0)} mΩ (para comparar com testes futuros)" },
+                ))
+                FtNota("É uma estimativa: o nível da bateria só muda de 1 em 1 ponto e o sensor de corrente do celular tem erro de alguns por cento. Repetir o teste em outro dia e comparar dá mais confiança.")
+                OdBotao("Fazer outro teste", { ServicoMedicao.limpar() }, Modifier.fillMaxWidth())
+            }
+            t?.erro != null -> {
+                OdEstadoRecurso(OdTipoEstado.Indisponivel, "Teste interrompido", t.erro, acao = "Voltar ao início", aoAgir = { ServicoMedicao.limpar() })
+            }
+            t != null -> {
+                val (titulo, texto) = when (t.fase) {
+                    FaseSaude.Carga -> "1 de 2: carregando" to "Deixe o celular carregando, de preferência parado. Pode sair do app: o teste continua. Termina depois de 30 minutos com o nível 20 pontos acima, ou ao chegar em 95%."
+                    FaseSaude.Desconectar -> "Desconecte o carregador" to "A fase de carga terminou. Tire da tomada e use o celular normalmente; a lanterna acende por alguns segundos para medir a resistência interna."
+                    FaseSaude.Uso -> (if (t.pausado) "2 de 2: pausado" else "2 de 2: uso normal") to
+                        (if (t.pausado) "O carregador voltou: a fase de uso fica pausada até desconectar." else "Use o celular como sempre (vídeo, navegação, jogos). Termina depois de 30 minutos de uso com o nível 10 pontos abaixo.")
+                }
+                OdEstadoRecurso(OdTipoEstado.Medindo, titulo, texto, acao = "Cancelar teste", aoAgir = { ServicoMedicao.parar(c) })
+                val passou = System.currentTimeMillis() - t.inicioFase
+                FtInfos(null, listOf(
+                    "Nesta fase há" to formatarDuracao(passou),
+                    "Nível" to "${num(t.nivelAgora, 0)}%" + when (t.fase) {
+                        FaseSaude.Carga -> " (subiu ${num(t.nivelAgora - t.nivelInicioFase, 0)} pontos)"
+                        FaseSaude.Uso -> " (caiu ${num(t.deltaFase, 0)} pontos)"
+                        FaseSaude.Desconectar -> ""
+                    },
+                    "Carga medida nesta fase" to if (t.fase != FaseSaude.Desconectar) "${num(t.mahFase, 0)} mAh" else null,
+                    "Fase de carga" to if (t.fase != FaseSaude.Carga) "${num(t.mahCarga, 0)} mAh em ${num(t.deltaCarga, 0)} pontos" else null,
+                ))
+                FtPainel { FtGraficoHistorico(listOf(FtLinha("Corrente", cor, t.leituras, true)), "Corrente (mA): positiva carregando, negativa em uso") }
+            }
+            else -> {
+                FtNota("Nem todo celular informa a saúde da bateria aos apps (o S20 FE e o A24 não informam). Este teste estima pela contagem de carga: soma a corrente que entra e sai da bateria e divide pela variação do nível, como fazem os apps de bateria e os testes de laboratório.")
+                OdGrupoConfig("Como funciona") {
+                    OdLinhaConfig("1. Carga, 30 min ou mais", descricao = "Comece com a bateria abaixo de 60% e o carregador ligado. Deixe carregando, de preferência parado.")
+                    OdLinhaConfig("2. Uso normal, 30 min ou mais", descricao = "Quando o app avisar, desconecte e use o celular como sempre.")
+                    OdLinhaConfig("3. Resultado", descricao = "Capacidade estimada, saúde em % da capacidade de fábrica e a margem de erro.")
+                }
+                if (m == null) FtCampo(fabricaTexto, { fabricaTexto = it.filter(Char::isDigit) }, "Capacidade de fábrica (mAh)", numerico = true,
+                    erro = if (fabricaTexto.isNotEmpty() && fabrica == null) "Digite só números." else null)
+                else FtInfos(null, listOf("Capacidade de fábrica (${m.nome})" to "${m.mah} mAh"))
+                when {
+                    !b.conectado -> OdEstadoRecurso(OdTipoEstado.Indisponivel, "Conecte o carregador para começar", "O teste começa pela fase de carga.")
+                    b.nivel >= 85f -> OdEstadoRecurso(OdTipoEstado.Indisponivel, "Bateria cheia demais para começar", "A bateria está em ${num(b.nivel, 0)}%. O teste precisa que o nível suba pelo menos 20 pontos: comece abaixo de 60% (abaixo de 85% no mínimo).")
+                    b.nivel > 60f -> FtNota("A bateria está em ${num(b.nivel, 0)}%. Perto de 100% a carga fica lenta e o nível sobe pouco: o resultado fica melhor começando abaixo de 60%.")
+                }
+                OdBotao("Iniciar teste", {
+                    comNotificacao { ServicoMedicao.iniciar(c, ServicoMedicao.ACAO_SAUDE, fabricaMah = fabrica) }
+                }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar, habilitado = b.conectado && b.nivel < 85f)
+            }
+        }
+        if (historico.isNotEmpty()) OdGrupoConfig("Testes anteriores") {
+            historico.take(10).forEach { i ->
+                val f = i.campos()
+                val saude = f["saude"]?.toFloatOrNull()
+                OdLinhaConfig(saude?.let { "${num(it.coerceAtMost(100f), 0)}% de saúde" } ?: "${f["capacidade"]?.toFloatOrNull()?.let { num(it, 0) }} mAh",
+                    descricao = listOfNotNull(formatarDataHora(i.criado), f["capacidade"]?.toFloatOrNull()?.let { "${num(it, 0)} mAh" },
+                        f["resistencia"]?.toFloatOrNull()?.let { "${num(it, 0)} mΩ" }).joinToString(" · "))
+            }
+        }
     }
 }

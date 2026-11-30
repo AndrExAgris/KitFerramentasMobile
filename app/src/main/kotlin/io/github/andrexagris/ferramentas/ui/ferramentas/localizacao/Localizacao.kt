@@ -41,6 +41,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.andrexagris.ferramentas.base.FtEstadoGps
+import io.github.andrexagris.ferramentas.servicos.ChavesColeta
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtColetaFechado
 import io.github.andrexagris.ferramentas.base.rememberGps
 import io.github.andrexagris.ferramentas.base.compartilharArquivo
 import io.github.andrexagris.ferramentas.base.copiarTexto
@@ -120,6 +122,7 @@ private fun StatusGnss() {
     val estilo = OdTema.tipografia.uiPequeno.copy(fontSize = 10.sp, color = c.graficoRotulo)
     FtColuna {
         if (local == null) FtEstadoGps(gps)
+        FtColetaFechado(ChavesColeta.FECHADO_GPS, "Mantém o GPS procurando em segundo plano, com uma notificação, para a posição estar pronta ao abrir. Gasta mais bateria.")
         FtInfos(null, listOf(
             "Satélites usados" to "${sats.count { it.usado }} de ${sats.size}",
             "Primeira posição em" to gps.primeiroFixMs?.let { "${num(it / 1000.0, 1)} s" },
@@ -175,7 +178,7 @@ private fun Coordenadas() {
     val toasts = LocalToasts.current
     val l = gps.posicao
     FtColuna {
-        if (l == null) { FtEstadoGps(gps); return@FtColuna }
+        if (l == null) { FtEstadoGps(gps); FtColetaFechado(ChavesColeta.FECHADO_GPS, "Mantém o GPS procurando em segundo plano, com uma notificação, para a posição estar pronta ao abrir. Gasta mais bateria."); return@FtColuna }
         FtPainel(titulo = "Coordenadas") {
             OdLeitura(num(l.latitude, 6), unidade = "lat")
             OdLeitura(num(l.longitude, 6), unidade = "lon")
@@ -192,6 +195,7 @@ private fun Coordenadas() {
             OdBotao("Copiar", { copiarTexto(ctx, "${l.latitude}, ${l.longitude}"); toasts.mostrar("Coordenadas copiadas.") }, Modifier.weight(1f))
             OdBotao("Compartilhar", { io.github.andrexagris.ferramentas.base.compartilharTexto(ctx, "https://www.openstreetmap.org/?mlat=${l.latitude}&mlon=${l.longitude}#map=17/${l.latitude}/${l.longitude}") }, Modifier.weight(1f))
         }
+        FtColetaFechado(ChavesColeta.FECHADO_GPS, "Mantém o GPS procurando em segundo plano, com uma notificação, para a posição estar pronta ao abrir. Gasta mais bateria.")
         FtNota("A altitude do GPS costuma errar 10 m ou mais. Para altitude precisa, só com barômetro.")
     }
 }

@@ -27,6 +27,14 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.FtPainel
 import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.opendesign.OdBotao
+import io.github.andrexagris.opendesign.OdBotaoIcone
+import io.github.andrexagris.opendesign.OdFolhaInferior
+import io.github.andrexagris.ferramentas.ui.FtIcones
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdLeitura
@@ -42,6 +50,7 @@ fun telasEstatistica(): Map<String, TelaDeFerramenta> = mapOf(
     "estatistica.dados" com { Dados() },
     "estatistica.moedas" com { Moedas() },
     "estatistica.cartas" com { CompraCartas() },
+    "estatistica.proxima-carta" com { ProximaCarta() },
 )
 
 /** Como a distribuição é mostrada, como no AnyDice: exatamente, pelo menos ou no máximo cada valor. */
@@ -74,18 +83,16 @@ private fun Dados() {
     var modoTexto by rememberAjusteTexto("estatistica.dados.modo", Modo.Exato.name)
     val modo = Modo.entries.firstOrNull { it.name == modoTexto } ?: Modo.Exato
     var alvo by rememberAjusteTexto("estatistica.dados.alvo", "")
+    var ajuda by rememberSaveable { mutableStateOf(false) }
     val resultado by produceState<Result<Distribuicao>?>(null, expressao) {
         value = withContext(Dispatchers.Default) { runCatching { ExpressaoDados.calcular(expressao) } }
     }
     val d = resultado?.getOrNull()
     val erro = (resultado?.exceptionOrNull() as? ErroExpressao)?.message ?: resultado?.exceptionOrNull()?.let { "Não deu para calcular esta expressão." }
     FtColuna {
-        FtCampo(expressao, { expressao = it }, "Expressão de dados", erro = erro)
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            listOf("1d20", "2d6", "3d6", "1d20+3", "3d6+1d4", "4d6kh3", "2d20kh1", "2d20kl1").forEach { ex ->
-                OdBotao(ex, { expressao = ex }, tipo = if (ex == expressao) OdTipoBotao.Primario else OdTipoBotao.Secundario)
-            }
-        }
+        FtCampo(expressao, { expressao = it }, "Expressão de dados", erro = erro, acaoFinal = {
+            OdBotaoIcone(FtIcones.Help, "Como escrever as expressões", { ajuda = true })
+        })
         if (d != null) {
             OdSegmentado(Modo.entries.map { it to it.rotulo }, modo, { modoTexto = it.name })
             FtPainel {
@@ -108,7 +115,26 @@ private fun Dados() {
             }
             TabelaDistribuicao("Cada resultado", d, { it.toString() })
         }
-        FtNota("Escreva os dados como no RPG: 2d6 são dois dados de 6 lados; some números e outros dados com + e −. \"4d6kh3\" soma os 3 maiores de 4 dados; \"2d20kh1\" é vantagem e \"2d20kl1\", desvantagem. d% é um dado de 100.")
+    }
+    if (ajuda) OdFolhaInferior(aoFechar = { ajuda = false }, titulo = "Como escrever as expressões") {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(OdEspacos.e4)) {
+            FtInfos("Dados", listOf(
+                "2d6" to "Dois dados de 6 lados, somados",
+                "d20" to "Um dado de 20 lados (o 1 é opcional)",
+                "d%" to "Um dado de 100 lados",
+            ))
+            FtInfos("Somar e subtrair", listOf(
+                "1d20+3" to "Um d20 mais 3",
+                "3d6+1d4" to "Três d6 mais um d4",
+                "2d8-1" to "Dois d8 menos 1",
+            ))
+            FtInfos("Manter os maiores ou menores", listOf(
+                "4d6kh3" to "Rola 4d6 e soma os 3 maiores",
+                "2d20kh1" to "Vantagem: o maior de dois d20",
+                "2d20kl1" to "Desvantagem: o menor de dois d20",
+            ))
+            FtNota("kh = manter os maiores (k sozinho também vale); kl = manter os menores. Espaços e maiúsculas não importam. Limites: até 100 dados no total; com kh ou kl, até 20 dados de até 100 lados.")
+        }
     }
 }
 

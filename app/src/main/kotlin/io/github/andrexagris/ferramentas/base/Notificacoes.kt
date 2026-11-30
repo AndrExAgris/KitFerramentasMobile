@@ -55,6 +55,7 @@ object IdsNotificacao {
     const val SERVICO_MEDICAO = 200
     const val SERVICO_VELOCIDADE = 201
     const val SERVICO_VPN = 202
+    const val SERVICO_COLETA = 203
     const val TIMER = 210
 }
 

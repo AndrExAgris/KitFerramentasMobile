@@ -33,6 +33,9 @@ object Catalogo {
                 "Samsung pode não preencher", requisitos = listOf(Req.Android14, Requisito.CiclosBateria))
             f("bateria.saude-oficial", "Saúde oficial (SoH)", "Percentual oficial de saúde da bateria", "Saúde", FtIcones.HeartRateMonitor, SoA24, Media, "BATTERY_PROPERTY_STATE_OF_HEALTH (Android 14+)",
                 "Exige BATTERY_STATS via ADB ou Shizuku", requisitos = listOf(Req.Android14), permissoes = listOf(Permissao.EstatisticasBateria))
+            f("bateria.teste-saude", "Teste de saúde", "Estimativa guiada do desgaste: carga e uso de meia hora cada", "Saúde", FtIcones.HeartRateMonitor, OsDois, Media,
+                "Contagem de carga (CURRENT_NOW) + nível, resistência interna por degrau", "Estimativa; mais confiável começando abaixo de 60%",
+                listOf(Requisito.CorrenteBateria), listOf(Permissao.Notificacoes))
             f("bateria.standby", "Teste de consumo em standby", "mA médio, %/hora e autonomia com a tela apagada", "Testes", FtIcones.Moon, OsDois, Media, "Foreground service + CHARGE_COUNTER e CURRENT_NOW",
                 "Você escolhe a duração (ex.: 10 min) e apaga a tela. Mede consumo, não saúde", permissoes = listOf(Permissao.Notificacoes))
             f("bateria.carregador", "Teste de carregador e cabo", null, "Testes", FtIcones.PlugConnected, OsDois, Facil, "CURRENT_NOW + voltagem",
@@ -240,6 +243,8 @@ object Catalogo {
             f("estatistica.moedas", "Moedas", "Chance de X caras em N lançamentos", "Probabilidade", FtIcones.Coin, OsDois, Facil, "Distribuição binomial")
             f("estatistica.cartas", "Compra de cartas", "Chance de vir pelo menos uma carta do tipo que interessa", "Probabilidade", FtIcones.Cards, OsDois, Facil, "Distribuição hipergeométrica",
                 "Ex.: terrenos no Magic, cartas ruins no Munchkin")
+            f("estatistica.proxima-carta", "Próxima carta", "Chance da próxima ser de um naipe, cor ou valor, contando as que já saíram", "Probabilidade", FtIcones.PlayCard, OsDois, Facil,
+                "Contagem de cartas", "Baralho comum, com curingas, dois baralhos, truco, Uno ou personalizado")
         }
 
         grupo(Grupo.Utilidades) {

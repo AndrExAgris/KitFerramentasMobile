@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import io.github.andrexagris.ferramentas.servicos.MotorGps
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,68 +61,38 @@ class EstadoGps(
     val sinalMedio: Double? get() = satelites.filter { it.cn0 > 0 }.takeIf { it.isNotEmpty() }?.map { it.cn0 }?.average()
 }
 
-private class OuvintesGps {
-    var satelites by mutableStateOf(emptyList<Satelite>())
-    var posicao by mutableStateOf<Location?>(null)
-    var aproximada by mutableStateOf<Location?>(null)
-    var primeiroFix by mutableStateOf<Int?>(null)
-}
-
 /**
- * Liga o GPS enquanto a tela estiver aberta. usarRede: pede também a posição da rede, só para mostrar uma
- * posição aproximada enquanto o GPS não acha os satélites. Exige a permissão de localização (a ferramenta
- * passa pela PortaPermissoes antes).
+ * Liga o GPS (pelo MotorGps compartilhado) enquanto a tela estiver aberta. Se o app já estava coletando em
+ * segundo plano, a busca já começou antes e os satélites aparecem na hora. Os parâmetros ficaram por
+ * compatibilidade: o motor lê a cada 1 s e pede também a posição aproximada pela rede.
+ * Exige a permissão de localização (a ferramenta passa pela PortaPermissoes antes).
  */
-@SuppressLint("MissingPermission")
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun rememberGps(intervaloMs: Long = 1000, usarRede: Boolean = true): EstadoGps {
     val c = LocalContext.current
-    val o = remember { OuvintesGps() }
-    val inicio = remember { SystemClock.elapsedRealtime() }
-    DisposableEffect(intervaloMs, usarRede) {
-        val lm = c.getSystemService(LocationManager::class.java)
-        val gps = LocationListener { o.posicao = it }
-        val rede = LocationListener { o.aproximada = it }
-        val status = object : GnssStatus.Callback() {
-            override fun onFirstFix(ttffMillis: Int) { o.primeiroFix = ttffMillis }
-            override fun onSatelliteStatusChanged(s: GnssStatus) {
-                o.satelites = (0 until s.satelliteCount).map { i ->
-                    Satelite(s.getConstellationType(i), s.getSvid(i), s.getCn0DbHz(i), s.getElevationDegrees(i), s.getAzimuthDegrees(i), s.usedInFix(i),
-                        if (s.hasCarrierFrequencyHz(i)) s.getCarrierFrequencyHz(i) / 1e6f else null)
-                }
-            }
-        }
-        if (c.temPermissao(Permissao.Localizacao)) {
-            // Um fix recente (até 2 min) já serve de partida; mais velho que isso, não.
-            o.posicao = runCatching { lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull()
-                ?.takeIf { SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < 120_000_000_000L }
-            // Sem chip não há A-GPS pela rede móvel: pede ao GPS que baixe os dados de órbita (PSDS/XTRA) pela
-            // internet, o que encurta a primeira busca quando há Wi-Fi. Ignorado onde não houver suporte.
-            runCatching { lm.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_time_injection", null) }
-            runCatching { lm.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_psds_injection", null) }
-            runCatching { lm.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_xtra_injection", null) }
-            runCatching { lm.registerGnssStatusCallback(c.mainExecutor, status) }
-            runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, intervaloMs, 0f, gps, Looper.getMainLooper()) }
-            if (usarRede && runCatching { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)) {
-                o.aproximada = runCatching { lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull()
-                runCatching { lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 0f, rede, Looper.getMainLooper()) }
-            }
-        }
-        onDispose {
-            runCatching { lm.removeUpdates(gps) }
-            runCatching { lm.removeUpdates(rede) }
-            runCatching { lm.unregisterGnssStatusCallback(status) }
-        }
-    }
+    val dono = remember { "tela-" + System.identityHashCode(Any()) }
     val relogio by produceState(Triple(SystemClock.elapsedRealtime(), c.localizacaoLigada(), true)) {
         val lm = c.getSystemService(LocationManager::class.java)
         while (true) {
-            value = Triple(SystemClock.elapsedRealtime(), c.localizacaoLigada(), runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false))
+            val local = c.localizacaoLigada()
+            // Localização ligada depois de abrir a tela: tenta ligar o motor de novo.
+            if (local) MotorGps.adquirir(c, dono)
+            value = Triple(SystemClock.elapsedRealtime(), local, runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false))
             delay(1000)
         }
     }
+    DisposableEffect(Unit) {
+        MotorGps.adquirir(c, dono)
+        onDispose { MotorGps.liberar(dono) }
+    }
+    val satelites by MotorGps.satelites.collectAsState()
+    val posicao by MotorGps.posicao.collectAsState()
+    val aproximada by MotorGps.aproximada.collectAsState()
+    val primeiroFix by MotorGps.primeiroFix.collectAsState()
+    val inicio by MotorGps.inicio.collectAsState()
     val temChip = remember { c.temChip() }
-    return EstadoGps(relogio.second, relogio.third, o.satelites, o.posicao, o.aproximada, relogio.first - inicio, o.primeiroFix, temChip)
+    return EstadoGps(relogio.second, relogio.third, satelites, posicao, aproximada, relogio.first - inicio, primeiroFix, temChip)
 }
 
 /**

@@ -1,6 +1,6 @@
 # Projeto Ferramentas
 
-App Android nativo (Kotlin + Jetpack Compose) com 130 ferramentas que usam sensores, rádios e APIs do celular. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
+App Android nativo (Kotlin + Jetpack Compose) com 132 ferramentas que usam sensores, rádios e APIs do celular. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
 
 ## Resumo do briefing
 
@@ -21,7 +21,7 @@ App Android nativo (Kotlin + Jetpack Compose) com 130 ferramentas que usam senso
 app/src/main/kotlin/io/github/andrexagris/ferramentas/
   MainActivity.kt              enableEdgeToEdge + OpenDesignTema; teclas físicas para as ferramentas
   FerramentasApp.kt            canais de notificação, lanterna, agenda a tarefa periódica se preciso
-  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (130), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
+  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (132), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
   base/                        infraestrutura comum das ferramentas:
     Sensores.kt                  fluxoSensor/rememberSensor (sensores como Flow), Serie (com instante de cada ponto), MinMax, orientação
     Permissoes.kt                PortaPermissoes (explica antes de pedir), rememberComPermissao (opcionais)
@@ -34,7 +34,8 @@ app/src/main/kotlin/io/github/andrexagris/ferramentas/
     Bateria.kt, Rede.kt, UsoDados.kt, Lanterna.kt, Codigos.kt (ZXing), Teclas.kt, Notificacoes.kt, Util.kt (CSV, compartilhar, formatos)
   dados/Banco.kt               Room: Amostra (série temporal genérica) e ItemSalvo (listas salvas); sem migração para ferramenta nova
   dados/PreferenciasApp.kt     DataStore: favoritos, filtro e ajustes por ferramenta (rememberAjusteFloat/Texto/Bool)
-  servicos/                    ServicoMedicao (standby, trajeto, log celular), ServicoVelocidade, ServicoVpnDns,
+  servicos/                    ServicoMedicao (standby, trajeto, log celular, teste de saúde), ServicoVelocidade, ServicoVpnDns,
+                               Coleta.kt (MotorGps/MotorBateria/MotorWifi contados por dono, ServicoColeta), TesteSaude.kt,
                                TrabalhoPeriodico (WorkManager, 15 min), Blocos (painel rápido), AtividadeGatilho (NFC)
   widgets/                     Glance: bateria e lanterna
   ui/App.kt                    NavHost: um grafo por aba
@@ -61,8 +62,8 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 ## Teste
 
 - `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo do CI).
-- No build de debug, `adb shell am start -n io.github.andrexagris.ferramentas.debug/io.github.andrexagris.ferramentas.MainActivity --es ferramenta <id>` abre uma ferramenta direto. Dá para percorrer as 130 assim (conceda permissões com `pm grant` e `appops set`; use `</dev/null` nos `adb` dentro de laços).
-- v0.1.0 testada em emulador Android 13 e Android 15 (as 128 telas sem travar; serviços, VPN, áudio, OCR, exportação e teclas de volume exercitados). A v0.2.0 passou por build, testes e lint, mas não rodou em emulador (sem `adb` instalado nesta máquina).
+- No build de debug, `adb shell am start -n io.github.andrexagris.ferramentas.debug/io.github.andrexagris.ferramentas.MainActivity --es ferramenta <id>` abre uma ferramenta direto. Dá para percorrer as 132 assim (conceda permissões com `pm grant` e `appops set`; use `</dev/null` nos `adb` dentro de laços).
+- v0.1.0 testada em emulador Android 13 e Android 15 (as 128 telas sem travar; serviços, VPN, áudio, OCR, exportação e teclas de volume exercitados). A v0.2.0 não rodou em emulador; a v0.3.0 abriu as 132 no emulador Android 15 sem travar.
 
 ## Releases (Obtainium)
 
@@ -76,6 +77,7 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Origem da cópia em `opendesign/`:** pacote `open-design-1.1.zip` (pasta `../open-design-1.1/open-design/android/opendesign/`), copiado em 22/11/2026. Nada em `../open-design-1.1/` é editado; quando o design system mudar, copie de novo e reaplique os ajustes abaixo.
 - **Ajustes feitos na cópia** (marcados com `[Projeto Ferramentas]` no código, nenhum muda o visual):
   - `opendesign/build.gradle.kts`: sem o plugin `org.jetbrains.kotlin.android` (o AGP 9 traz o Kotlin embutido e recusa o plugin) e `compileSdk` 37.2 (era 36; o Compose 1.13 pede 37.1+).
+  - `opendesign/build.gradle.kts`: o BOM do Compose vem de `libs.androidx.compose.bom` (o mesmo do app; era 2025.08.00). Compilado contra o BOM antigo, o módulo chamava uma assinatura velha do `ModalBottomSheet` e o app fechava com `NoSuchMethodError` ao abrir qualquer `OdFolhaInferior` (botão de informações das ferramentas, v0.2.0).
   - `Configuracoes.kt` linha 272: `toasts?.mostrar(…, aoAgir = { … })` com argumento nomeado. Sem o nome, a lambda caía no parâmetro `duracaoMs` e não compilava. Cuidado com o mesmo padrão no app: o exemplo da documentação (`mostrar("…", acao = "Desfazer") { … }`) não compila.
 - O pacote está em `../open-design-1.1/open-design/` (o briefing fala em `../open-design/`). O script de ícones acha qualquer `../open-design*/`.
 
@@ -110,6 +112,13 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Saúde da bateria:** `EXTRA_HEALTH` é só alerta de falha ("alerta do sistema"), nunca desgaste. Desgaste só pela saúde oficial ou como estimativa medida.
 - **Rede local no Android 17+:** `Permissao.RedeLocal` nas ferramentas que falam com aparelhos da LAN.
 
-## Situação (v0.2.0)
+## Regras da v0.3.0
 
-Todas as 130 ferramentas têm tela funcional. Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.
+- **Segundo plano:** GPS, bateria e Wi-Fi são "motores" contados por dono (`servicos/Coleta.kt`). Telas adquirem no `DisposableEffect` e liberam no fim; o app aberto adquire se "Medir com o app aberto" (`ChavesColeta.ABERTO`, padrão ligado) estiver ligado; com o app fechado, só o `ServicoColeta`, e só para as fontes ligadas dentro da ferramenta (`FtColetaFechado`). Com o app fechado nada coleta por padrão.
+- **Serviço em primeiro plano:** quem chama `startForegroundService` precisa ver `startForeground` logo, mesmo se o serviço for parar; e serviço de localização só começa com o app na frente.
+- **Teste de saúde da bateria:** contagem de carga na carga e no uso (método de apps abertos como o BattWatch e da literatura), combinada pela variação de nível; resistência interna por degrau só como comparação entre testes. Cálculo puro em `EstimativaSaude` (testado).
+- **Emulador:** o `adb` está em `~/Android/Sdk/platform-tools/adb` (fora do PATH). AVDs `ft33` e `ft35`; `emulator -avd ft35 -no-window -no-audio` roda sem tela.
+
+## Situação (v0.3.0)
+
+Todas as 132 ferramentas têm tela funcional. A v0.3.0 abriu as 132 no emulador Android 15 sem travar. Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.

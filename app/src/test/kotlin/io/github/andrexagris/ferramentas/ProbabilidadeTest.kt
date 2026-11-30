@@ -84,4 +84,38 @@ class ProbabilidadeTest {
         assertEquals("< 0,01%", porcentagem(0.00001))
         assertEquals("100%", porcentagem(1.0))
     }
+
+    @Test
+    fun proximaCarta() {
+        // Uno: 108 cartas, 7 na minha mão sem verdes. Próxima verde = 25 / 101.
+        assertEquals(25.0 / 101, io.github.andrexagris.ferramentas.ui.ferramentas.estatistica.chanceProxima(25, 0, 101), eps)
+        // 21: viram 10 cartas, nenhum ás. Próximo ás = 4 / 42.
+        assertEquals(4.0 / 42, io.github.andrexagris.ferramentas.ui.ferramentas.estatistica.chanceProxima(4, 0, 42), eps)
+        assertEquals(0.0, io.github.andrexagris.ferramentas.ui.ferramentas.estatistica.chanceProxima(4, 4, 40), eps)
+        // Pelo menos um ás nas próximas 2 de 42 não vistas.
+        val dois = 1 - (38.0 / 42) * (37.0 / 41)
+        assertEquals(dois, io.github.andrexagris.ferramentas.ui.ferramentas.estatistica.chanceProxima(4, 0, 42, 2), 1e-12)
+        io.github.andrexagris.ferramentas.ui.ferramentas.estatistica.BARALHOS.forEach { b ->
+            b.agrupamentos.forEach { a -> assertEquals("${b.nome}/${a.nome}", b.agrupamentos.first().total, a.total) }
+        }
+    }
+
+    @Test
+    fun categoriasPersonalizadas() {
+        val c = io.github.andrexagris.ferramentas.ui.ferramentas.estatistica.lerCategorias("Terreno: 24\nCriatura 20\n\nMágica x 16")
+        assertEquals(listOf("Terreno" to 24, "Criatura" to 20, "Mágica" to 16), c)
+    }
+
+    @Test
+    fun estimativaDeSaude() {
+        // 1200 mAh para subir 30 pontos e 800 mAh para cair 20 → 4000 mAh nas duas fases; fábrica 4500 → 88,9%.
+        val r = io.github.andrexagris.ferramentas.servicos.EstimativaSaude.calcular(1200f, 30f, 800f, 20f, 4500)!!
+        assertEquals(4000f, r.capacidadeMah, 0.01f)
+        assertEquals(88.89f, r.saudePct!!, 0.01f)
+        assertEquals(4000f, r.capCarga!!, 0.01f)
+        // Fase com variação pequena demais não entra.
+        val so = io.github.andrexagris.ferramentas.servicos.EstimativaSaude.calcular(1200f, 30f, 100f, 3f, 4500)!!
+        assertEquals(null, so.capUso)
+        assertEquals(null, io.github.andrexagris.ferramentas.servicos.EstimativaSaude.calcular(100f, 2f, 50f, 1f, 4500))
+    }
 }

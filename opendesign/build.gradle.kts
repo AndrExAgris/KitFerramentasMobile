@@ -27,7 +27,10 @@ kotlin { jvmToolchain(17) }
 dependencies {
     // Mínimo: Compose 1.9 (BOM 2025.08.00), que trouxe Modifier.dropShadow e innerShadow, usados no relevo.
     // Se o app já usa um BOM mais novo, o Gradle fica com o mais novo.
-    val bom = platform("androidx.compose:compose-bom:2025.08.00")
+    // [Projeto Ferramentas] Compila com o mesmo BOM do app (libs.versions.toml). Com o 2025.08.00 o módulo era
+    // compilado contra uma assinatura antiga do ModalBottomSheet e o app, que roda com o BOM novo, fechava com
+    // NoSuchMethodError ao abrir o OdFolhaInferior (botão de informações das ferramentas).
+    val bom = platform(libs.androidx.compose.bom)
     api(bom)
     api("androidx.compose.ui:ui")
     api("androidx.compose.foundation:foundation")
