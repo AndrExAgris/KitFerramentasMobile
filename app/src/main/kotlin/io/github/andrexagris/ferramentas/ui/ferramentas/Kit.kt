@@ -25,6 +25,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -164,49 +165,6 @@ fun FtDeslizante(rotulo: String, valor: Float, aoMudar: (Float) -> Unit, faixa: 
     }
 }
 
-/**
- * Gráfico de linha para históricos (pontos com x em ms). Mesmo visual do OdGraficoTempoReal (grade, eixos e
- * cores de gráfico), mas com eixo de tempo real e escala automática.
- */
-@Composable
-fun FtGraficoHistorico(
-    pontos: List<Pair<Long, Float>>,
-    modifier: Modifier = Modifier,
-    altura: Dp = 160.dp,
-    cor: Color = OdTema.cores.secundaria.cor,
-    minimo: Float? = null,
-    maximo: Float? = null,
-    descricao: String,
-) {
-    val c = OdTema.cores
-    Box(
-        modifier.fillMaxWidth().height(altura).background(c.superficie, RoundedCornerShape(OdRaios.painel))
-            .border(OdMedidas.bordaFina, c.borda, RoundedCornerShape(OdRaios.painel)).padding(OdEspacos.e3)
-            .semantics { contentDescription = descricao },
-    ) {
-        if (pontos.size < 2) {
-            Text("Ainda sem dados suficientes.", style = OdTema.tipografia.uiPequeno, color = c.texto2, modifier = Modifier.align(Alignment.Center))
-            return@Box
-        }
-        val vMin = minimo ?: pontos.minOf { it.second }
-        val vMax = (maximo ?: pontos.maxOf { it.second }).let { if (it - vMin < 1e-6f) vMin + 1f else it }
-        val t0 = pontos.first().first; val t1 = pontos.last().first.coerceAtLeast(t0 + 1)
-        Canvas(Modifier.fillMaxSize()) {
-            for (i in 0..4) {
-                val y = size.height * i / 4
-                drawLine(c.graficoGrade, Offset(0f, y), Offset(size.width, y), 1f)
-            }
-            val caminho = Path()
-            pontos.forEachIndexed { i, (t, v) ->
-                val x = (t - t0).toFloat() / (t1 - t0) * size.width
-                val y = size.height - (v - vMin) / (vMax - vMin) * size.height
-                if (i == 0) caminho.moveTo(x, y) else caminho.lineTo(x, y)
-            }
-            drawPath(caminho, cor, style = Stroke(2.dp.toPx()))
-        }
-    }
-}
-
 /** Gráfico de barras simples (rótulo, valor), horizontal, para listas como uso por app. */
 @Composable
 fun FtBarra(rotulo: String, valor: Float, maximo: Float, texto: String, icone: (@Composable () -> Unit)? = null) {
@@ -221,6 +179,17 @@ fun FtBarra(rotulo: String, valor: Float, maximo: Float, texto: String, icone: (
             Box(Modifier.fillMaxWidth((valor / maximo).coerceIn(0f, 1f)).height(6.dp).background(c.secundaria.cor, RoundedCornerShape(3.dp)))
         }
     }
+}
+
+/** Aviso quando o volume de mídia está no zero: os sons das ferramentas saem por ele. */
+@Composable
+fun FtAvisoVolume(ativo: Boolean = true) {
+    val c = androidx.compose.ui.platform.LocalContext.current
+    val zerado by androidx.compose.runtime.produceState(false, ativo) {
+        while (ativo) { value = io.github.andrexagris.ferramentas.base.Sons.volumeZerado(c); kotlinx.coroutines.delay(1000) }
+        value = false
+    }
+    if (zerado) FtNota("O volume de mídia está no zero. Aumente pelos botões de volume para ouvir o som.")
 }
 
 /** Para pré-visualizações e testes. */

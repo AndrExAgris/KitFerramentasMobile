@@ -74,7 +74,9 @@ O app é nativo em Kotlin com Jetpack Compose, com `minSdk` 33, porque quase tod
 | `RECORD_AUDIO` | Ferramentas de som | Pedido normal |
 | `ACTIVITY_RECOGNITION` | Pedômetro | Pedido normal |
 | `HIGH_SAMPLING_RATE_SENSORS` | Vibrômetro e sensores acima de 200 Hz | Automática |
-| `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE` e tipos | Alarmes, medições longas, velocidade na barra | Pedido normal / declaração |
+| `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE` e tipos | Avisos, medições longas, velocidade na barra | Pedido normal / declaração |
+| `ACCESS_LOCAL_NETWORK` | Ferramentas de rede local (varredura, portas, serviços, Wake-on-LAN) | Pedido normal, só no Android 17+ |
+| `WAKE_LOCK` | Teste de standby (ler a corrente no intervalo escolhido com a tela apagada) | Automática |
 | `BIND_VPN_SERVICE` | Conexões por app em tempo real | Usuário aceita a VPN local |
 | `QUERY_ALL_PACKAGES` | Nome e ícone dos apps nas listas | Declaração (restrita na Play Store) |
 | `MANAGE_EXTERNAL_STORAGE` | Analisador de armazenamento | Usuário libera em Configurações (restrita na Play Store) |
@@ -85,11 +87,11 @@ A distribuição ainda não foi decidida. Fora da Play Store (APK no GitHub Rele
 
 ## Organização do app
 
-O app é organizado em 13 grupos de ferramentas: tocar em "Bateria" mostra as ferramentas de bateria, tocar em "Internet" mostra as de internet, e assim por diante. Dentro de cada grupo, as ferramentas ficam divididas em seções.
+O app é organizado em 14 grupos de ferramentas: tocar em "Bateria" mostra as ferramentas de bateria, tocar em "Internet" mostra as de internet, e assim por diante. Dentro de cada grupo, as ferramentas ficam divididas em seções.
 
 **Navegação** (barra inferior do Open Design, `OdBarraInferior`):
 
-1. **Início:** grade com os 13 grupos (`OdGrade`), cada um com ícone, nome e quantidade de ferramentas.
+1. **Início:** grade com os 14 grupos (`OdGrade`), cada um com ícone, nome e quantidade de ferramentas.
 2. **Favoritos:** as ferramentas fixadas pelo usuário.
 3. **Buscar:** busca pelo nome da ferramenta, em todos os grupos.
 4. **Mais:** Configurações (Aparência sempre como primeiro item, depois as opções do app), Sobre e licenças.
@@ -98,31 +100,32 @@ Caminho de uma ferramenta: Início → grupo → lista por seção → tela da f
 
 | Grupo | Seções | Ferramentas |
 | --- | --- | --- |
-| Bateria | Ao vivo, Saúde, Testes, Histórico e alertas | 12 |
+| Bateria | Ao vivo, Saúde, Testes, Histórico | 11 |
 | Internet | Uso de dados, Wi-Fi, Diagnóstico | 25 |
 | Sinais | Rede celular, Bluetooth, Outros rádios | 7 |
 | NFC | Ler, Gravar, Proteger, Avançado, Automação | 13 |
 | Localização | Posição, Direção, Trajeto | 9 |
-| Medição | Tela, Inclinação, Distância e altura | 10 |
+| Medição | Tela, Inclinação, Distância e altura | 9 |
 | Movimento | Sensores, Experimentos | 6 |
-| Ambiente | Magnetismo, Luz, Clima | 9 |
+| Ambiente | Magnetismo, Luz, Clima | 8 |
 | Som | Medir, Música, Gerar, Testes, Experimentos | 10 |
 | Câmera | Códigos, Imagem, Documentos, Flash | 9 |
 | Saúde | Coração, Atividade | 4 |
 | Aparelho | Informações, Testes, Desempenho, Uso e armazenamento | 11 |
-| Utilidades | Geral | 3 |
+| Estatística | Probabilidade | 3 |
+| Utilidades | Geral | 5 |
 
 **Recursos gerais do app** (não são ferramentas):
 
 - **Busca e favoritos**, essenciais com mais de 120 ferramentas.
 - **Ferramenta indisponível em cinza:** quando falta hardware, versão do Android ou suporte, a ferramenta aparece em cinza e, ao tocar, mostra o motivo (ex.: "Este aparelho não tem barômetro") em vez de abrir e falhar.
-- **Filtro "só o que funciona aqui":** esconde as indisponíveis. Padrão: mostrar tudo, com as indisponíveis em cinza.
+- **Só o que funciona aqui (padrão):** o app detecta o suporte de cada ferramenta (hardware, sensores, versão do Android, dados que o fabricante não preenche, chip, permissões só por ADB) e esconde as que não funcionam. A opção "Mostrar todas as ferramentas" (em Mais) as mostra em cinza, com o motivo. Pedido do André depois dos testes da v0.1.0.
 - **Atalhos e widgets:** blocos no painel rápido (`TileService`) e widgets para lanterna, bateria e velocidade de rede.
 - **Exportar medições:** qualquer leitura com histórico pode virar CSV.
 
 ## Catálogo de ferramentas
 
-São 128 ferramentas. A coluna "Seus aparelhos" diz se roda no S20 FE e no A24: **Os dois**, **Os dois (limitado)**, **Só A24**, **Verificar** (testar no aparelho) ou **Aparelho futuro** (falta hardware; fica em cinza). Dificuldade: F = fácil, M = média, D = difícil.
+São 130 ferramentas (as 128 originais, menos 3 removidas depois dos testes da v0.1.0, mais 5 pedidas depois). A coluna "Seus aparelhos" diz se roda no S20 FE e no A24: **Os dois**, **Os dois (limitado)**, **Só A24**, **Verificar** (testar no aparelho) ou **Aparelho futuro** (falta hardware; fica em cinza). Dificuldade: F = fácil, M = média, D = difícil.
 
 ### Bateria
 
@@ -138,7 +141,6 @@ São 128 ferramentas. A coluna "Seus aparelhos" diz se roda no S20 FE e no A24: 
 | Teste de consumo em standby | Testes | Os dois | M | Foreground service + `CHARGE_COUNTER` e `CURRENT_NOW` | Usuário escolhe a duração (ex.: 10 min) e apaga a tela; resultado: mA médio, %/hora, autonomia. Mede consumo, não saúde |
 | Teste de carregador e cabo | Testes | Os dois | F | `CURRENT_NOW` + voltagem | Comparar na mesma faixa de nível |
 | Histórico e gráficos de nível, temperatura e corrente | Histórico e alertas | Os dois | M | Serviço + Room | Intervalos que não gastem bateria |
-| Alarmes (X%, carga completa, temperatura alta) | Histórico e alertas | Os dois | F | `BroadcastReceiver` |  |
 | Consumo de bateria por app | Histórico e alertas | Os dois (limitado) | D | `UsageStatsManager` | Sem API pública; aproximar por tempo em primeiro plano |
 
 ### Internet
@@ -227,7 +229,6 @@ No A24 o NFC depende do mercado, por isso tudo aqui está como "Verificar". MIFA
 | Nível de bolha | Inclinação | Os dois | F | Sensor de gravidade | Calibrar o zero; componente `OdNivelBolha` |
 | Inclinômetro pela câmera | Inclinação | Os dois | F | Rotation vector + câmera |  |
 | Altura por trigonometria | Distância e altura | Os dois | M | Rotation vector | Precisa da distância ou da altura do aparelho |
-| Distância pela câmera (objeto de tamanho conhecido) | Distância e altura | Os dois | M | CameraX + campo de visão |  |
 | Trena em realidade aumentada | Distância e altura | Verificar | D | ARCore | Confirmar os dois na lista do ARCore |
 | Trena por sensor de profundidade | Distância e altura | Aparelho futuro | M | Camera2 `DEPTH16` | Sem ToF nos dois |
 | Scanner 3D | Distância e altura | Aparelho futuro | D | Profundidade ou ARCore Depth |  |
@@ -250,7 +251,6 @@ No A24 o NFC depende do mercado, por isso tudo aqui está como "Verificar". MIFA
 | Detector de metais | Magnetismo | Os dois (limitado) | F | Magnetômetro (µT) | Só metais ferromagnéticos |
 | Magnetômetro 3 eixos | Magnetismo | Os dois | F | `TYPE_MAGNETIC_FIELD` |  |
 | Luxímetro | Luz | Os dois | F | `TYPE_LIGHT` | Calibrável |
-| Detector de cintilação (flicker) | Luz | Os dois (limitado) | M | Câmera (rolling shutter) |  |
 | Fotômetro (abertura, velocidade, ISO) | Luz | Os dois | F | Sensor de luz ou câmera |  |
 | Barômetro | Clima | Aparelho futuro | F | `TYPE_PRESSURE` |  |
 | Tendência do tempo pela pressão | Clima | Aparelho futuro | M | `TYPE_PRESSURE` + histórico |  |
@@ -315,9 +315,25 @@ No A24 o NFC depende do mercado, por isso tudo aqui está como "Verificar". MIFA
 
 | Ferramenta | Seção | Seus aparelhos | Dif. | API / sensor | Observação |
 | --- | --- | --- | --- | --- | --- |
-| Contador (toque ou volume) | Geral | Os dois | F |  |  |
+| Contador de cliques (toque ou volume) | Geral | Os dois | F |  |  |
 | Cronômetro e timer | Geral | Os dois | F |  |  |
 | Conversor de unidades | Geral | Os dois | F |  |  |
+| Texto gigante e letreiro | Geral | Os dois | F | TextMeasurer + tela cheia | Opções: velocidade, piscar, cores, 4 fontes |
+| Sorteador | Geral | Os dois | F | `SecureRandom` | Número (com e sem repetição), lista, letra, país, data, moeda, dado, sim ou não |
+
+### Estatística
+
+| Ferramenta | Seção | Seus aparelhos | Dif. | API / sensor | Observação |
+| --- | --- | --- | --- | --- | --- |
+| Dados (expressões como 2d6, 1d20+3, 3d6+1d4) | Probabilidade | Os dois | M | Cálculo puro | Inspirado no AnyDice: curva e probabilidade de cada valor |
+| Moedas (X caras em N lançamentos) | Probabilidade | Os dois | F | Binomial |  |
+| Compra de cartas (pelo menos uma do tipo) | Probabilidade | Os dois | F | Hipergeométrica | Ex.: terrenos no Magic; também a chance de cada quantidade |
+
+### Removidas depois dos testes da v0.1.0
+
+- **Alarmes de bateria:** pedido do André.
+- **Distância pela câmera:** pedido do André.
+- **Detector de cintilação pela câmera:** a câmera filma a 30 ou 60 quadros por segundo, bem abaixo dos 100 a 120 Hz da cintilação; o truque do rolling shutter mostra só 1 a 3 faixas por quadro, então a frequência sai com erro de dezenas de por cento, e o antibanding automático da câmera ainda apaga as faixas. Não dá um resultado aceitável.
 
 ## Hardware dos aparelhos
 

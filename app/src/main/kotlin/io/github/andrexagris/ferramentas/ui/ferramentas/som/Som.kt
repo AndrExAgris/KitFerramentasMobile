@@ -1,5 +1,10 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.som
 
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import io.github.andrexagris.ferramentas.ui.ferramentas.GraficoBase
+import io.github.andrexagris.ferramentas.ui.ferramentas.Marca
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -54,7 +59,9 @@ import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEscalaArco
 import io.github.andrexagris.opendesign.OdEscalaLinear
 import io.github.andrexagris.opendesign.OdFaixa
-import io.github.andrexagris.opendesign.OdGraficoTempoReal
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
+import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdInstrumento
 import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdSegmentado
@@ -114,7 +121,7 @@ private fun Decibelimetro() {
         OdInstrumento(estado, nivel < 80, leitura = { OdLeitura(odFormatar(nivel, 0), unidade = "dB($ponderacao)", largura = 4, tamanho = OdTamanhoLeitura.Destaque) }) {
             OdEscalaArco(nivel.toFloat().coerceIn(20f, 120f), 20f, 120f, faixas = listOf(OdFaixa(20f, 80f, OdTipoFaixa.Ok), OdFaixa(80f, 90f, OdTipoFaixa.Atencao), OdFaixa(90f, 120f, OdTipoFaixa.Perigo)))
         }
-        OdGraficoTempoReal(listOf(odSerieResultante(serie.pontos.toList(), "dB")), 20f, 120f, janela = 150, unidade = "dB", casas = 0, rotuloTempo = "−14 s" to "agora")
+        FtGraficoAoVivo(listOf(serie.linha("Nível")), "Nível sonoro, dB($ponderacao)", minimo = 20f, maximo = 120f)
         FtInfos(null, listOf("Máximo" to "${num(max, 0)} dB", "Média (Leq)" to "${num(leq, 0)} dB"))
         OdSegmentado(listOf("A" to "dB(A): como o ouvido", "Z" to "dB(Z): sem filtro"), ponderacao, { ponderacao = it })
         FtDeslizante("Calibração", offset, { offset = it }, 90f..150f, odFormatar((offset - OFFSET_PADRAO).toDouble(), 1, OdSinal.Sempre).trim() + " dB")
@@ -160,23 +167,43 @@ private fun Espectro() {
             OdLeitura(num(pico.first, 0), unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque)
             OdLeitura(notaDe(pico.first).let { "${it.nome}${it.oitava}" }, unidade = "nota mais próxima")
         }
-        FtPainel(titulo = "Espectro (30 Hz a 16 kHz)") {
-            Canvas(Modifier.fillMaxWidth().height(140.dp).semantics { contentDescription = "Espectro com pico em ${pico.first.toInt()} Hz" }) {
+        val fracaoFreq = { f: Double -> (log10(f / 30) / log10(16000.0 / 30)).toFloat() }
+        val marcasFreq = listOf(50.0 to "50", 100.0 to "100", 200.0 to "200", 500.0 to "500", 1000.0 to "1k", 2000.0 to "2k", 5000.0 to "5k", 10000.0 to "10k")
+        FtPainel {
+            GraficoBase(
+                eixoY = "Nível (dB em relação ao máximo do microfone)", eixoX = "Frequência (Hz, escala logarítmica; k = mil)",
+                yMin = -100.0, yMax = -20.0, marcasY = listOf(-100.0, -80.0, -60.0, -40.0, -20.0), casasY = 0,
+                marcasX = marcasFreq.map { (f, t) -> Marca(fracaoFreq(f), t) },
+                descricao = "Espectro de 30 Hz a 16 kHz com pico em ${pico.first.toInt()} Hz", modifier = Modifier, altura = 160.dp,
+            ) { area, y ->
                 val p = Path()
-                for (x in 0..size.width.toInt() step 2) {
-                    val f = 30.0 * (16000.0 / 30).pow(x / size.width.toDouble())
+                var primeiro = true
+                var x = 0f
+                while (x <= area.width) {
+                    val f = 30.0 * (16000.0 / 30).pow(x / area.width.toDouble())
                     val k = (f * tamanho / TAXA_AUDIO).toInt().coerceIn(1, esp.size - 1)
-                    val y = size.height * (1 - ((20 * log10(esp[k].coerceAtLeast(1e-9)) + 100) / 80).coerceIn(0.0, 1.0)).toFloat()
-                    if (x == 0) p.moveTo(x.toFloat(), y) else p.lineTo(x.toFloat(), y)
+                    val yy = y((20 * log10(esp[k].coerceAtLeast(1e-9))).coerceIn(-100.0, -20.0))
+                    if (primeiro) p.moveTo(area.left + x, yy) else p.lineTo(area.left + x, yy)
+                    primeiro = false
+                    x += 2f
                 }
                 drawPath(p, corForte, style = Stroke(1.5.dp.toPx()))
-                listOf(100.0, 1000.0, 10000.0).forEach { f -> val x = (log10(f / 30) / log10(16000.0 / 30) * size.width).toFloat(); drawLine(c.graficoGrade, Offset(x, 0f), Offset(x, size.height), 1f) }
+                marcasFreq.forEach { (f, _) -> val xx = area.left + fracaoFreq(f) * area.width; drawLine(c.graficoGrade, Offset(xx, area.top), Offset(xx, area.bottom), 1f) }
             }
         }
         FtPainel(titulo = "Espectrograma") {
-            versao.let { Image(bitmap.asImageBitmap(), "Espectrograma", Modifier.fillMaxWidth().height(200.dp), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None) }
+            Text("Cor mais forte = som mais alto. De cima (≈ 15 s atrás) para baixo (agora).", style = OdTema.tipografia.uiPequeno, color = c.texto2)
+            versao.let { Image(bitmap.asImageBitmap(), "Espectrograma dos últimos 15 segundos", Modifier.fillMaxWidth().height(200.dp), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None) }
+            val medidor = rememberTextMeasurer()
+            val estilo = OdTema.tipografia.uiPequeno.copy(color = c.graficoRotulo)
+            Canvas(Modifier.fillMaxWidth().height(18.dp)) {
+                marcasFreq.forEach { (f, t) ->
+                    val m = medidor.measure(t, estilo)
+                    drawText(m, topLeft = Offset((fracaoFreq(f) * size.width - m.size.width / 2).coerceIn(0f, size.width - m.size.width), 0f))
+                }
+            }
+            Text("Frequência (Hz, escala logarítmica; k = mil)", style = OdTema.tipografia.uiPequeno, color = c.texto2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
-        FtNota("Linhas verticais em 100 Hz, 1 kHz e 10 kHz. O espectrograma mostra o tempo de cima (passado) para baixo (agora).")
     }
 }
 

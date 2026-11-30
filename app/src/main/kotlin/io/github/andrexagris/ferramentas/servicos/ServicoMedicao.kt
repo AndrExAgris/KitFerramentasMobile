@@ -10,6 +10,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.Looper
 import android.os.SystemClock
 import android.telephony.TelephonyManager
@@ -54,7 +55,16 @@ data class ResultadoStandby(val duracaoMs: Long, val nivelInicio: Float, val niv
 /** O que o serviço está fazendo agora, observado pelas telas. */
 sealed interface TarefaMedicao {
     data object Nenhuma : TarefaMedicao
-    data class Standby(val inicio: Long, val duracaoMs: Long, val amostras: Int, val resultado: ResultadoStandby? = null) : TarefaMedicao
+    /** leituras: (instante em ms, corrente em mA, negativa saindo da bateria), uma a cada intervaloMs. */
+    data class Standby(
+        val inicio: Long,
+        val duracaoMs: Long,
+        val intervaloMs: Long,
+        val leituras: List<Pair<Long, Float>> = emptyList(),
+        val resultado: ResultadoStandby? = null,
+    ) : TarefaMedicao {
+        val amostras: Int get() = leituras.size
+    }
     data class Trajeto(val inicio: Long, val pontos: List<PontoTrajeto>, val distanciaM: Double) : TarefaMedicao
     data class LogCelular(val inicio: Long, val registros: List<RegistroCelular>) : TarefaMedicao
 }
@@ -67,12 +77,13 @@ class ServicoMedicao : Service() {
     private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var trabalho: Job? = null
     private var ouvinteLocal: LocationListener? = null
+    private var travaCpu: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACAO_STANDBY -> iniciarStandby(intent.getLongExtra(EXTRA_DURACAO, 10 * 60_000L))
+            ACAO_STANDBY -> iniciarStandby(intent.getLongExtra(EXTRA_DURACAO, 10 * 60_000L), intent.getLongExtra(EXTRA_INTERVALO, 60_000L))
             ACAO_TRAJETO -> iniciarTrajeto()
             ACAO_LOG_CELULAR -> iniciarLogCelular()
             ACAO_PARAR -> parar()
@@ -85,6 +96,8 @@ class ServicoMedicao : Service() {
         trabalho?.cancel(); trabalho = null
         ouvinteLocal?.let { getSystemService(LocationManager::class.java).removeUpdates(it) }
         ouvinteLocal = null
+        travaCpu?.let { if (it.isHeld) it.release() }
+        travaCpu = null
     }
 
     private fun notificacao(texto: String): Notification = NotificationCompat.Builder(this, Canais.MEDICOES)
@@ -101,22 +114,35 @@ class ServicoMedicao : Service() {
         getSystemService(android.app.NotificationManager::class.java).notify(IdsNotificacao.SERVICO_MEDICAO, notificacao(texto))
     }
 
-    private fun iniciarStandby(duracaoMs: Long) {
+    /**
+     * Com a tela apagada o processador dorme, e um delay() só volta quando algo acorda o aparelho (na prática,
+     * uma vez por minuto ou menos). Para ler no intervalo escolhido, o teste segura uma trava parcial (só o
+     * processador, sem tela) até acabar. O resultado principal (%/hora e mAh gastos) vem do nível e do contador
+     * de carga no início e no fim, então não depende do intervalo.
+     */
+    private fun iniciarStandby(duracaoMs: Long, intervaloMs: Long) {
         encerrarTarefaAtual()
         primeiroPlano("Teste de standby: apague a tela.", io.github.andrexagris.ferramentas.base.TIPO_USO_ESPECIAL)
+        travaCpu = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Ferramentas:standby").apply {
+            setReferenceCounted(false)
+            acquire(duracaoMs + 60_000L)
+        }
         val inicio = System.currentTimeMillis()
         val inicioRelogio = SystemClock.elapsedRealtime()
         val nivel0 = estadoBateriaAgora()?.nivel ?: 0f
         val carga0 = cargaMah()
-        estado.value = TarefaMedicao.Standby(inicio, duracaoMs, 0)
+        estado.value = TarefaMedicao.Standby(inicio, duracaoMs, intervaloMs)
         trabalho = escopo.launch {
-            val correntes = mutableListOf<Float>()
+            val leituras = mutableListOf<Pair<Long, Float>>()
+            var proxima = inicioRelogio + intervaloMs
             while (isActive && SystemClock.elapsedRealtime() - inicioRelogio < duracaoMs) {
-                delay(15_000)
-                correnteMa()?.let { correntes += it }
-                estado.value = TarefaMedicao.Standby(inicio, duracaoMs, correntes.size)
-                atualizarNotificacao("Teste de standby: faltam ${formatarDuracao(duracaoMs - (SystemClock.elapsedRealtime() - inicioRelogio))}.")
+                delay((proxima - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+                proxima += intervaloMs
+                correnteMa()?.let { leituras += System.currentTimeMillis() to it }
+                estado.value = TarefaMedicao.Standby(inicio, duracaoMs, intervaloMs, leituras.toList())
+                atualizarNotificacao("Teste de standby: faltam ${formatarDuracao((duracaoMs - (SystemClock.elapsedRealtime() - inicioRelogio)).coerceAtLeast(0))}.")
             }
+            val correntes = leituras.map { it.second }
             val dur = SystemClock.elapsedRealtime() - inicioRelogio
             val carga1 = cargaMah()
             val r = ResultadoStandby(
@@ -129,7 +155,7 @@ class ServicoMedicao : Service() {
                     "duracao" to dur, "nivelInicio" to nivel0, "nivelFim" to r.nivelFim, "mah" to r.mahGastos, "corrente" to r.correnteMediaMa,
                 )),
             )
-            estado.value = TarefaMedicao.Standby(inicio, duracaoMs, correntes.size, r)
+            estado.value = TarefaMedicao.Standby(inicio, duracaoMs, intervaloMs, leituras.toList(), r)
             getSystemService(android.app.NotificationManager::class.java).notify(
                 IdsNotificacao.SERVICO_MEDICAO + 1,
                 NotificationCompat.Builder(this@ServicoMedicao, Canais.ALERTAS).setSmallIcon(R.drawable.ic_notificacao)
@@ -197,6 +223,7 @@ class ServicoMedicao : Service() {
 
     override fun onDestroy() {
         ouvinteLocal?.let { getSystemService(LocationManager::class.java).removeUpdates(it) }
+        travaCpu?.let { if (it.isHeld) it.release() }
         escopo.cancel()
         super.onDestroy()
     }
@@ -207,12 +234,16 @@ class ServicoMedicao : Service() {
         const val ACAO_LOG_CELULAR = "log-celular"
         const val ACAO_PARAR = "parar"
         const val EXTRA_DURACAO = "duracao"
+        const val EXTRA_INTERVALO = "intervalo"
 
         val estado = MutableStateFlow<TarefaMedicao>(TarefaMedicao.Nenhuma)
         val estadoAtual: StateFlow<TarefaMedicao> get() = estado
 
-        fun iniciar(c: Context, acao: String, duracaoMs: Long? = null) {
-            c.startForegroundService(Intent(c, ServicoMedicao::class.java).setAction(acao).apply { duracaoMs?.let { putExtra(EXTRA_DURACAO, it) } })
+        fun iniciar(c: Context, acao: String, duracaoMs: Long? = null, intervaloMs: Long? = null) {
+            c.startForegroundService(Intent(c, ServicoMedicao::class.java).setAction(acao).apply {
+                duracaoMs?.let { putExtra(EXTRA_DURACAO, it) }
+                intervaloMs?.let { putExtra(EXTRA_INTERVALO, it) }
+            })
         }
 
         fun parar(c: Context) { c.startService(Intent(c, ServicoMedicao::class.java).setAction(ACAO_PARAR)) }

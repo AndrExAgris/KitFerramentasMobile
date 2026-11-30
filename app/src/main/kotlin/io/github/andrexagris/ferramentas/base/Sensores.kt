@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -57,14 +58,34 @@ fun rememberSensor(tipo: Int, atrasoUs: Int = SensorManager.SENSOR_DELAY_UI): St
 
 fun Context.temSensor(tipo: Int): Boolean = getSystemService(SensorManager::class.java)?.getDefaultSensor(tipo) != null
 
-/** Série de N pontos para gráficos ao vivo (OdGraficoTempoReal). */
+/**
+ * Série de N pontos para gráficos ao vivo (FtGraficoAoVivo). Cada ponto guarda o instante em que entrou
+ * (relógio desde o boot), para o gráfico desenhar o eixo de tempo real, qualquer que seja a taxa do sensor.
+ */
 class Serie(private val max: Int = 200) {
     val pontos: SnapshotStateList<Float> = mutableStateListOf()
-    fun add(v: Float) {
+    private val tempos = ArrayList<Long>()
+
+    @Synchronized
+    fun add(v: Float, tempoMs: Long = SystemClock.elapsedRealtime()) {
         pontos.add(v)
-        if (pontos.size > max) pontos.removeRange(0, pontos.size - max)
+        tempos.add(tempoMs)
+        if (pontos.size > max) {
+            val sobra = pontos.size - max
+            pontos.removeRange(0, sobra)
+            tempos.subList(0, sobra).clear()
+        }
     }
-    fun limpar() = pontos.clear()
+
+    @Synchronized
+    fun limpar() { pontos.clear(); tempos.clear() }
+
+    /** Cópia (instante em ms, valor) de todos os pontos. Lê o estado, então o gráfico se redesenha quando muda. */
+    @Synchronized
+    fun instantaneo(): List<Pair<Long, Float>> {
+        val v = pontos.toList()
+        return List(minOf(v.size, tempos.size)) { tempos[it] to v[it] }
+    }
 }
 
 /** Mínimo e máximo desde o início ou desde o último zerar. */

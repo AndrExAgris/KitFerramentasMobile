@@ -25,6 +25,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.andrexagris.ferramentas.catalogo.ComoObter
+import io.github.andrexagris.ferramentas.catalogo.PERMISSAO_REDE_LOCAL
+import android.Manifest
 import io.github.andrexagris.ferramentas.catalogo.Permissao
 import io.github.andrexagris.opendesign.OdEstadoRecurso
 import io.github.andrexagris.opendesign.OdTipoEstado
@@ -38,6 +40,8 @@ fun Context.temPermissao(p: Permissao): Boolean = when (p) {
     Permissao.Armazenamento -> Environment.isExternalStorageManager()
     Permissao.Vpn -> VpnService.prepare(this) == null
     Permissao.ListarApps, Permissao.AltaTaxa, Permissao.Infravermelho, Permissao.Nfc -> true // concedidas na instalação
+    Permissao.RedeLocal -> android.os.Build.VERSION.SDK_INT < 37 ||
+        ContextCompat.checkSelfPermission(this, PERMISSAO_REDE_LOCAL) == PackageManager.PERMISSION_GRANTED
     else -> p.manifesto.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
 }
 
@@ -56,6 +60,7 @@ fun Permissao.motivoPadrao(): String = when (this) {
     Permissao.Armazenamento -> "Para medir o tamanho das pastas, o Android exige \"Acesso a todos os arquivos\". Ative o Ferramentas na tela que vai abrir."
     Permissao.EstatisticasBateria -> "O Android só libera a saúde oficial da bateria com uma permissão dada uma vez pelo computador (ADB)."
     Permissao.Uwb -> "Para usar o UWB, o Android pede acesso a dispositivos próximos."
+    Permissao.RedeLocal -> "Para procurar e testar aparelhos da sua rede (roteador, impressora, TV), o Android pede acesso à rede local. Nada sai da sua rede."
     Permissao.ListarApps, Permissao.AltaTaxa, Permissao.Infravermelho, Permissao.Nfc -> ""
 }
 
@@ -85,8 +90,21 @@ fun PortaPermissoes(permissoes: List<Permissao>, motivo: String? = null, conteud
     val activity = contexto as? Activity
     val negouDeVez = p.como == ComoObter.Pedido && negadas > 0 && activity != null &&
         p.manifesto.none { activity.shouldShowRequestPermissionRationale(it) }
+    // No Android 12+ a pessoa pode dar só a localização aproximada. Wi-Fi, varredura e GPS exigem a precisa.
+    val soAproximada = p == Permissao.Localizacao &&
+        ContextCompat.checkSelfPermission(contexto, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     Column {
         when {
+            soAproximada && negouDeVez -> OdEstadoRecurso(
+                OdTipoEstado.Permissao, "Precisa da localização precisa",
+                "O app tem só a localização aproximada. Para o Wi-Fi, as redes próximas e o GPS, o Android exige a precisa: em Permissões > Localização, ligue \"Usar localização precisa\".",
+                acao = "Abrir configurações", aoAgir = { abrirConfiguracoesDoApp(contexto) },
+            )
+            soAproximada -> OdEstadoRecurso(
+                OdTipoEstado.Permissao, "Precisa da localização precisa",
+                "O app recebeu só a localização aproximada. Para mostrar o Wi-Fi, as redes próximas e o GPS, o Android exige a precisa. Toque abaixo e escolha \"Precisa\".",
+                acao = "Permitir localização precisa", aoAgir = { pedir.launch(p.manifesto.toTypedArray()) },
+            )
             p == Permissao.EstatisticasBateria -> OdEstadoRecurso(
                 OdTipoEstado.Permissao, "Precisa de permissão pelo computador",
                 "$texto Com o celular ligado ao computador por USB e a depuração USB ativa, rode:\nadb shell pm grant ${contexto.packageName} android.permission.BATTERY_STATS",

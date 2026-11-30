@@ -1,12 +1,12 @@
 # Projeto Ferramentas
 
-App Android nativo (Kotlin + Jetpack Compose) com 128 ferramentas que usam sensores, rádios e APIs do celular. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
+App Android nativo (Kotlin + Jetpack Compose) com 130 ferramentas que usam sensores, rádios e APIs do celular. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
 
 ## Resumo do briefing
 
 - **Aparelhos-alvo:** Galaxy S20 FE (Android 13, `minSdk` 33) e Galaxy A24 (Android 15+). Os dois têm que funcionar. APIs do Android 14+ atrás de checagem de versão.
 - **Ferramentas para aparelhos futuros** (barômetro, UWB, infravermelho, profundidade) entram no catálogo e aparecem em cinza com o motivo.
-- **Navegação:** uma Activity, Navigation Compose. Barra inferior com Início (grade dos 13 grupos), Favoritos, Buscar e Mais (Configurações: Aparência primeiro, depois as opções do app, Sobre no fim). Caminho: Início → grupo → lista por seção → ferramenta, com Voltar funcionando em cada passo.
+- **Navegação:** uma Activity, Navigation Compose. Barra inferior com Início (grade dos 14 grupos), Favoritos, Buscar e Mais (Configurações: Aparência primeiro, depois as opções do app, Sobre no fim). Caminho: Início → grupo → lista por seção → ferramenta, com Voltar funcionando em cada passo.
 - **Dados:** DataStore para preferências, Room para históricos, exportação em CSV.
 - **Segundo plano:** foreground service para medições longas, WorkManager para tarefas periódicas (mínimo 15 min).
 - **Concorrência:** coroutines e Flow; cada sensor exposto como `Flow`.
@@ -21,11 +21,14 @@ App Android nativo (Kotlin + Jetpack Compose) com 128 ferramentas que usam senso
 app/src/main/kotlin/io/github/andrexagris/ferramentas/
   MainActivity.kt              enableEdgeToEdge + OpenDesignTema; teclas físicas para as ferramentas
   FerramentasApp.kt            canais de notificação, lanterna, agenda a tarefa periódica se preciso
-  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (128), Disponibilidade
+  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (130), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
   base/                        infraestrutura comum das ferramentas:
-    Sensores.kt                  fluxoSensor/rememberSensor (sensores como Flow), Serie, MinMax, orientação
+    Sensores.kt                  fluxoSensor/rememberSensor (sensores como Flow), Serie (com instante de cada ponto), MinMax, orientação
     Permissoes.kt                PortaPermissoes (explica antes de pedir), rememberComPermissao (opcionais)
-    Audio.kt                     fluxoMicrofone, FFT, ponderação A, YIN (nota), SaidaAudio (geração), bipe
+    Audio.kt                     fluxoMicrofone, FFT, ponderação A, YIN (nota), SaidaAudio (geração), Sons.bipe (uma faixa em fluxo)
+    Wifi.kt                      rememberEstadoWifi (conexão pelo ConnectivityManager), portaWifi, aviso de localização desligada
+    Gps.kt                       rememberGps (satélites, tempo de busca, posição aproximada pela rede), FtEstadoGps, temChip
+    Probabilidade.kt             Distribuicao, ExpressaoDados (2d6, 4d6kh3), Binomial, Hipergeometrica (código puro, testado)
     Camera.kt                    VistaCamera (CameraX: preview, análise, captura, Camera2 manual)
     Nfc.kt                       LeitorNfc (modo leitor enquanto a tela está aberta), hex
     Bateria.kt, Rede.kt, UsoDados.kt, Lanterna.kt, Codigos.kt (ZXing), Teclas.kt, Notificacoes.kt, Util.kt (CSV, compartilhar, formatos)
@@ -36,7 +39,8 @@ app/src/main/kotlin/io/github/andrexagris/ferramentas/
   widgets/                     Glance: bateria e lanterna
   ui/App.kt                    NavHost: um grafo por aba
   ui/ferramentas/Registro.kt   id do catálogo → tela (TelaDeFerramenta); um mapa por grupo
-  ui/ferramentas/Kit.kt        FtColuna, FtPainel, FtInfos, FtCampo, FtBotaoMedir, FtDeslizante, FtGraficoHistorico, FtBarra, LocalToasts
+  ui/ferramentas/Kit.kt        FtColuna, FtPainel, FtInfos, FtCampo, FtBotaoMedir, FtDeslizante, FtBarra, FtAvisoVolume, LocalToasts
+  ui/ferramentas/Graficos.kt   FtGraficoAoVivo, FtGraficoHistorico, FtGraficoBarras, GraficoBase (eixos, unidades, tempo)
   ui/ferramentas/<grupo>/      as telas das ferramentas de cada grupo
   ui/telas/                    Início, Grupo, Favoritos, Buscar, Ferramenta, Licenças
 app/src/main/assets/           licencas/ (textos exibidos no app), tessdata/por.traineddata (OCR)
@@ -57,8 +61,8 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 ## Teste
 
 - `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo do CI).
-- No build de debug, `adb shell am start -n io.github.andrexagris.ferramentas.debug/io.github.andrexagris.ferramentas.MainActivity --es ferramenta <id>` abre uma ferramenta direto. Dá para percorrer as 128 assim (conceda permissões com `pm grant` e `appops set`; use `</dev/null` nos `adb` dentro de laços).
-- Testado em emulador Android 13 e Android 15 (as 128 telas sem travar; serviços, VPN, áudio, OCR, exportação e teclas de volume exercitados).
+- No build de debug, `adb shell am start -n io.github.andrexagris.ferramentas.debug/io.github.andrexagris.ferramentas.MainActivity --es ferramenta <id>` abre uma ferramenta direto. Dá para percorrer as 130 assim (conceda permissões com `pm grant` e `appops set`; use `</dev/null` nos `adb` dentro de laços).
+- v0.1.0 testada em emulador Android 13 e Android 15 (as 128 telas sem travar; serviços, VPN, áudio, OCR, exportação e teclas de volume exercitados). A v0.2.0 passou por build, testes e lint, mas não rodou em emulador (sem `adb` instalado nesta máquina).
 
 ## Releases (Obtainium)
 
@@ -96,6 +100,16 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - `applicationId` provisório: `io.github.andrexagris.ferramentas` (o debug ganha `.debug`). Ainda em aberto no briefing.
 - Antes de commitar: `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo que o CI roda). Os testes do catálogo conferem a contagem por grupo do briefing.
 
-## Situação (v0.1.0)
+## Regras que vieram dos testes nos aparelhos (v0.2.0)
 
-Todas as 128 ferramentas têm tela funcional. Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.
+- **Só o que funciona aparece** (padrão). Ferramenta nova: ponha nos requisitos tudo o que dá para conferir antes de abrir. Se depender de um dado que o fabricante pode não preencher ou de um estado do aparelho, crie um `Requisito.Dinamico` (conferido de novo a cada volta ao app).
+- **Gráfico sempre com eixos:** use `FtGraficoAoVivo` (com `Serie.linha()`), `FtGraficoHistorico` ou `FtGraficoBarras`, sempre com `eixoY` dizendo grandeza e unidade. Não use `OdGraficoTempoReal` direto (não tem escala de tempo real). Desenho próprio: `GraficoBase`.
+- **Som:** `Sons.bipe` (nunca um AudioTrack por bipe). Laço que lê um valor da tela precisa de `rememberUpdatedState`, senão fica com o valor da abertura (era o bug do detector de metal). Mostre `FtAvisoVolume` onde o som importa.
+- **Wi-Fi:** `rememberEstadoWifi` + `portaWifi`. O Android esconde nome, BSSID e networkId sem localização precisa ou com a localização desligada; isso não é "sem conexão".
+- **GPS:** `rememberGps` + `FtEstadoGps` enquanto não há posição. Sem chip não há A-GPS: a primeira busca pode levar minutos.
+- **Saúde da bateria:** `EXTRA_HEALTH` é só alerta de falha ("alerta do sistema"), nunca desgaste. Desgaste só pela saúde oficial ou como estimativa medida.
+- **Rede local no Android 17+:** `Permissao.RedeLocal` nas ferramentas que falam com aparelhos da LAN.
+
+## Situação (v0.2.0)
+
+Todas as 130 ferramentas têm tela funcional. Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.

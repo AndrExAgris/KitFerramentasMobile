@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch { runCatching { WidgetBateria().updateAll(this@MainActivity) } }
+        (application as FerramentasApp).atualizarDisponibilidade()
     }
 
     /** Teclas físicas passam primeiro pela ferramenta aberta (contador, teste de botões). */

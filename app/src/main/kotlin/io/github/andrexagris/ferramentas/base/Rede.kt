@@ -26,9 +26,15 @@ data class InfoRede(
     val mtu: Int,
 )
 
+/**
+ * A rede local: prefere o Wi-Fi mesmo quando a rede ativa é uma VPN ou os dados móveis (senão as ferramentas
+ * de LAN viam a VPN e diziam "sem rede local"). Sem Wi-Fi, usa a rede ativa.
+ */
+@Suppress("DEPRECATION")
 fun Context.infoRede(): InfoRede? {
     val cm = getSystemService(ConnectivityManager::class.java)
-    val rede = cm.activeNetwork ?: return null
+    val wifi = runCatching { cm.allNetworks.firstOrNull { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true } }.getOrNull()
+    val rede = wifi ?: cm.activeNetwork ?: return null
     val lp: LinkProperties = cm.getLinkProperties(rede) ?: return null
     val cap = cm.getNetworkCapabilities(rede)
     val v4 = lp.linkAddresses.firstOrNull { it.address is Inet4Address }

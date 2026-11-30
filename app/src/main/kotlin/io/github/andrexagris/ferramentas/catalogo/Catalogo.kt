@@ -13,7 +13,7 @@ import io.github.andrexagris.ferramentas.ui.FtIcones
 import io.github.andrexagris.opendesign.OdIcones
 
 /**
- * Catálogo central: as 128 ferramentas do README, na mesma ordem. Alimenta a grade de grupos, as listas por
+ * Catálogo central: as ferramentas do README, na mesma ordem, mais as pedidas depois (Estatística, texto gigante, sorteador). Alimenta a grade de grupos, as listas por
  * seção, a busca, os favoritos e a disponibilidade. Quando a coluna "Quero?" da planilha for preenchida,
  * as que ficarem de fora saem daqui.
  */
@@ -22,26 +22,24 @@ object Catalogo {
         grupo(Grupo.Bateria) {
             f("bateria.painel", "Painel ao vivo", "Nível, carregando ou descarregando, fonte, temperatura e voltagem", "Ao vivo", FtIcones.BatteryCharging, OsDois, Facil, "ACTION_BATTERY_CHANGED")
             f("bateria.corrente", "Corrente e potência", "Corrente e potência instantâneas, em mA e W", "Ao vivo", FtIcones.Bolt, OsDois, Facil, "BATTERY_PROPERTY_CURRENT_NOW",
-                "Sinal e unidade (µA ou mA) variam por fabricante: autodetectar")
+                "Sinal e unidade (µA ou mA) variam por fabricante: autodetectar", listOf(Requisito.CorrenteBateria))
             f("bateria.tempo-restante", "Tempo restante", "Até encher ou esvaziar", "Ao vivo", FtIcones.Hourglass, OsDois, Facil, "computeChargeTimeRemaining + cálculo próprio",
-                "Oscila com o uso")
+                "Oscila com o uso", listOf(Requisito.CorrenteBateria))
             f("bateria.tecnologia", "Tecnologia e saúde básica", null, "Saúde", FtIcones.Battery2, OsDois, Facil, "EXTRA_TECHNOLOGY, EXTRA_HEALTH",
                 "O sistema só diz \"Li-ion\"; Li-Po e capacidade de fábrica vêm de uma tabela interna por modelo")
-            f("bateria.capacidade", "Capacidade estimada", "mAh atuais contra os de fábrica", "Saúde", OdIcones.Medidor, OsDois, Media, "BATTERY_PROPERTY_CHARGE_COUNTER + nível",
-                "Confiável só numa carga longa (ex.: 20% a 100%)")
+            f("bateria.capacidade", "Capacidade estimada", "mAh atuais contra os de fábrica", "Saúde", OdIcones.Medidor, OsDois, Media, "Corrente somada durante uma carga + CHARGE_COUNTER",
+                "Estimativa: confiável numa carga longa (ex.: de 30% a 80%)", listOf(Requisito.CorrenteBateria))
             f("bateria.ciclos", "Ciclos de carga", null, "Saúde", FtIcones.Refresh, SoA24, Facil, "EXTRA_CYCLE_COUNT (Android 14+)",
-                "Samsung pode não preencher: testar", requisitos = listOf(Req.Android14))
+                "Samsung pode não preencher", requisitos = listOf(Req.Android14, Requisito.CiclosBateria))
             f("bateria.saude-oficial", "Saúde oficial (SoH)", "Percentual oficial de saúde da bateria", "Saúde", FtIcones.HeartRateMonitor, SoA24, Media, "BATTERY_PROPERTY_STATE_OF_HEALTH (Android 14+)",
                 "Exige BATTERY_STATS via ADB ou Shizuku", requisitos = listOf(Req.Android14), permissoes = listOf(Permissao.EstatisticasBateria))
             f("bateria.standby", "Teste de consumo em standby", "mA médio, %/hora e autonomia com a tela apagada", "Testes", FtIcones.Moon, OsDois, Media, "Foreground service + CHARGE_COUNTER e CURRENT_NOW",
                 "Você escolhe a duração (ex.: 10 min) e apaga a tela. Mede consumo, não saúde", permissoes = listOf(Permissao.Notificacoes))
             f("bateria.carregador", "Teste de carregador e cabo", null, "Testes", FtIcones.PlugConnected, OsDois, Facil, "CURRENT_NOW + voltagem",
-                "Comparar na mesma faixa de nível")
-            f("bateria.historico", "Histórico e gráficos", "Nível, temperatura e corrente ao longo do tempo", "Histórico e alertas", FtIcones.ChartLine, OsDois, Media, "Serviço + Room",
+                "Comparar na mesma faixa de nível", listOf(Requisito.CorrenteBateria))
+            f("bateria.historico", "Histórico e gráficos", "Nível, temperatura e corrente ao longo do tempo", "Histórico", FtIcones.ChartLine, OsDois, Media, "Serviço + Room",
                 "Intervalos que não gastem bateria")
-            f("bateria.alarmes", "Alarmes", "Nível escolhido, carga completa e temperatura alta", "Histórico e alertas", FtIcones.Alarm, OsDois, Facil, "BroadcastReceiver",
-                permissoes = listOf(Permissao.Notificacoes))
-            f("bateria.por-app", "Consumo por app", null, "Histórico e alertas", FtIcones.Apps, OsDoisLimitado, Dificil, "UsageStatsManager",
+            f("bateria.por-app", "Consumo por app", null, "Histórico", FtIcones.Apps, OsDoisLimitado, Dificil, "UsageStatsManager",
                 "Sem API pública; aproximado pelo tempo em primeiro plano", permissoes = listOf(Permissao.UsoDoApp))
         }
 
@@ -68,16 +66,16 @@ object Catalogo {
             f("internet.wifi-rtt", "Distância precisa por Wi-Fi RTT", null, "Wi-Fi", FtIcones.Ruler2, Verificar, Media, "WifiRttManager",
                 "Precisa de suporte no celular e no roteador", listOf(Req.WifiRtt), wifiScan)
             f("internet.lan", "Scanner de dispositivos na LAN", null, "Diagnóstico", FtIcones.DevicesSearch, OsDoisLimitado, Media, "Ping sweep, mDNS, NetBIOS, SSDP",
-                "Sem tabela ARP desde o Android 10: o MAC raramente aparece")
+                "Sem tabela ARP desde o Android 10: o MAC raramente aparece", permissoes = listOf(Permissao.RedeLocal))
             f("internet.ping", "Ping", "Latência, perda e jitter", "Diagnóstico", FtIcones.ActivityHeartbeat, OsDois, Facil, "ping do sistema / InetAddress")
             f("internet.traceroute", "Traceroute", null, "Diagnóstico", FtIcones.Route2, OsDois, Media, "Ping com TTL crescente")
-            f("internet.portas", "Scanner de portas", null, "Diagnóstico", FtIcones.LockOpen, OsDois, Facil, "Sockets TCP", "Só em redes próprias")
+            f("internet.portas", "Scanner de portas", null, "Diagnóstico", FtIcones.LockOpen, OsDois, Facil, "Sockets TCP", "Só em redes próprias", permissoes = listOf(Permissao.RedeLocal))
             f("internet.dns", "Consulta DNS", null, "Diagnóstico", FtIcones.WorldSearch, OsDois, Facil, "dnsjava", internet = true)
             f("internet.whois", "Whois", null, "Diagnóstico", FtIcones.IdBadge, OsDois, Facil, "Socket na porta 43", internet = true)
             f("internet.ip-externo", "IP externo e provedor", null, "Diagnóstico", FtIcones.World, OsDois, Facil, "Base GeoIP offline ou API", "Preferir base offline", internet = true)
             f("internet.velocidade", "Teste de velocidade", null, "Diagnóstico", FtIcones.BrandSpeedtest, OsDois, Media, "Servidores de teste da Cloudflare", internet = true)
-            f("internet.wake-on-lan", "Wake-on-LAN", null, "Diagnóstico", FtIcones.Power, OsDois, Facil, "UDP broadcast")
-            f("internet.servicos", "Descoberta de serviços", "Impressoras, TVs e outros aparelhos da rede", "Diagnóstico", FtIcones.Printer, OsDois, Media, "NsdManager, SSDP")
+            f("internet.wake-on-lan", "Wake-on-LAN", null, "Diagnóstico", FtIcones.Power, OsDois, Facil, "UDP broadcast", permissoes = listOf(Permissao.RedeLocal))
+            f("internet.servicos", "Descoberta de serviços", "Impressoras, TVs e outros aparelhos da rede", "Diagnóstico", FtIcones.Printer, OsDois, Media, "NsdManager, SSDP", permissoes = listOf(Permissao.RedeLocal))
             f("internet.sub-rede", "Calculadora de sub-rede", null, "Diagnóstico", FtIcones.Calculator, OsDois, Facil, "Cálculo puro")
             f("internet.site", "Checagem de site e certificado", null, "Diagnóstico", FtIcones.Certificate, OsDois, Facil, "HttpsURLConnection", internet = true)
             f("internet.monitor-hosts", "Monitor de disponibilidade de hosts", null, "Diagnóstico", FtIcones.ServerCog, OsDois, Media, "WorkManager",
@@ -86,9 +84,9 @@ object Catalogo {
 
         grupo(Grupo.Sinais) {
             f("sinais.celular", "Info da rede celular", "4G/5G, banda, RSRP, RSRQ, SINR e torre", "Rede celular", FtIcones.AntennaBars5, OsDois, Media, "TelephonyManager.getAllCellInfo",
-                "Detalhe varia por chip", listOf(Req.Telefonia), listOf(Permissao.Localizacao))
+                "Detalhe varia por chip", listOf(Req.Telefonia, Requisito.Chip), listOf(Permissao.Localizacao))
             f("sinais.log-celular", "Log de sinal celular", "Com posição do GPS e exportação em CSV", "Rede celular", FtIcones.FileSpreadsheet, OsDois, Media, "CellInfo + GPS",
-                requisitos = listOf(Req.Telefonia, Req.Gps), permissoes = listOf(Permissao.Localizacao))
+                requisitos = listOf(Req.Telefonia, Requisito.Chip, Req.Gps), permissoes = listOf(Permissao.Localizacao))
             f("sinais.ble", "Scanner Bluetooth LE", null, "Bluetooth", FtIcones.Bluetooth, OsDois, Media, "BluetoothLeScanner",
                 requisitos = listOf(Req.BluetoothLe), permissoes = listOf(Permissao.Bluetooth))
             f("sinais.achar", "Achar dispositivo perdido", "Quente ou frio pelo sinal do Bluetooth", "Bluetooth", FtIcones.BluetoothConnected, OsDois, Facil, "RSSI do BLE",
@@ -128,7 +126,7 @@ object Catalogo {
             f("localizacao.coordenadas", "Coordenadas e altitude", null, "Posição", FtIcones.MapPin, OsDois, Facil, "LocationManager", "A altitude erra 10 m ou mais", listOf(Req.Gps), local)
             f("localizacao.altimetro", "Altímetro barométrico", null, "Posição", FtIcones.Mountain, AparelhoFuturo, Facil, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
             f("localizacao.dupla-frequencia", "GNSS de dupla frequência (L1/L5)", null, "Posição", FtIcones.Antenna, Verificar, Media, "GnssMeasurement.getCarrierFrequencyHz",
-                "Depende do chip", listOf(Req.Gps), local)
+                "Depende do chip de GPS", listOf(Req.Gps, Requisito.GnssDuplaFrequencia), local)
             f("localizacao.bussola", "Bússola", "Norte magnético e verdadeiro", "Direção", FtIcones.Compass, OsDois, Facil, "Rotation vector + GeomagneticField",
                 "Calibrar movendo em 8", listOf(Req.Magnetometro, Req.Acelerometro))
             f("localizacao.voltar-ponto", "Marcar e voltar ao ponto", null, "Direção", FtIcones.Flag, OsDois, Facil, "GPS + bússola",
@@ -148,8 +146,6 @@ object Catalogo {
                 requisitos = listOf(Req.Acelerometro, Req.Camera), permissoes = cam)
             f("medicao.altura", "Altura por trigonometria", null, "Distância e altura", FtIcones.BuildingSkyscraper, OsDois, Media, "Rotation vector",
                 "Precisa da distância até o objeto; mira pela câmera", listOf(Req.Acelerometro, Req.Camera), cam)
-            f("medicao.distancia-camera", "Distância pela câmera", "Usando um objeto de tamanho conhecido", "Distância e altura", FtIcones.RulerMeasure2, OsDois, Media, "CameraX + campo de visão",
-                requisitos = listOf(Req.Camera), permissoes = cam)
             f("medicao.trena-ar", "Trena em realidade aumentada", null, "Distância e altura", FtIcones.AugmentedReality, Verificar, Dificil, "ARCore",
                 "Confirmar os dois aparelhos na lista do ARCore", listOf(Req.Camera, Req.ArCore), cam)
             f("medicao.trena-profundidade", "Trena por sensor de profundidade", null, "Distância e altura", FtIcones.Scan, AparelhoFuturo, Media, "Camera2 DEPTH16",
@@ -173,8 +169,6 @@ object Catalogo {
             f("ambiente.metais", "Detector de metais", null, "Magnetismo", FtIcones.Magnet, OsDoisLimitado, Facil, "Magnetômetro (µT)", "Só metais ferromagnéticos", listOf(Req.Magnetometro))
             f("ambiente.magnetometro", "Magnetômetro 3 eixos", null, "Magnetismo", FtIcones.CircleDashed, OsDois, Facil, "TYPE_MAGNETIC_FIELD", requisitos = listOf(Req.Magnetometro))
             f("ambiente.luximetro", "Luxímetro", null, "Luz", FtIcones.SunHigh, OsDois, Facil, "TYPE_LIGHT", "Calibrável", listOf(Req.Luz))
-            f("ambiente.flicker", "Detector de cintilação (flicker)", null, "Luz", FtIcones.Haze, OsDoisLimitado, Media, "Câmera (rolling shutter)",
-                requisitos = listOf(Req.Camera), permissoes = listOf(Permissao.Camera))
             f("ambiente.fotometro", "Fotômetro", "Abertura, velocidade e ISO", "Luz", FtIcones.Aperture, OsDois, Facil, "Sensor de luz ou câmera", requisitos = listOf(Req.Luz))
             f("ambiente.barometro", "Barômetro", null, "Clima", FtIcones.Gauge, AparelhoFuturo, Facil, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
             f("ambiente.tendencia", "Tendência do tempo pela pressão", null, "Clima", FtIcones.CloudRain, AparelhoFuturo, Media, "TYPE_PRESSURE + histórico", requisitos = listOf(Req.Pressao))
@@ -240,10 +234,20 @@ object Catalogo {
                 permissoes = listOf(Permissao.ListarApps))
         }
 
+        grupo(Grupo.Estatistica) {
+            f("estatistica.dados", "Dados", "Curva de resultados de 2d6, 1d20+3, 3d6+1d4, 4d6kh3...", "Probabilidade", FtIcones.Dice5, OsDois, Media, "Cálculo puro (convolução)",
+                "Inspirado no AnyDice")
+            f("estatistica.moedas", "Moedas", "Chance de X caras em N lançamentos", "Probabilidade", FtIcones.Coin, OsDois, Facil, "Distribuição binomial")
+            f("estatistica.cartas", "Compra de cartas", "Chance de vir pelo menos uma carta do tipo que interessa", "Probabilidade", FtIcones.Cards, OsDois, Facil, "Distribuição hipergeométrica",
+                "Ex.: terrenos no Magic, cartas ruins no Munchkin")
+        }
+
         grupo(Grupo.Utilidades) {
-            f("utilidades.contador", "Contador", "Por toque ou pelos botões de volume", "Geral", FtIcones.Tallymarks, OsDois, Facil, "Toque e KeyEvent")
+            f("utilidades.contador", "Contador de cliques", "Por toque ou pelos botões de volume", "Geral", FtIcones.Tallymarks, OsDois, Facil, "Toque e KeyEvent")
             f("utilidades.cronometro", "Cronômetro e timer", null, "Geral", FtIcones.Stopwatch, OsDois, Facil, "SystemClock")
             f("utilidades.conversor", "Conversor de unidades", null, "Geral", FtIcones.ArrowsExchange, OsDois, Facil, "Cálculo puro")
+            f("utilidades.texto-gigante", "Texto gigante e letreiro", "Texto na tela toda ou passando com o celular deitado", "Geral", FtIcones.TextSize, OsDois, Facil, "TextMeasurer + tela cheia")
+            f("utilidades.sorteador", "Sorteador", "Número, lista, letra, país, data, moeda, dado e sim ou não", "Geral", FtIcones.ArrowsShuffle, OsDois, Facil, "SecureRandom")
         }
     }
 

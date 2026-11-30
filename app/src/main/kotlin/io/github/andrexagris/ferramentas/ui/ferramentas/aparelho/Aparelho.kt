@@ -72,7 +72,9 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.FtPainel
 import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.opendesign.OdBotao
-import io.github.andrexagris.opendesign.OdGraficoTempoReal
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
+import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdLeitura
@@ -349,7 +351,7 @@ private fun MonitorRam() {
     FtColuna {
         FtPainel(titulo = "Em uso") {
             OdLeitura(num(usado * 100.0 / info.totalMem.coerceAtLeast(1), 0), unidade = "%", tamanho = OdTamanhoLeitura.Destaque)
-            OdGraficoTempoReal(listOf(odSerieResultante(serie.pontos.toList(), "%")), 0f, 100f, janela = 120, unidade = "%", casas = 0, rotuloTempo = "−2 min" to "agora")
+            FtGraficoAoVivo(listOf(serie.linha("Em uso")), "RAM em uso (%)", minimo = 0f, maximo = 100f)
         }
         FtInfos(null, listOf("Total" to formatarBytes(info.totalMem), "Em uso" to formatarBytes(usado), "Disponível" to formatarBytes(info.availMem),
             "Limite de memória baixa" to formatarBytes(info.threshold), "Memória baixa agora" to if (info.lowMemory) "Sim" else "Não"))

@@ -40,9 +40,12 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.ferramentas.ui.ferramentas.numero
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEstadoRecurso
-import io.github.andrexagris.opendesign.OdGraficoTempoReal
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
+import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
+import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoEstado
 import io.github.andrexagris.opendesign.odSerieResultante
 import kotlinx.coroutines.flow.conflate
@@ -99,7 +102,7 @@ private fun FrequenciaCamera() {
             }
             FtPainel(titulo = if (dedo) "Medindo" else "Cubra a câmera e o flash com o dedo") {
                 OdLeitura(bpm?.takeIf { dedo }?.let { num(it, 0) } ?: "—", unidade = "bpm", tamanho = OdTamanhoLeitura.Destaque)
-                OdGraficoTempoReal(listOf(odSerieResultante(onda.pontos.toList(), "pulso")), -3f, 3f, janela = 150, legenda = false, rotuloTempo = null)
+                FtGraficoAoVivo(listOf(onda.linha("Pulso")), "Pulso: variação de brilho na câmera (relativa)", minimo = -3f, maximo = 3f)
             }
         }
         FtBotaoMedir(medindo, { medindo = it; bpm = null; analise.batidas.clear(); if (!it) controle.lanterna(false) })
@@ -160,13 +163,13 @@ private fun ContadorRepeticoes() {
             val d = m - media
             serie.add(d)
             // Histerese: conta ao subir acima do limiar e só arma de novo ao voltar abaixo de zero.
-            if (!acima && d > sensibilidade && System.currentTimeMillis() - ultima > 400) { acima = true; reps++; ultima = System.currentTimeMillis(); bipe(1200.0, 40) }
+            if (!acima && d > sensibilidade && System.currentTimeMillis() - ultima > 400) { acima = true; reps++; ultima = System.currentTimeMillis(); bipe(1200.0, 60) }
             if (acima && d < 0) acima = false
         }
     }
     FtColuna {
         FtPainel(titulo = "Repetições") { OdLeitura(reps.toString(), tamanho = OdTamanhoLeitura.Destaque) }
-        OdGraficoTempoReal(listOf(odSerieResultante(serie.pontos.toList(), "a")), -8f, 8f, janela = 200, unidade = "m/s²", rotuloTempo = null)
+        FtGraficoAoVivo(listOf(serie.linha("Aceleração")), "Aceleração além da gravidade (m/s²)", minimo = -8f, maximo = 8f)
         FtDeslizante("Limiar", sensibilidade, { sensibilidade = it }, 1f..6f, "${num(sensibilidade, 1)} m/s²")
         FtBotoes {
             OdBotao(if (contando) "Pausar" else "Começar", { contando = !contando }, Modifier.weight(1f), tipo = io.github.andrexagris.opendesign.OdTipoBotao.Primario)

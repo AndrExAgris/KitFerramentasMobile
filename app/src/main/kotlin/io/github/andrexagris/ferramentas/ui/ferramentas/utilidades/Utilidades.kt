@@ -58,6 +58,8 @@ fun telasUtilidades(): Map<String, TelaDeFerramenta> = mapOf(
     "utilidades.contador" com { Contador() },
     "utilidades.cronometro" com { CronometroTimer() },
     "utilidades.conversor" com { Conversor() },
+    "utilidades.texto-gigante" com { TextoGigante() },
+    "utilidades.sorteador" com { Sorteador() },
 )
 
 @Composable

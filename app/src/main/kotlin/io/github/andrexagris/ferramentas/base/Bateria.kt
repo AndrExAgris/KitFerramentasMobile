@@ -118,14 +118,44 @@ fun textoFonte(f: Int) = when (f) {
     else -> "Outra"
 }
 
-fun textoSaude(h: Int) = when (h) {
-    BatteryManager.BATTERY_HEALTH_GOOD -> "Boa"
+/**
+ * O EXTRA_HEALTH do Android NÃO mede o desgaste da bateria: é um alerta do controlador de carga, que fica em
+ * "GOOD" enquanto não houver falha (superaquecimento, sobretensão, frio). Uma bateria gasta continua "GOOD".
+ * Por isso o app mostra esse campo como "alerta do sistema", nunca como "saúde".
+ */
+fun textoAlertaBateria(h: Int) = when (h) {
+    BatteryManager.BATTERY_HEALTH_GOOD -> "Nenhum"
     BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Superaquecida"
-    BatteryManager.BATTERY_HEALTH_DEAD -> "Esgotada"
+    BatteryManager.BATTERY_HEALTH_DEAD -> "Falha: bateria esgotada"
     BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Sobretensão"
     BatteryManager.BATTERY_HEALTH_COLD -> "Fria demais"
-    BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> "Falha"
-    else -> "Desconhecida"
+    BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> "Falha não especificada"
+    else -> "Não informado"
+}
+
+/** Constante BATTERY_PROPERTY_STATE_OF_HEALTH (Android 14+), escrita à mão porque o minSdk é 33. */
+private const val PROPRIEDADE_SAUDE = 10
+
+/**
+ * Saúde oficial (% da capacidade de fábrica), calculada pelo controlador da bateria. Só existe no Android 14+,
+ * exige BATTERY_STATS (dada por ADB) e o fabricante precisa preencher. null quando não há.
+ */
+fun Context.saudeOficial(): Int? {
+    if (Build.VERSION.SDK_INT < 34) return null
+    val bm = getSystemService(BatteryManager::class.java)
+    return runCatching { bm.getIntProperty(PROPRIEDADE_SAUDE) }.getOrNull()?.takeIf { it in 1..100 }
+}
+
+/** O aparelho informa o contador de carga (mAh)? */
+fun Context.temContadorDeCarga(): Boolean = cargaMah() != null
+
+/** O aparelho informa a corrente instantânea? (Alguns devolvem 0 ou o valor mínimo de Int.) */
+fun Context.temCorrente(): Boolean = correnteMa() != null
+
+/** Ajustes onde a medição de capacidade guarda o último resultado. */
+object ChavesCapacidade {
+    const val MEDIDA_MAH = "bateria.capacidade.medida_mah"
+    const val MEDIDA_QUANDO = "bateria.capacidade.medida_quando"
 }
 
 /** Capacidade de fábrica dos aparelhos conhecidos (o Android não informa). */

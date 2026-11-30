@@ -56,7 +56,7 @@ fun TelaFerramenta(ferramenta: Ferramenta, estado: EstadoApp, aoVoltar: () -> Un
     ) { padding ->
         CompositionLocalProvider(LocalToasts provides toasts) {
             Box(Modifier.fillMaxSize().padding(padding)) {
-                when (val d = estado.disponibilidade(f)) {
+                when (val d = estado.disponibilidade(f).let { if (it is Disponibilidade.Indisponivel && it.abrivel) Disponibilidade.Disponivel else it }) {
                     is Disponibilidade.Indisponivel -> Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = OdMedidas.gradeMargemCompacta)) {
                         OdEstadoRecurso(OdTipoEstado.Indisponivel, "Indisponível neste aparelho", d.motivo)
                         Detalhes(f)

@@ -21,7 +21,7 @@ object Canais {
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannels(
             listOf(
-                NotificationChannel(ALERTAS, "Alertas", NotificationManager.IMPORTANCE_HIGH).apply { description = "Bateria, franquia de dados, hosts fora do ar e apps novos na rede" },
+                NotificationChannel(ALERTAS, "Alertas", NotificationManager.IMPORTANCE_HIGH).apply { description = "Franquia de dados, hosts fora do ar, apps novos na rede e fim de testes" },
                 NotificationChannel(MEDICOES, "Medições em andamento", NotificationManager.IMPORTANCE_LOW).apply { description = "Testes e registros longos" },
                 NotificationChannel(VELOCIDADE, "Velocidade na barra", NotificationManager.IMPORTANCE_LOW).apply { description = "Velocidade da internet ao vivo"; setShowBadge(false) },
             ),
@@ -49,9 +49,6 @@ fun Context.notificar(id: Int, titulo: String, texto: String, canal: String = Ca
 }
 
 object IdsNotificacao {
-    const val BATERIA_NIVEL = 100
-    const val BATERIA_CHEIA = 101
-    const val BATERIA_TEMPERATURA = 102
     const val FRANQUIA = 110
     const val APP_NOVO = 120
     const val HOST = 130

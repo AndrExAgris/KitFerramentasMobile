@@ -113,9 +113,11 @@ fun App(prefs: OdPreferencias, ferramentaPedida: String? = null, aoAbrirPedida: 
                     aoAbrirLicencas = { nav.navigate(ROTA_LICENCAS) }, barraInferior = barra,
                 ) {
                     OdGrupoConfig("Ferramentas") {
+                        val escondidas = estado.indisponiveis(Catalogo.ferramentas)
                         OdLinhaInterruptor(
-                            "Só o que funciona aqui", estado.soDisponiveis, estado.definirSoDisponiveis,
-                            "Esconde as ferramentas indisponíveis neste aparelho", FtIcones.Filter,
+                            "Mostrar todas as ferramentas", !estado.soDisponiveis, { estado.definirSoDisponiveis(!it) },
+                            "Inclui as $escondidas que não funcionam neste aparelho, em cinza e com o motivo. Desligado, só aparece o que funciona aqui.",
+                            FtIcones.Filter,
                         )
                     }
                 }

@@ -25,17 +25,19 @@ val Context.dataStore by preferencesDataStore(name = "preferencias")
 /**
  * Preferências do app (DataStore). As de aparência ficam com o Open Design (rememberOdPreferencias).
  * - favoritos: ids das ferramentas fixadas.
- * - soDisponiveis: filtro "só o que funciona aqui". Padrão: mostrar tudo, com as indisponíveis em cinza.
+ * - soDisponiveis: mostra só as ferramentas que funcionam neste aparelho (padrão). Desligado ("Mostrar todas"),
+ *   as que não funcionam aparecem em cinza com o motivo.
  * - ajustes de cada ferramenta: chaves "<id-da-ferramenta>.<nome>" (calibrações, limites, escolhas).
  */
 class PreferenciasApp(private val contexto: Context) {
     private object Chaves {
         val favoritos = stringSetPreferencesKey("favoritos")
-        val soDisponiveis = booleanPreferencesKey("so_disponiveis")
+        // "Mostrar todas": desligado por padrão, então o app mostra só o que funciona no aparelho.
+        val mostrarTodas = booleanPreferencesKey("mostrar_todas")
     }
 
     val favoritos: Flow<Set<String>> = contexto.dataStore.data.map { it[Chaves.favoritos] ?: emptySet() }
-    val soDisponiveis: Flow<Boolean> = contexto.dataStore.data.map { it[Chaves.soDisponiveis] ?: false }
+    val soDisponiveis: Flow<Boolean> = contexto.dataStore.data.map { !(it[Chaves.mostrarTodas] ?: false) }
 
     suspend fun alternarFavorito(id: String) {
         contexto.dataStore.edit { p ->
@@ -45,7 +47,7 @@ class PreferenciasApp(private val contexto: Context) {
     }
 
     suspend fun definirSoDisponiveis(valor: Boolean) {
-        contexto.dataStore.edit { it[Chaves.soDisponiveis] = valor }
+        contexto.dataStore.edit { it[Chaves.mostrarTodas] = !valor }
     }
 }
 

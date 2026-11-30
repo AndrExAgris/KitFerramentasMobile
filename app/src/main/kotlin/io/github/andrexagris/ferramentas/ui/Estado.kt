@@ -16,7 +16,7 @@ import io.github.andrexagris.ferramentas.catalogo.disponivel
 import io.github.andrexagris.opendesign.OdIcones
 import kotlinx.coroutines.launch
 
-/** Estado que as telas compartilham: disponibilidade no aparelho, favoritos e o filtro "só o que funciona aqui". */
+/** Estado que as telas compartilham: disponibilidade no aparelho, favoritos e o filtro (padrão: só o que funciona aqui). */
 @Stable
 class EstadoApp(
     private val disponibilidades: Map<String, Disponibilidade>,
@@ -33,6 +33,9 @@ class EstadoApp(
     fun visiveis(lista: List<Ferramenta>): List<Ferramenta> = if (soDisponiveis) lista.filter { disponibilidade(it).disponivel } else lista
 
     fun indisponiveis(lista: List<Ferramenta>): Int = lista.count { !disponibilidade(it).disponivel }
+
+    /** Quantas o filtro está escondendo agora. */
+    fun escondidas(lista: List<Ferramenta>): Int = if (soDisponiveis) indisponiveis(lista) else 0
 }
 
 @Composable
@@ -40,10 +43,11 @@ fun rememberEstadoApp(): EstadoApp {
     val app = LocalContext.current.applicationContext as FerramentasApp
     val escopo = rememberCoroutineScope()
     val favoritos by app.preferencias.favoritos.collectAsStateWithLifecycle(emptySet())
-    val soDisponiveis by app.preferencias.soDisponiveis.collectAsStateWithLifecycle(false)
-    return remember(favoritos, soDisponiveis) {
+    val soDisponiveis by app.preferencias.soDisponiveis.collectAsStateWithLifecycle(true)
+    val disponibilidade by app.disponibilidade.collectAsStateWithLifecycle()
+    return remember(favoritos, soDisponiveis, disponibilidade) {
         EstadoApp(
-            app.disponibilidade, favoritos, soDisponiveis,
+            disponibilidade, favoritos, soDisponiveis,
             alternarFavorito = { id -> escopo.launch { app.preferencias.alternarFavorito(id) } },
             definirSoDisponiveis = { v -> escopo.launch { app.preferencias.definirSoDisponiveis(v) } },
         )
@@ -65,5 +69,6 @@ val Grupo.icone: ImageVector
         Grupo.Camera -> FtIcones.Camera
         Grupo.Saude -> FtIcones.Heart
         Grupo.Aparelho -> FtIcones.DeviceMobile
+        Grupo.Estatistica -> FtIcones.ChartHistogram
         Grupo.Utilidades -> FtIcones.Tools
     }

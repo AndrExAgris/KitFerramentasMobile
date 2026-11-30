@@ -12,14 +12,22 @@ import io.github.andrexagris.ferramentas.servicos.TrabalhoPeriodico
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /** Guarda o que o app inteiro compartilha. Sem biblioteca de injeção: o app é pequeno o bastante. */
 class FerramentasApp : Application() {
     val preferencias by lazy { PreferenciasApp(this) }
 
-    /** Disponibilidade de cada ferramenta neste aparelho, por id. */
-    val disponibilidade: Map<String, Disponibilidade> by lazy { VerificadorDisponibilidade(this).verificarTodas() }
+    private val verificador by lazy { VerificadorDisponibilidade(this) }
+
+    /** Disponibilidade de cada ferramenta neste aparelho, por id. Atualizada quando o app volta para a frente. */
+    val disponibilidade: MutableStateFlow<Map<String, Disponibilidade>> by lazy { MutableStateFlow(verificador.verificarTodas()) }
+
+    /** Confere de novo (chip inserido, permissão dada por ADB...). */
+    fun atualizarDisponibilidade() {
+        disponibilidade.value = verificador.verificarTodas()
+    }
 
     private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -29,9 +37,9 @@ class FerramentasApp : Application() {
         Lanterna.observar(this)
         // A tarefa periódica só é agendada se alguma ferramenta que depende dela estiver ligada.
         escopo.launch {
-            val algumaLigada = listOf(ChavesPeriodicas.HISTORICO_BATERIA, ChavesPeriodicas.ALARME_CHEIA, ChavesPeriodicas.HISTORICO_PRESSAO, ChavesPeriodicas.APP_NOVO, ChavesPeriodicas.HOSTS)
+            val algumaLigada = listOf(ChavesPeriodicas.HISTORICO_BATERIA, ChavesPeriodicas.HISTORICO_PRESSAO, ChavesPeriodicas.APP_NOVO, ChavesPeriodicas.HOSTS)
                 .any { Ajustes.bool(this@FerramentasApp, it, false) } ||
-                listOf(ChavesPeriodicas.ALARME_NIVEL, ChavesPeriodicas.ALARME_TEMPERATURA, ChavesPeriodicas.FRANQUIA_GB).any { Ajustes.float(this@FerramentasApp, it, 0f) > 0f }
+                listOf(ChavesPeriodicas.FRANQUIA_GB).any { Ajustes.float(this@FerramentasApp, it, 0f) > 0f }
             if (algumaLigada) TrabalhoPeriodico.agendar(this@FerramentasApp)
         }
     }

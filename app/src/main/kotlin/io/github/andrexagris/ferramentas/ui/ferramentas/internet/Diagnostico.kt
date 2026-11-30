@@ -55,7 +55,9 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.ferramentas.ui.ferramentas.numero
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEstadoRecurso
-import io.github.andrexagris.opendesign.OdGraficoTempoReal
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
+import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdLeitura
@@ -192,13 +194,13 @@ private fun PingTela() {
         FtCampo(host, { host = it }, "Endereço ou IP")
         FtBotaoMedir(rodando, { liga ->
             rodando = liga
-            if (liga) { tempos.clear(); serie.limpar(); job = escopo.launch { while (isActive) { val p = pingUmaVez(host); tempos += p.ms; serie.add((p.ms ?: 0.0).toFloat()); delay(1000) } } }
+            if (liga) { tempos.clear(); serie.limpar(); job = escopo.launch { while (isActive) { val p = pingUmaVez(host); tempos += p.ms; serie.add(p.ms?.toFloat() ?: Float.NaN); delay(1000) } } }
             else job?.cancel()
         }, iniciar = "Iniciar ping")
         if (tempos.isNotEmpty()) {
             FtPainel(titulo = "Latência") {
                 OdLeitura(tempos.last()?.let { num(it, 1) } ?: "sem resposta", unidade = if (tempos.last() != null) "ms" else null, tamanho = OdTamanhoLeitura.Destaque)
-                OdGraficoTempoReal(listOf(odSerieResultante(serie.pontos.toList(), "ms")), 0f, (serie.pontos.maxOrNull() ?: 100f).coerceAtLeast(50f) * 1.2f, janela = 60, unidade = "ms", casas = 0, rotuloTempo = "−60 s" to "agora")
+                FtGraficoAoVivo(listOf(serie.linha("Latência")), "Latência (ms); falhas não aparecem na linha", minimo = 0f)
             }
             FtInfos("Estatísticas", listOf(
                 "Enviados" to tempos.size.toString(),

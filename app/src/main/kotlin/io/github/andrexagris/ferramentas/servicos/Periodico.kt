@@ -41,9 +41,6 @@ import java.util.concurrent.TimeUnit
 /** Chaves dos ajustes das tarefas periódicas (as telas das ferramentas gravam, o worker lê). */
 object ChavesPeriodicas {
     const val HISTORICO_BATERIA = "bateria.historico.ativo"
-    const val ALARME_NIVEL = "bateria.alarmes.nivel"          // % (0 = desligado)
-    const val ALARME_CHEIA = "bateria.alarmes.cheia"
-    const val ALARME_TEMPERATURA = "bateria.alarmes.temperatura" // °C (0 = desligado)
     const val HISTORICO_PRESSAO = "ambiente.tendencia.ativo"
     const val FRANQUIA_GB = "internet.franquia.limite"         // GB (0 = desligado)
     const val FRANQUIA_DIA = "internet.franquia.dia"           // dia do mês em que o plano renova
@@ -64,7 +61,7 @@ class TrabalhoPeriodico(contexto: Context, params: WorkerParameters) : Coroutine
     override suspend fun doWork(): Result {
         val avisos = c.dataStore.data.first()[stringSetPreferencesKey(ChavesPeriodicas.ESTADO_AVISOS)] ?: emptySet()
         val novos = avisos.toMutableSet()
-        runCatching { bateria(novos) }
+        runCatching { bateria() }
         runCatching { pressao() }
         runCatching { franquia(novos) }
         runCatching { appsNovos() }
@@ -75,23 +72,11 @@ class TrabalhoPeriodico(contexto: Context, params: WorkerParameters) : Coroutine
         return Result.success()
     }
 
-    private suspend fun bateria(avisos: MutableSet<String>) {
+    private suspend fun bateria() {
+        if (!Ajustes.bool(c, ChavesPeriodicas.HISTORICO_BATERIA, false)) return
         val e = c.estadoBateriaAgora() ?: return
-        if (Ajustes.bool(c, ChavesPeriodicas.HISTORICO_BATERIA, false)) {
-            banco.amostras().inserir(Amostra(serie = Series.BATERIA, tempo = System.currentTimeMillis(), v1 = e.nivel.toDouble(), v2 = e.temperatura.toDouble(),
-                v3 = c.correnteMa(e)?.toDouble() ?: Double.NaN, v4 = e.voltagem.toDouble()))
-        }
-        val limite = Ajustes.float(c, ChavesPeriodicas.ALARME_NIVEL, 0f)
-        if (limite > 0 && !e.carregando && e.nivel <= limite) {
-            if (avisos.add("nivel")) c.notificar(IdsNotificacao.BATERIA_NIVEL, "Bateria em ${e.nivel.toInt()}%", "Chegou ao limite de ${limite.toInt()}% que você definiu.")
-        } else if (e.carregando) avisos.remove("nivel")
-        if (Ajustes.bool(c, ChavesPeriodicas.ALARME_CHEIA, false) && e.carregando && e.nivel >= 100f) {
-            if (avisos.add("cheia")) c.notificar(IdsNotificacao.BATERIA_CHEIA, "Bateria carregada", "Já pode tirar da tomada.")
-        } else if (!e.conectado) avisos.remove("cheia")
-        val temp = Ajustes.float(c, ChavesPeriodicas.ALARME_TEMPERATURA, 0f)
-        if (temp > 0 && e.temperatura >= temp) {
-            if (avisos.add("temperatura")) c.notificar(IdsNotificacao.BATERIA_TEMPERATURA, "Bateria quente: ${num(e.temperatura, 1)} °C", "Deixe o celular esfriar, longe do sol e sem carregar.")
-        } else if (e.temperatura < temp - 3) avisos.remove("temperatura")
+        banco.amostras().inserir(Amostra(serie = Series.BATERIA, tempo = System.currentTimeMillis(), v1 = e.nivel.toDouble(), v2 = e.temperatura.toDouble(),
+            v3 = c.correnteMa(e)?.toDouble() ?: Double.NaN, v4 = e.voltagem.toDouble()))
     }
 
     private suspend fun pressao() {

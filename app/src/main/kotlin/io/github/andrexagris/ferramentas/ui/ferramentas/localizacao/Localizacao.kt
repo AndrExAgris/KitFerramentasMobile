@@ -40,6 +40,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.andrexagris.ferramentas.base.FtEstadoGps
+import io.github.andrexagris.ferramentas.base.rememberGps
 import io.github.andrexagris.ferramentas.base.compartilharArquivo
 import io.github.andrexagris.ferramentas.base.copiarTexto
 import io.github.andrexagris.ferramentas.base.formatarDuracao
@@ -100,66 +102,27 @@ fun telasLocalizacao(): Map<String, TelaDeFerramenta> = mapOf(
     "localizacao.trajeto" com { Trajeto() },
 )
 
-/** Posição do GPS ao vivo (null até o primeiro fix). Exige a permissão de localização. */
-@SuppressLint("MissingPermission")
-@Composable
-fun rememberLocalizacao(intervaloMs: Long = 1000): State<Location?> {
-    val c = LocalContext.current
-    val estado = remember { mutableStateOf<Location?>(null) }
-    DisposableEffect(intervaloMs) {
-        val lm = c.getSystemService(LocationManager::class.java)
-        val o = LocationListener { estado.value = it }
-        if (c.temPermissao(Permissao.Localizacao)) {
-            estado.value = runCatching { lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull()
-            runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, intervaloMs, 0f, o, Looper.getMainLooper()) }
-        }
-        onDispose { lm.removeUpdates(o) }
-    }
-    return estado
-}
-
 private fun nomeConstelacao(t: Int) = when (t) {
     GnssStatus.CONSTELLATION_GPS -> "GPS"; GnssStatus.CONSTELLATION_GLONASS -> "GLONASS"; GnssStatus.CONSTELLATION_GALILEO -> "Galileo"
     GnssStatus.CONSTELLATION_BEIDOU -> "BeiDou"; GnssStatus.CONSTELLATION_QZSS -> "QZSS"; GnssStatus.CONSTELLATION_SBAS -> "SBAS"; GnssStatus.CONSTELLATION_IRNSS -> "NavIC"
     else -> "Outro"
 }
 
-data class Satelite(val constelacao: Int, val id: Int, val cn0: Float, val elevacao: Float, val azimute: Float, val usado: Boolean, val freqMhz: Float?)
-
-@SuppressLint("MissingPermission")
-@Composable
-fun rememberGnss(): List<Satelite> {
-    val c = LocalContext.current
-    var lista by remember { mutableStateOf(emptyList<Satelite>()) }
-    DisposableEffect(Unit) {
-        val lm = c.getSystemService(LocationManager::class.java)
-        val cb = object : GnssStatus.Callback() {
-            override fun onSatelliteStatusChanged(s: GnssStatus) {
-                lista = (0 until s.satelliteCount).map { i ->
-                    Satelite(s.getConstellationType(i), s.getSvid(i), s.getCn0DbHz(i), s.getElevationDegrees(i), s.getAzimuthDegrees(i), s.usedInFix(i),
-                        if (s.hasCarrierFrequencyHz(i)) s.getCarrierFrequencyHz(i) / 1e6f else null)
-                }
-            }
-        }
-        val o = LocationListener { }
-        runCatching { lm.registerGnssStatusCallback(c.mainExecutor, cb); lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, o, Looper.getMainLooper()) }
-        onDispose { lm.unregisterGnssStatusCallback(cb); lm.removeUpdates(o) }
-    }
-    return lista
-}
-
 @Composable
 private fun StatusGnss() {
-    val sats = rememberGnss()
-    val local by rememberLocalizacao()
+    val gps = rememberGps()
+    val sats = gps.satelites
+    val local = gps.posicao
     val c = OdTema.cores
     val cores = mapOf(GnssStatus.CONSTELLATION_GPS to c.graficoX, GnssStatus.CONSTELLATION_GLONASS to c.graficoY, GnssStatus.CONSTELLATION_GALILEO to c.graficoZ,
         GnssStatus.CONSTELLATION_BEIDOU to c.secundaria.cor, GnssStatus.CONSTELLATION_QZSS to c.primaria.cor)
     val medidor = rememberTextMeasurer()
     val estilo = OdTema.tipografia.uiPequeno.copy(fontSize = 10.sp, color = c.graficoRotulo)
     FtColuna {
+        if (local == null) FtEstadoGps(gps)
         FtInfos(null, listOf(
             "Satélites usados" to "${sats.count { it.usado }} de ${sats.size}",
+            "Primeira posição em" to gps.primeiroFixMs?.let { "${num(it / 1000.0, 1)} s" },
             "Precisão" to local?.let { "± ${num(it.accuracy, 0)} m" },
             "Sinal médio (usados)" to sats.filter { it.usado }.takeIf { it.isNotEmpty() }?.map { it.cn0 }?.average()?.let { "${num(it, 0)} dB-Hz" },
         ))
@@ -167,7 +130,11 @@ private fun StatusGnss() {
             Canvas(Modifier.fillMaxWidth().aspectRatio(1f).semantics { contentDescription = "Mapa do céu com ${sats.size} satélites" }) {
                 val raio = size.minDimension / 2 * 0.9f
                 val centro = Offset(size.width / 2, size.height / 2)
-                for (el in listOf(0, 30, 60)) drawCircle(c.graficoGrade, raio * (90 - el) / 90f, centro, style = Stroke(1.dp.toPx()))
+                for (el in listOf(0, 30, 60)) {
+                    drawCircle(c.graficoGrade, raio * (90 - el) / 90f, centro, style = Stroke(1.dp.toPx()))
+                    val t = medidor.measure("$el°", estilo)
+                    drawText(t, topLeft = Offset(centro.x + 3.dp.toPx(), centro.y - raio * (90 - el) / 90f + 1.dp.toPx()))
+                }
                 drawLine(c.graficoGrade, Offset(centro.x, centro.y - raio), Offset(centro.x, centro.y + raio), 1f)
                 drawLine(c.graficoGrade, Offset(centro.x - raio, centro.y), Offset(centro.x + raio, centro.y), 1f)
                 listOf("N" to 0f, "L" to 90f, "S" to 180f, "O" to 270f).forEach { (r, az) ->
@@ -183,7 +150,7 @@ private fun StatusGnss() {
                     if (s.usado) drawCircle(cor, 6.dp.toPx(), p) else drawCircle(cor, 6.dp.toPx(), p, style = Stroke(1.5.dp.toPx()))
                 }
             }
-            FtNota("Cheio: usado no cálculo da posição. Cores: GPS, GLONASS, Galileo, BeiDou e QZSS.")
+            FtNota("Centro = satélite bem acima de você (90°); anéis = elevação de 60°, 30° e o horizonte (0°). Cheio: usado no cálculo da posição. Cores: GPS, GLONASS, Galileo, BeiDou e QZSS.")
         }
         OdGrupoConfig("Satélites") {
             sats.sortedByDescending { it.cn0 }.forEach { s ->
@@ -192,7 +159,6 @@ private fun StatusGnss() {
                 }
             }
         }
-        if (sats.isEmpty()) FtNota("Procurando satélites. Vá para um lugar aberto, longe de prédios: o primeiro fix pode levar um minuto.")
     }
 }
 
@@ -205,11 +171,11 @@ fun grausMinutos(v: Double, lat: Boolean): String {
 @Composable
 private fun Coordenadas() {
     val ctx = LocalContext.current
-    val local by rememberLocalizacao()
+    val gps = rememberGps()
     val toasts = LocalToasts.current
-    val l = local
+    val l = gps.posicao
     FtColuna {
-        if (l == null) { OdEstadoRecurso(OdTipoEstado.Medindo, "Procurando posição", "Vá para um lugar aberto. O primeiro fix pode levar um minuto."); return@FtColuna }
+        if (l == null) { FtEstadoGps(gps); return@FtColuna }
         FtPainel(titulo = "Coordenadas") {
             OdLeitura(num(l.latitude, 6), unidade = "lat")
             OdLeitura(num(l.longitude, 6), unidade = "lon")
@@ -252,12 +218,14 @@ private fun AltimetroBarometrico() {
 
 @Composable
 private fun DuplaFrequencia() {
-    val sats = rememberGnss()
+    val gps = rememberGps(usarRede = false)
+    val sats = gps.satelites
     val l5 = sats.filter { it.freqMhz != null && it.freqMhz < 1200 }
     FtColuna {
         FtPainel(titulo = "Segunda frequência (L5/E5a)") {
             OdLeitura(if (sats.isEmpty()) "Procurando…" else if (l5.isNotEmpty()) "Sim" else "Não detectada", tamanho = OdTamanhoLeitura.Destaque)
         }
+        if (sats.isEmpty()) FtEstadoGps(gps)
         FtInfos(null, listOf("Satélites com frequência informada" to sats.count { it.freqMhz != null }.toString(), "Em L5/E5a (≈1176 MHz)" to l5.size.toString(), "Usados no fix" to l5.count { it.usado }.toString()))
         OdGrupoConfig("Frequências vistas") {
             sats.mapNotNull { s -> s.freqMhz?.let { "${nomeConstelacao(s.constelacao)} · ${num(it, 2)} MHz" } }.groupingBy { it }.eachCount().forEach { (f, n) -> OdLinhaConfig(f, descricao = "$n satélites") }
@@ -329,7 +297,8 @@ private fun VoltarAoPonto() {
     val c = LocalContext.current
     val banco = remember { BancoDados.de(c).itens() }
     val pontos by produceState(emptyList<ItemSalvo>()) { banco.observar(Tipos.PONTO).collect { value = it } }
-    val local by rememberLocalizacao()
+    val gps = rememberGps(usarRede = false)
+    val local = gps.posicao
     val (az, _) = rememberAzimute()
     var alvo by rememberSaveable { mutableStateOf<Long?>(null) }
     var nome by rememberSaveable { mutableStateOf("") }
@@ -348,7 +317,7 @@ private fun VoltarAoPonto() {
             FtInfos(null, listOf("Direção" to "${num(rumo, 0)}° ${pontoCardeal(rumo)}", "Precisão do GPS" to "± ${num(l.accuracy, 0)} m"))
             OdBotao("Escolher outro ponto", { alvo = null }, Modifier.fillMaxWidth())
         } else {
-            if (l == null) OdEstadoRecurso(OdTipoEstado.Medindo, "Procurando posição", "Espere o GPS achar a posição para marcar um ponto.")
+            if (l == null) FtEstadoGps(gps)
             FtCampo(nome, { nome = it }, "Nome do ponto (ex.: carro)")
             OdBotao("Marcar aqui", {
                 l ?: return@OdBotao
@@ -368,7 +337,8 @@ private fun VoltarAoPonto() {
 
 @Composable
 private fun Velocimetro() {
-    val local by rememberLocalizacao(500)
+    val gps = rememberGps(500, usarRede = false)
+    val local = gps.posicao
     var maxima by remember { mutableStateOf(0f) }
     var distancia by remember { mutableStateOf(0.0) }
     var anterior by remember { mutableStateOf<Location?>(null) }
@@ -382,6 +352,7 @@ private fun Velocimetro() {
     }
     val kmh = local?.takeIf { it.hasSpeed() }?.speed?.times(3.6f) ?: 0f
     FtColuna {
+        if (local == null) FtEstadoGps(gps)
         OdLeitura(odFormatar(kmh.toDouble(), 0), unidade = "km/h", tamanho = OdTamanhoLeitura.Destaque, largura = 4)
         OdEscalaArco(kmh, 0f, if (maxima > 120) 240f else 120f)
         FtInfos(null, listOf("Máxima" to "${num(maxima, 0)} km/h", "Distância" to "${num(distancia / 1000, 2)} km",
@@ -392,7 +363,8 @@ private fun Velocimetro() {
 
 @Composable
 private fun MedidorArea() {
-    val local by rememberLocalizacao()
+    val gps = rememberGps(usarRede = false)
+    val local = gps.posicao
     val pontos = remember { mutableStateListOf<Pair<Double, Double>>() }
     // Área pela fórmula do laço (shoelace) numa projeção local em metros.
     val (area, perimetro) = if (pontos.size < 3) 0.0 to 0.0 else {
@@ -403,6 +375,7 @@ private fun MedidorArea() {
         a to per
     }
     FtColuna {
+        if (local == null) FtEstadoGps(gps)
         FtPainel(titulo = "Área") {
             OdLeitura(if (area >= 10000) num(area / 10000, 3) else num(area, 0), unidade = if (area >= 10000) "hectares" else "m²", tamanho = OdTamanhoLeitura.Destaque)
             OdLeitura(num(perimetro, 0), unidade = "m de perímetro")
@@ -433,7 +406,9 @@ private fun Trajeto() {
     val t = tarefa as? TarefaMedicao.Trajeto
     var gravando by rememberSaveable { mutableStateOf(false) }
     val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
+    val gps = rememberGps(usarRede = false)
     FtColuna {
+        if (gps.posicao == null || (t != null && t.pontos.isEmpty())) FtEstadoGps(gps)
         FtBotaoMedir(gravando && t != null, { liga ->
             gravando = liga
             if (liga) comNotificacao { ServicoMedicao.iniciar(c, ServicoMedicao.ACAO_TRAJETO) } else ServicoMedicao.parar(c)

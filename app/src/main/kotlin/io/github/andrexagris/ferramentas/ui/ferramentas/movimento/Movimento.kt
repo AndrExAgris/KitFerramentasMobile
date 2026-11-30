@@ -33,9 +33,12 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.ferramentas.ui.ferramentas.numero
 import io.github.andrexagris.opendesign.OdBotao
-import io.github.andrexagris.opendesign.OdGraficoTempoReal
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
+import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
+import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.odFormatar
 import io.github.andrexagris.opendesign.odSerieResultante
 import io.github.andrexagris.opendesign.odSerieX
@@ -58,7 +61,7 @@ private fun mod(v: FloatArray) = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
 
 /** Tela padrão de sensor de 3 eixos: valores, gráfico X/Y/Z, módulo, mínimo/máximo e exportação. */
 @Composable
-fun TelaTresEixos(tipo: Int, unidade: String, limite: Float, casas: Int = 2, extra: @Composable (FloatArray?) -> Unit = {}) {
+fun TelaTresEixos(tipo: Int, titulo: String, unidade: String, limite: Float, casas: Int = 2, extra: @Composable (FloatArray?) -> Unit = {}) {
     val c = LocalContext.current
     val l by rememberSensor(tipo, SensorManager.SENSOR_DELAY_GAME)
     val (x, y, z) = rememberSeriesXyz(l, 150)
@@ -77,7 +80,7 @@ fun TelaTresEixos(tipo: Int, unidade: String, limite: Float, casas: Int = 2, ext
             OdLeitura(v?.let { odFormatar(it[1].toDouble(), casas, largura = 7) } ?: "—", unidade = "Y $unidade", largura = 7)
             OdLeitura(v?.let { odFormatar(it[2].toDouble(), casas, largura = 7) } ?: "—", unidade = "Z $unidade", largura = 7)
         }
-        OdGraficoTempoReal(listOf(odSerieX(x.pontos.toList()), odSerieY(y.pontos.toList()), odSerieZ(z.pontos.toList())), -limite, limite, janela = 150, unidade = unidade, casas = casas, rotuloTempo = "−3 s" to "agora")
+        FtGraficoAoVivo(listOf(x.linha("X", OdTema.cores.graficoX, false), y.linha("Y", OdTema.cores.graficoY, false), z.linha("Z", OdTema.cores.graficoZ, false)), "$titulo por eixo ($unidade)", minimo = -limite, maximo = limite)
         extra(v)
         FtInfos("Módulo", listOf("Agora" to v?.let { "${num(mod(it), casas)} $unidade" }, "Mínimo" to mm.min.value.takeIf { !it.isNaN() }?.let { "${num(it, casas)} $unidade" }, "Máximo" to mm.max.value.takeIf { !it.isNaN() }?.let { "${num(it, casas)} $unidade" }))
         FtBotaoMedir(gravando, { gravando = it; if (it) registro.clear() }, iniciar = "Gravar leituras", parar = "Parar gravação")
@@ -88,14 +91,14 @@ fun TelaTresEixos(tipo: Int, unidade: String, limite: Float, casas: Int = 2, ext
 
 @Composable
 private fun Acelerometro() {
-    TelaTresEixos(Sensor.TYPE_ACCELEROMETER, "m/s²", 20f) { v ->
+    TelaTresEixos(Sensor.TYPE_ACCELEROMETER, "Aceleração", "m/s²", 20f) { v ->
         FtPainel(titulo = "Força G") { OdLeitura(v?.let { odFormatar((mod(it) / SensorManager.GRAVITY_EARTH).toDouble(), 2) } ?: "—", unidade = "G", tamanho = OdTamanhoLeitura.Destaque) }
     }
 }
 
 @Composable
 private fun Giroscopio() {
-    TelaTresEixos(Sensor.TYPE_GYROSCOPE, "rad/s", 10f) { v ->
+    TelaTresEixos(Sensor.TYPE_GYROSCOPE, "Rotação", "rad/s", 10f) { v ->
         FtPainel(titulo = "Rotação") { OdLeitura(v?.let { odFormatar((mod(it) * 60 / (2 * PI)), 1) } ?: "—", unidade = "RPM", tamanho = OdTamanhoLeitura.Destaque) }
     }
 }
@@ -127,7 +130,7 @@ private fun Vibrometro() {
     }
     FtColuna {
         FtPainel(titulo = "Frequência dominante") { OdLeitura(freq?.let { num(it, 1) } ?: "—", unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque) }
-        OdGraficoTempoReal(listOf(odSerieResultante(sismo.pontos.toList(), "m/s²")), -2f, 2f, janela = 300, unidade = "m/s²", casas = 2, rotuloTempo = null)
+        FtGraficoAoVivo(listOf(sismo.linha("Vibração")), "Vibração em torno da média (m/s²)", minimo = -2f, maximo = 2f)
         FtInfos(null, listOf("Intensidade (RMS)" to "${num(rms, 3)} m/s²", "Taxa do sensor" to "${num(taxa, 0)} Hz", "Maior frequência medível" to "${num(taxa / 2, 0)} Hz"))
         FtNota("Apoie o celular na superfície que vibra (máquina de lavar, motor). O sensor só enxerga vibrações até metade da taxa de amostragem.")
     }
@@ -205,7 +208,7 @@ private fun Pendulo() {
     val g = if (l != null && periodo != null) 4 * PI * PI * l / (periodo!! * periodo!!) else null
     FtColuna {
         FtPainel(titulo = "Gravidade medida") { OdLeitura(g?.let { num(it, 2) } ?: "—", unidade = "m/s²", tamanho = OdTamanhoLeitura.Destaque) }
-        OdGraficoTempoReal(listOf(odSerieResultante(serie.pontos.toList(), "a")), -5f, 5f, janela = 300, unidade = "m/s²", rotuloTempo = null)
+        FtGraficoAoVivo(listOf(serie.linha("Aceleração")), "Aceleração no eixo do balanço (m/s²)", minimo = -5f, maximo = 5f)
         FtInfos(null, listOf("Período" to periodo?.let { "${num(it, 3)} s" }, "Valor de referência" to "9,81 m/s²"))
         FtCampo(comprimento, { comprimento = it }, "Comprimento do fio até o centro do celular", numerico = true, sufixo = "m")
         FtBotaoMedir(medindo, { medindo = it; if (it) { periodo = null; serie.limpar() } })

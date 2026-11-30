@@ -12,16 +12,18 @@ import org.junit.Test
 
 class CatalogoTest {
     @Test
-    fun temAs128FerramentasDoReadme() {
-        assertEquals(128, Catalogo.ferramentas.size)
+    fun temAs130Ferramentas() {
+        // 128 do README, menos alarmes de bateria, cintilação e distância pela câmera (v0.2.0),
+        // mais dados, moedas, compra de cartas, texto gigante e sorteador.
+        assertEquals(130, Catalogo.ferramentas.size)
     }
 
     @Test
     fun quantidadePorGrupoIgualAoReadme() {
         val esperado = mapOf(
-            Grupo.Bateria to 12, Grupo.Internet to 25, Grupo.Sinais to 7, Grupo.Nfc to 13, Grupo.Localizacao to 9,
-            Grupo.Medicao to 10, Grupo.Movimento to 6, Grupo.Ambiente to 9, Grupo.Som to 10, Grupo.Camera to 9,
-            Grupo.Saude to 4, Grupo.Aparelho to 11, Grupo.Utilidades to 3,
+            Grupo.Bateria to 11, Grupo.Internet to 25, Grupo.Sinais to 7, Grupo.Nfc to 13, Grupo.Localizacao to 9,
+            Grupo.Medicao to 9, Grupo.Movimento to 6, Grupo.Ambiente to 8, Grupo.Som to 10, Grupo.Camera to 9,
+            Grupo.Saude to 4, Grupo.Aparelho to 11, Grupo.Estatistica to 3, Grupo.Utilidades to 5,
         )
         Grupo.entries.forEach { assertEquals(it.nome, esperado[it], Catalogo.doGrupo(it).size) }
     }
@@ -41,6 +43,11 @@ class CatalogoTest {
     }
 
     @Test
+    fun removidasNaoVoltam() {
+        listOf("bateria.alarmes", "ambiente.flicker", "medicao.distancia-camera").forEach { assertTrue(it, Catalogo.porId(it) == null) }
+    }
+
+    @Test
     fun soA24PedeAndroid14() {
         Catalogo.ferramentas.filter { it.aparelhos == SeusAparelhos.SoA24 }
             .forEach { f -> assertTrue(f.id, f.requisitos.any { it is Requisito.AndroidMinimo && it.api >= 34 }) }
@@ -57,7 +64,7 @@ class CatalogoTest {
     @Test
     fun buscaPeloGrupoEPoeQuemBateNoNomePrimeiro() {
         assertTrue(buscar("bateria").map { it.grupo }.containsAll(listOf(Grupo.Bateria)))
-        assertEquals(12, buscar("bateria").count { it.grupo == Grupo.Bateria })
+        assertEquals(11, buscar("bateria").count { it.grupo == Grupo.Bateria })
         val r = buscar("wifi")
         assertTrue(r.first().nome.contains("Wi-Fi") || normalizarBusca(r.first().nome).contains("wifi"))
     }
@@ -74,5 +81,30 @@ class RegistroTest {
     fun registroNaoTemIdForaDoCatalogo() {
         val sobrando = io.github.andrexagris.ferramentas.ui.ferramentas.RegistroTelas.ids - Catalogo.ferramentas.map { it.id }.toSet()
         assertTrue("Fora do catálogo: $sobrando", sobrando.isEmpty())
+    }
+}
+
+class EscalaGraficoTest {
+    @Test
+    fun marcasRedondas() {
+        val (a, b, m) = io.github.andrexagris.ferramentas.ui.ferramentas.EscalaGrafico.marcas(3.2, 97.0)
+        assertEquals(0.0, a, 1e-9); assertEquals(100.0, b, 1e-9)
+        assertEquals(listOf(0.0, 25.0, 50.0, 75.0, 100.0), m)
+    }
+
+    @Test
+    fun tempoRelativo() {
+        val m = io.github.andrexagris.ferramentas.ui.ferramentas.EscalaGrafico.marcasRelativas(60_000)
+        assertEquals("agora", m.first().second)
+        assertTrue(m.any { it.second == "−30 s" })
+    }
+
+    @Test
+    fun tempoAbsolutoEmDias() {
+        val fuso = java.util.TimeZone.getTimeZone("America/Sao_Paulo")
+        val ini = java.util.GregorianCalendar(fuso).apply { set(2026, 10, 1, 10, 0, 0) }.timeInMillis
+        val (marcas, emDias) = io.github.andrexagris.ferramentas.ui.ferramentas.EscalaGrafico.marcasAbsolutas(ini, ini + 30L * 86_400_000, fuso)
+        assertTrue(emDias)
+        assertTrue(marcas.all { Regex("""\d\d/\d\d""").matches(it.second) })
     }
 }

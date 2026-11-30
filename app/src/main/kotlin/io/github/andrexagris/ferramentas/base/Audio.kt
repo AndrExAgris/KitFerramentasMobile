@@ -188,19 +188,26 @@ class SaidaAudio(private val taxa: Int = TAXA_AUDIO, private val gerar: (FloatAr
         rodando = true
         thread = Thread {
             val tamanho = AudioTrack.getMinBufferSize(taxa, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT).coerceAtLeast(4096)
-            val faixa = AudioTrack.Builder()
-                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                .setAudioFormat(AudioFormat.Builder().setSampleRate(taxa).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                .setBufferSizeInBytes(tamanho * 2)
-                .setTransferMode(AudioTrack.MODE_STREAM)
-                .build()
+            val faixa = runCatching {
+                AudioTrack.Builder()
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(AudioFormat.Builder().setSampleRate(taxa).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+                    .setBufferSizeInBytes(tamanho * 2)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build()
+            }.getOrNull()
+            if (faixa == null || faixa.state != AudioTrack.STATE_INITIALIZED) { rodando = false; faixa?.release(); return@Thread }
             val bloco = FloatArray(1024 * 2)
-            faixa.play()
-            while (rodando) {
-                gerar(bloco)
-                faixa.write(bloco, 0, bloco.size, AudioTrack.WRITE_BLOCKING)
+            try {
+                faixa.play()
+                while (rodando) {
+                    gerar(bloco)
+                    if (faixa.write(bloco, 0, bloco.size, AudioTrack.WRITE_BLOCKING) < 0) break
+                }
+            } finally {
+                runCatching { faixa.stop() }
+                faixa.release()
             }
-            faixa.stop(); faixa.release()
         }.apply { priority = Thread.MAX_PRIORITY; start() }
     }
 
@@ -209,25 +216,84 @@ class SaidaAudio(private val taxa: Int = TAXA_AUDIO, private val gerar: (FloatAr
         thread?.join(500)
         thread = null
     }
+
+    val tocando: Boolean get() = rodando
 }
 
-/** Toca um som curto (bipe) de forma síncrona numa thread própria. */
-fun bipe(freq: Double = 1000.0, duracaoMs: Int = 80, volume: Float = 0.6f) {
-    Thread {
-        val n = TAXA_AUDIO * duracaoMs / 1000
+/**
+ * Bipes curtos para as ferramentas que avisam por som (detector de metal, ponto cego do Wi-Fi, achar
+ * dispositivo, contador de repetições, leitor de códigos).
+ *
+ * A versão anterior criava um AudioTrack estático por bipe e o liberava logo depois do tempo do som. Em
+ * aparelhos com latência de saída alta (os Galaxy passam de 100 ms), o som era cortado antes de sair, e criar
+ * dezenas de faixas por minuto esgotava o limite do sistema: por isso o som falhava "às vezes".
+ * Agora há uma única faixa em fluxo, aberta enquanto houver bipes: entre eles ela toca silêncio (não perde o
+ * começo do próximo bipe) e fecha sozinha depois de 3 s sem som. Os bipes saem no volume de mídia.
+ */
+object Sons {
+    private val taxa: Int by lazy { AudioTrack.getNativeOutputSampleRate(android.media.AudioManager.STREAM_MUSIC).takeIf { it > 0 } ?: 48000 }
+    private val fila = java.util.concurrent.LinkedBlockingQueue<FloatArray>(2)
+    private var thread: Thread? = null
+
+    /** Toca um bipe. Se já houver dois esperando, este é descartado (o som não atrasa em relação ao que mede). */
+    fun bipe(freq: Double = 1000.0, duracaoMs: Int = 70, volume: Float = 0.7f) {
+        val n = taxa * duracaoMs.coerceAtLeast(40) / 1000
+        val rampa = (taxa * 0.005).toInt().coerceAtLeast(1) // 5 ms de entrada e saída, sem estalo
         val dados = FloatArray(n) { i ->
-            val env = minOf(1f, i / 200f, (n - i) / 200f)
-            (sin(2 * PI * freq * i / TAXA_AUDIO) * volume * env).toFloat()
+            val env = minOf(1f, i / rampa.toFloat(), (n - i) / rampa.toFloat())
+            (sin(2 * PI * freq * i / taxa) * volume * env).toFloat()
         }
-        val t = AudioTrack.Builder()
-            .setAudioFormat(AudioFormat.Builder().setSampleRate(TAXA_AUDIO).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-            .setBufferSizeInBytes(n * 4).setTransferMode(AudioTrack.MODE_STATIC).build()
-        t.write(dados, 0, n, AudioTrack.WRITE_BLOCKING)
-        t.play()
-        Thread.sleep(duracaoMs + 50L)
-        t.release()
-    }.start()
+        fila.offer(dados)
+        garantirThread()
+    }
+
+    @Synchronized
+    private fun garantirThread() {
+        if (thread?.isAlive == true) return
+        thread = Thread({ tocar() }, "Ferramentas-bipes").apply { priority = Thread.MAX_PRIORITY; start() }
+    }
+
+    private fun tocar() {
+        val minimo = AudioTrack.getMinBufferSize(taxa, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT).coerceAtLeast(1024)
+        val faixa = runCatching {
+            AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                .setAudioFormat(AudioFormat.Builder().setSampleRate(taxa).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setBufferSizeInBytes(minimo * 2)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+                .build()
+        }.getOrNull() ?: run { fila.clear(); return }
+        try {
+            val silencio = FloatArray(taxa / 100) // 10 ms
+            faixa.play()
+            // Um pouco de silêncio na abertura: alguns aparelhos engolem o começo do primeiro som.
+            repeat(3) { faixa.write(silencio, 0, silencio.size, AudioTrack.WRITE_BLOCKING) }
+            var ultimoSom = android.os.SystemClock.elapsedRealtime()
+            while (android.os.SystemClock.elapsedRealtime() - ultimoSom < 3000) {
+                val b = fila.poll()
+                if (b != null) {
+                    faixa.write(b, 0, b.size, AudioTrack.WRITE_BLOCKING)
+                    ultimoSom = android.os.SystemClock.elapsedRealtime()
+                } else faixa.write(silencio, 0, silencio.size, AudioTrack.WRITE_BLOCKING)
+            }
+        } catch (_: Exception) {
+            fila.clear()
+        } finally {
+            runCatching { faixa.stop() }
+            faixa.release()
+        }
+        // Chegou bipe enquanto fechava: abre de novo.
+        if (fila.isNotEmpty()) { thread = null; garantirThread() }
+    }
+
+    /** O volume de mídia está no zero? Os bipes e os geradores de som saem por ele. */
+    fun volumeZerado(c: android.content.Context): Boolean =
+        c.getSystemService(android.media.AudioManager::class.java)?.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0
 }
+
+/** Atalho antigo: toca um bipe pelo [Sons]. */
+fun bipe(freq: Double = 1000.0, duracaoMs: Int = 70, volume: Float = 0.7f) = Sons.bipe(freq, duracaoMs, volume)
 
 /** Pico (índice e magnitude) de um espectro entre duas frequências. */
 fun picoEspectro(esp: DoubleArray, taxa: Int, fMin: Double, fMax: Double): Pair<Double, Double> {

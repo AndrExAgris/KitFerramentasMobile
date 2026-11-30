@@ -6,9 +6,9 @@ import android.hardware.Sensor
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 
-/** Os 13 grupos da tela Início, na ordem do README, com as seções de cada um. */
+/** Os 14 grupos da tela Início, com as seções de cada um. */
 enum class Grupo(val id: String, val nome: String, val secoes: List<String>) {
-    Bateria("bateria", "Bateria", listOf("Ao vivo", "Saúde", "Testes", "Histórico e alertas")),
+    Bateria("bateria", "Bateria", listOf("Ao vivo", "Saúde", "Testes", "Histórico")),
     Internet("internet", "Internet", listOf("Uso de dados", "Wi-Fi", "Diagnóstico")),
     Sinais("sinais", "Sinais", listOf("Rede celular", "Bluetooth", "Outros rádios")),
     Nfc("nfc", "NFC", listOf("Ler", "Gravar", "Proteger", "Avançado", "Automação")),
@@ -20,6 +20,7 @@ enum class Grupo(val id: String, val nome: String, val secoes: List<String>) {
     Camera("camera", "Câmera", listOf("Códigos", "Imagem", "Documentos", "Flash")),
     Saude("saude", "Saúde", listOf("Coração", "Atividade")),
     Aparelho("aparelho", "Aparelho", listOf("Informações", "Testes", "Desempenho", "Uso e armazenamento")),
+    Estatistica("estatistica", "Estatística", listOf("Probabilidade")),
     Utilidades("utilidades", "Utilidades", listOf("Geral"));
 
     companion object {
@@ -69,6 +70,33 @@ sealed interface Requisito {
 
     /** O Android não tem API padrão para isso: fica em cinza em todo aparelho até haver suporte. */
     data class SemApiPadrao(override val falta: String) : Requisito
+
+    /**
+     * Conferido no aparelho em funcionamento (não só pela lista de recursos do fabricante), porque o recurso
+     * existe no Android mas o fabricante pode não preencher, ou depende do estado atual (chip inserido).
+     * Esses são conferidos de novo cada vez que o app volta para a frente.
+     */
+    sealed interface Dinamico : Requisito
+
+    /** A bateria informa a corrente instantânea (CURRENT_NOW). */
+    data object CorrenteBateria : Dinamico {
+        override val falta = "Este aparelho não informa a corrente da bateria."
+    }
+
+    /** A bateria informa os ciclos de carga (EXTRA_CYCLE_COUNT, Android 14+). */
+    data object CiclosBateria : Dinamico {
+        override val falta = "Este aparelho não informa os ciclos de carga."
+    }
+
+    /** Há um chip (SIM) no aparelho: sem ele não há célula registrada para ler. */
+    data object Chip : Dinamico {
+        override val falta = "Sem chip no aparelho: a rede celular só aparece com um chip."
+    }
+
+    /** O GNSS recebe a segunda frequência (L5/E5a). Só dá para saber antes de abrir no Android 14+. */
+    data object GnssDuplaFrequencia : Dinamico {
+        override val falta = "O GPS deste aparelho só recebe uma frequência (L1)."
+    }
 }
 
 /** Requisitos usados por mais de uma ferramenta. */
@@ -127,7 +155,12 @@ enum class Permissao(val nome: String, val como: ComoObter, val manifesto: List<
     Infravermelho("Infravermelho", ComoObter.Automatica, listOf(Manifest.permission.TRANSMIT_IR)),
     Uwb("UWB", ComoObter.Pedido, listOf(Manifest.permission.UWB_RANGING)),
     Nfc("NFC", ComoObter.Automatica, listOf(Manifest.permission.NFC)),
+    /** Android 17+: acesso a aparelhos da rede local (ping de varredura, portas, mDNS, Wake-on-LAN). Antes, automática. */
+    RedeLocal("Dispositivos na rede local", ComoObter.Pedido, listOf(PERMISSAO_REDE_LOCAL)),
 }
+
+/** Texto literal: a constante ACCESS_LOCAL_NETWORK só existe a partir da API 37. */
+const val PERMISSAO_REDE_LOCAL = "android.permission.ACCESS_LOCAL_NETWORK"
 
 /**
  * Uma ferramenta do catálogo. Adicionar uma ferramenta = criar a tela e uma entrada em [Catalogo].

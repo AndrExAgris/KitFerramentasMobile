@@ -158,5 +158,3 @@ fun corCentral(img: ImageProxy, fracao: Float = 0.06f): IntArray {
     return intArrayOf((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
 }
 
-/** Inclinação do rolling shutter em ns, se a câmera informar (usado pelo detector de cintilação). */
-fun TotalCaptureResult.inclinacaoObturador(): Long? = get(CaptureResult.SENSOR_ROLLING_SHUTTER_SKEW)

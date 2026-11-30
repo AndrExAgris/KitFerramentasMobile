@@ -87,7 +87,6 @@ fun telasMedicao(): Map<String, TelaDeFerramenta> = mapOf(
     "medicao.nivel" com { Nivel() },
     "medicao.inclinometro" com { InclinometroCamera() },
     "medicao.altura" com { AlturaTrigonometria() },
-    "medicao.distancia-camera" com { DistanciaCamera() },
     "medicao.trena-ar" com { TrenaAr() },
     "medicao.trena-profundidade" com { TrenaProfundidade() },
     "medicao.scanner-3d" com { Scanner3d() },
@@ -283,43 +282,6 @@ private fun AlturaTrigonometria() {
 }
 
 @SuppressLint("MissingPermission")
-@Composable
-private fun DistanciaCamera() {
-    val ctx = LocalContext.current
-    val vfov = remember {
-        runCatching {
-            val cm = ctx.getSystemService(CameraManager::class.java)
-            val id = cm.cameraIdList.first { cm.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK }
-            val ch = cm.getCameraCharacteristics(id)
-            val tam = ch.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)!!
-            val f = ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)!!.first()
-            2 * atan(maxOf(tam.width, tam.height) / (2 * f.toDouble()))
-        }.getOrDefault(Math.toRadians(65.0))
-    }
-    var tamanho by rememberSaveable { mutableStateOf("1.7") }
-    var cima by remember { mutableFloatStateOf(0.35f) }
-    var baixo by remember { mutableFloatStateOf(0.65f) }
-    val c = OdTema.cores
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize()) {
-            VistaCamera(Modifier.fillMaxSize())
-            Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
-                detectDragGestures { ch, _ -> val f = ch.position.y / size.height; if (abs(f - cima) < abs(f - baixo)) cima = f else baixo = f }
-            }) {
-                listOf(cima, baixo).forEach { f -> drawLine(c.escalaReferencia, Offset(0f, f * size.height), Offset(size.width, f * size.height), 2.dp.toPx()) }
-            }
-        }
-        val fracao = abs(baixo - cima).coerceAtLeast(0.01f)
-        val h = tamanho.numero()
-        val dist = h?.let { it / (2 * fracao * tan(vfov / 2)) }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(c.superficie).padding(OdEspacos.e4)) {
-            OdLeitura(dist?.let { "${num(it, 1)} m" } ?: "—", tamanho = OdTamanhoLeitura.Destaque)
-            FtCampo(tamanho, { tamanho = it }, "Altura real do objeto", numerico = true, sufixo = "m")
-            FtNota("Arraste as linhas até o topo e a base do objeto (uma pessoa tem cerca de 1,7 m; uma porta, 2,1 m).")
-        }
-    }
-}
-
 @Composable
 private fun TrenaAr() {
     val ctx = LocalContext.current

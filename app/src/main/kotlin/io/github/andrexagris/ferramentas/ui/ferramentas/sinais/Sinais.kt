@@ -58,7 +58,9 @@ import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEscalaArco
 import io.github.andrexagris.opendesign.OdEstadoRecurso
 import io.github.andrexagris.opendesign.OdFaixa
-import io.github.andrexagris.opendesign.OdGraficoTempoReal
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
+import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdInstrumento
 import io.github.andrexagris.opendesign.OdLeitura
@@ -67,6 +69,7 @@ import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdLinhaValor
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
+import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.OdTipoEstado
 import io.github.andrexagris.opendesign.OdTipoFaixa
@@ -147,7 +150,7 @@ private fun InfoCelular() {
         else {
             FtPainel(titulo = "Sinal da célula atual (${principal.tecnologia})") {
                 OdLeitura((principal.rsrp ?: principal.dbm)?.toString() ?: "—", unidade = if (principal.rsrp != null) "dBm RSRP" else "dBm", tamanho = OdTamanhoLeitura.Destaque)
-                OdGraficoTempoReal(listOf(odSerieResultante(serie.pontos.toList(), "dBm")), -140f, -40f, janela = 120, unidade = "dBm", casas = 0, rotuloTempo = "−4 min" to "agora")
+                FtGraficoAoVivo(listOf(serie.linha("Sinal")), "Sinal da célula (dBm)", minimo = -140f, maximo = -40f)
             }
             celulas.forEach { cel ->
                 FtInfos(if (cel.registrada) "Célula registrada" else "Vizinha (${cel.tecnologia})", listOf(
@@ -280,7 +283,7 @@ private fun AcharDispositivo() {
     LaunchedEffect(alvo, som) {
         while (alvo != null && som) {
             val forca = ((suave + 100) / 70f).coerceIn(0f, 1f)
-            bipe(600.0 + 900 * forca, 40)
+            bipe(600.0 + 900 * forca, 60)
             delay((1200 - 1050 * forca).toLong())
         }
     }
@@ -299,6 +302,7 @@ private fun AcharDispositivo() {
             }
             FtInfos(null, listOf("Aparelho" to (a?.nome ?: alvo), "Último sinal" to a?.let { "${((System.currentTimeMillis() - it.visto) / 1000)} s atrás" }))
             OdGrupoConfig(null) { OdLinhaInterruptor("Bipe de proximidade", som, { som = it }, "Mais rápido e agudo quanto mais perto") }
+            io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoVolume(som)
             OdBotao("Escolher outro aparelho", { alvo = null }, Modifier.fillMaxWidth())
         }
     }
