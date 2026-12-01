@@ -1,4 +1,7 @@
-# Projeto Ferramentas
+# KitFerramentasMobile
+
+Repositório do app **Ferramentas**.
+
 
 App Android nativo que reúne mais de 120 ferramentas que usam os sensores, rádios e APIs do próprio celular: bateria, internet, sinais, NFC, localização, medição, movimento, ambiente, som, câmera, saúde e aparelho. Tudo funciona só com o aparelho, sem acessórios e sem servidor próprio, e sem análise de uso nem rastreadores.
 
@@ -6,7 +9,7 @@ Feito em Kotlin com Jetpack Compose, com o visual do Open Design. Aparelhos-alvo
 
 ## Instalar
 
-Pelo [Obtainium](https://github.com/ImranR98/Obtainium): adicione o endereço deste repositório e ele instala e atualiza a partir das [Releases](../../releases). Ou baixe o `ferramentas-vX.Y.Z.apk` da release mais recente e instale direto.
+Pelo [Obtainium](https://github.com/ImranR98/Obtainium): adicione o endereço deste repositório (`https://github.com/AndrExAgris/KitFerramentasMobile`) e ele instala e atualiza a partir das [Releases](../../releases). Ou baixe o `ferramentas-vX.Y.Z.apk` da release mais recente e instale direto.
 
 **Situação:** versão 0.1 com a base de todas as 128 ferramentas; algumas ainda parciais (veja as notas da release).
 

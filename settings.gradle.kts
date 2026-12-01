@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ProjetoFerramentas"
+rootProject.name = "KitFerramentasMobile"
 include(":app")
 include(":opendesign")

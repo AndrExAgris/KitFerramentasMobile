@@ -1,4 +1,7 @@
-# Projeto Ferramentas
+# KitFerramentasMobile
+
+Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/code/KitFerramentasMobile` (antes `ProjetoFerramentas`/`ProjetoFerramenta`). O app se chama **Ferramentas** (`io.github.andrexagris.ferramentas`). O `BRIEFING.md` é histórico e ainda usa o nome antigo da pasta, "Projeto Ferramentas"; as marcas `[Projeto Ferramentas]` na cópia do Open Design ficam como estão.
+
 
 App Android nativo (Kotlin + Jetpack Compose) com 133 ferramentas que usam sensores, rádios e APIs do celular. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
 
