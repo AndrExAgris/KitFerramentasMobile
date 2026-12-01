@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -61,7 +62,8 @@ private class ItemIndice(val ferramenta: Ferramenta, val nome: String, val tudo:
 
 private val indice: List<ItemIndice> by lazy {
     Catalogo.ferramentas.map { f ->
-        ItemIndice(f, normalizarBusca(f.nome), normalizarBusca(listOfNotNull(f.nome, f.descricao, f.grupo.nome, f.secao).joinToString(" ")))
+        // A API e a observação entram no índice: "gps" acha o Status do GNSS, "qr" acha o gerador de códigos.
+        ItemIndice(f, normalizarBusca(f.nome), normalizarBusca(listOfNotNull(f.nome, f.descricao, f.grupo.nome, f.secao, f.api, f.observacao).joinToString(" ")))
     }
 }
 
@@ -69,6 +71,9 @@ private val indice: List<ItemIndice> by lazy {
 fun TelaBuscar(estado: EstadoApp, aoAbrirFerramenta: (Ferramenta) -> Unit, barraInferior: @Composable () -> Unit) {
     var consulta by rememberSaveable { mutableStateOf("") }
     val foco = LocalFocusManager.current
+    val pedirFoco = remember { androidx.compose.ui.focus.FocusRequester() }
+    // Ao abrir a aba sem busca, o teclado já aparece: dá para digitar direto.
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (consulta.isBlank()) runCatching { pedirFoco.requestFocus() } }
     OdTelaApp("Buscar", barraInferior = barraInferior) { padding ->
         val encontradas = remember(consulta) { buscar(consulta) }
         val visiveis = estado.visiveis(encontradas)
@@ -81,8 +86,8 @@ fun TelaBuscar(estado: EstadoApp, aoAbrirFerramenta: (Ferramenta) -> Unit, barra
             OutlinedTextField(
                 value = consulta,
                 onValueChange = { consulta = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Nome da ferramenta") },
+                modifier = Modifier.fillMaxWidth().focusRequester(pedirFoco),
+                placeholder = { Text("Nome da ferramenta, sensor ou uso (ex.: gps, qr, ruído)") },
                 leadingIcon = { Icon(FtIcones.Search, null, Modifier.size(20.dp)) },
                 trailingIcon = if (consulta.isNotEmpty()) ({ OdBotaoIcone(OdIcones.Fechar, "Limpar busca", { consulta = "" }) }) else null,
                 singleLine = true,

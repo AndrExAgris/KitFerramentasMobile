@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -56,17 +57,18 @@ fun FtCartaoGrupo(grupo: Grupo, total: Int, indisponiveis: Int, aoClicar: () -> 
     val t = OdTema.tipografia
     val forma = RoundedCornerShape(OdRaios.painel)
     val detalhe = quantidadeFerramentas(total) + if (indisponiveis > 0) ", $indisponiveis indisponíve${if (indisponiveis == 1) "l" else "is"}" else ""
-    Column(
+    Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = OdMedidas.alvoToque)
+            .heightIn(min = 72.dp)
             .clip(forma)
             .background(c.superficie)
             .border(OdMedidas.bordaFina, c.borda, forma)
             .clickable(role = Role.Button, onClick = aoClicar)
             .semantics(mergeDescendants = true) { contentDescription = "${grupo.nome}, $detalhe" }
-            .padding(OdEspacos.e4 * OdTema.densidade.fator),
-        verticalArrangement = Arrangement.spacedBy(OdEspacos.e2),
+            .padding(OdEspacos.e3 * OdTema.densidade.fator),
+        horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier.size(40.dp).background(c.secundaria.fundo, RoundedCornerShape(OdRaios.controle)),
@@ -74,9 +76,10 @@ fun FtCartaoGrupo(grupo: Grupo, total: Int, indisponiveis: Int, aoClicar: () -> 
         ) {
             Icon(grupo.icone, null, Modifier.size(22.dp), tint = c.secundaria.texto)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(grupo.nome, style = t.uiSubtitulo, color = c.texto, maxLines = 1)
-            Text(detalhe, style = t.uiPequeno, color = c.texto2, minLines = 2, maxLines = 2)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(grupo.nome, style = t.uiMedio.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.texto, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(detalhe, style = t.uiPequeno, color = c.texto2, maxLines = 2)
         }
     }
 }

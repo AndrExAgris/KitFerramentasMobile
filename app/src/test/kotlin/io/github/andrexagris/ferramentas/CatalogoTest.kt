@@ -16,15 +16,15 @@ class CatalogoTest {
         // 128 do README, menos alarmes de bateria, cintilação e distância pela câmera (v0.2.0),
         // mais dados, moedas, compra de cartas, texto gigante e sorteador (v0.2.0),
         // mais teste de saúde da bateria e próxima carta (v0.3.0).
-        assertEquals(132, Catalogo.ferramentas.size)
+        assertEquals(133, Catalogo.ferramentas.size) // + mapa offline (v0.4.0)
     }
 
     @Test
     fun quantidadePorGrupoIgualAoReadme() {
         val esperado = mapOf(
-            Grupo.Bateria to 12, Grupo.Internet to 25, Grupo.Sinais to 7, Grupo.Nfc to 13, Grupo.Localizacao to 9,
-            Grupo.Medicao to 9, Grupo.Movimento to 6, Grupo.Ambiente to 8, Grupo.Som to 10, Grupo.Camera to 9,
-            Grupo.Saude to 4, Grupo.Aparelho to 11, Grupo.Estatistica to 4, Grupo.Utilidades to 5,
+            Grupo.Bateria to 12, Grupo.Internet to 25, Grupo.Sinais to 7, Grupo.Nfc to 13, Grupo.Localizacao to 10,
+            Grupo.Medicao to 9, Grupo.Movimento to 6, Grupo.Ambiente to 8, Grupo.Som to 10, Grupo.Camera to 7,
+            Grupo.Saude to 4, Grupo.Aparelho to 11, Grupo.Estatistica to 4, Grupo.Utilidades to 7,
         )
         Grupo.entries.forEach { assertEquals(it.nome, esperado[it], Catalogo.doGrupo(it).size) }
     }

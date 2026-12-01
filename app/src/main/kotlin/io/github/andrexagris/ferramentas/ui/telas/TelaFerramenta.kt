@@ -47,6 +47,7 @@ fun TelaFerramenta(ferramenta: Ferramenta, estado: EstadoApp, aoVoltar: () -> Un
     val toasts = rememberOdToasts()
     var detalhes by rememberSaveable { mutableStateOf(false) }
     val tela = RegistroTelas.de(f.id)
+    androidx.compose.runtime.LaunchedEffect(f.id) { estado.registrarRecente(f.id) }
     OdTelaApp(
         f.nome, aoVoltar = aoVoltar, toasts = toasts,
         acoes = {

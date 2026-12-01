@@ -1,6 +1,6 @@
 # Projeto Ferramentas
 
-App Android nativo (Kotlin + Jetpack Compose) com 132 ferramentas que usam sensores, rádios e APIs do celular. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
+App Android nativo (Kotlin + Jetpack Compose) com 133 ferramentas que usam sensores, rádios e APIs do celular. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
 
 ## Resumo do briefing
 
@@ -21,7 +21,7 @@ App Android nativo (Kotlin + Jetpack Compose) com 132 ferramentas que usam senso
 app/src/main/kotlin/io/github/andrexagris/ferramentas/
   MainActivity.kt              enableEdgeToEdge + OpenDesignTema; teclas físicas para as ferramentas
   FerramentasApp.kt            canais de notificação, lanterna, agenda a tarefa periódica se preciso
-  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (132), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
+  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (133), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
   base/                        infraestrutura comum das ferramentas:
     Sensores.kt                  fluxoSensor/rememberSensor (sensores como Flow), Serie (com instante de cada ponto), MinMax, orientação
     Permissoes.kt                PortaPermissoes (explica antes de pedir), rememberComPermissao (opcionais)
@@ -29,6 +29,7 @@ app/src/main/kotlin/io/github/andrexagris/ferramentas/
     Wifi.kt                      rememberEstadoWifi (conexão pelo ConnectivityManager), portaWifi, aviso de localização desligada
     Gps.kt                       rememberGps (satélites, tempo de busca, posição aproximada pela rede), FtEstadoGps, temChip
     Probabilidade.kt             Distribuicao, ExpressaoDados (2d6, 4d6kh3), Binomial, Hipergeometrica (código puro, testado)
+    Mapa.kt, MapaOffline.kt      mapa: Paises (país pelo contorno, offline), busca no Nominatim, blocos por região, RegioesMapa (MapLibre offline)
     Camera.kt                    VistaCamera (CameraX: preview, análise, captura, Camera2 manual)
     Nfc.kt                       LeitorNfc (modo leitor enquanto a tela está aberta), hex
     Bateria.kt, Rede.kt, UsoDados.kt, Lanterna.kt, Codigos.kt (ZXing), Teclas.kt, Notificacoes.kt, Util.kt (CSV, compartilhar, formatos)
@@ -44,9 +45,10 @@ app/src/main/kotlin/io/github/andrexagris/ferramentas/
   ui/ferramentas/Graficos.kt   FtGraficoAoVivo, FtGraficoHistorico, FtGraficoBarras, GraficoBase (eixos, unidades, tempo)
   ui/ferramentas/<grupo>/      as telas das ferramentas de cada grupo
   ui/telas/                    Início, Grupo, Favoritos, Buscar, Ferramenta, Licenças
-app/src/main/assets/           licencas/ (textos exibidos no app), tessdata/por.traineddata (OCR)
+app/src/main/assets/           licencas/ (textos exibidos no app), tessdata/por.traineddata (OCR), mapa/paises.geojson (Natural Earth)
 opendesign/                    cópia do módulo Compose do Open Design
 ferramentas/gerar_icones.py    gera ui/FtIcones.kt
+ferramentas/simplificar_mapa.py gera assets/mapa/paises.geojson a partir do Natural Earth
 ferramentas/criar_chave.sh     cria a chave de assinatura e os segredos do GitHub (uma vez)
 docs/versoes/vX.Y.Z.md         notas de cada release
 ```
@@ -62,7 +64,7 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 ## Teste
 
 - `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo do CI).
-- No build de debug, `adb shell am start -n io.github.andrexagris.ferramentas.debug/io.github.andrexagris.ferramentas.MainActivity --es ferramenta <id>` abre uma ferramenta direto. Dá para percorrer as 132 assim (conceda permissões com `pm grant` e `appops set`; use `</dev/null` nos `adb` dentro de laços).
+- No build de debug, `adb shell am start -n io.github.andrexagris.ferramentas.debug/io.github.andrexagris.ferramentas.MainActivity --es ferramenta <id>` abre uma ferramenta direto. Dá para percorrer as 133 assim (conceda permissões com `pm grant` e `appops set`; use `</dev/null` nos `adb` dentro de laços).
 - v0.1.0 testada em emulador Android 13 e Android 15 (as 128 telas sem travar; serviços, VPN, áudio, OCR, exportação e teclas de volume exercitados). A v0.2.0 não rodou em emulador; a v0.3.0 abriu as 132 no emulador Android 15 sem travar.
 
 ## Releases (Obtainium)
@@ -119,6 +121,14 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Teste de saúde da bateria:** contagem de carga na carga e no uso (método de apps abertos como o BattWatch e da literatura), combinada pela variação de nível; resistência interna por degrau só como comparação entre testes. Cálculo puro em `EstimativaSaude` (testado).
 - **Emulador:** o `adb` está em `~/Android/Sdk/platform-tools/adb` (fora do PATH). AVDs `ft33` e `ft35`; `emulator -avd ft35 -no-window -no-audio` roda sem tela.
 
-## Situação (v0.3.0)
+## Regras da v0.4.0
 
-Todas as 132 ferramentas têm tela funcional. A v0.3.0 abriu as 132 no emulador Android 15 sem travar. Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.
+- **Mapa:** MapLibre (`org.maplibre.android`). Estilo detalhado = OpenFreeMap "liberty" (com internet ou com região baixada); sem isso, estilo local com os países do Natural Earth. Downloads de região respeitam o limite do OpenFreeMap (`MAX_BLOCOS_REGIAO`, zoom até 14) e mandam `USER_AGENT_MAPA` (sem dados pessoais). Busca por nome só quando a pessoa toca em Buscar (política do Nominatim: 1 por segundo).
+- **Abrir outra ferramenta:** `LocalAbrirFerramenta.current("id")` (ex.: Coordenadas → Mapa offline, gravando antes `CHAVE_ALVO_MAPA`).
+- **Início:** campo de busca (leva à aba Buscar com o teclado aberto), "Usadas recentemente" (`PreferenciasApp.recentes`, registrado pela `TelaFerramenta`), favoritas e grupos em cartões compactos.
+- **Categorias:** Lanterna avançada e Gerador de códigos ficam em Utilidades (os ids continuam `camera.*` para não perder favoritos). Utilidades tem as seções Tempo e contagem, Na tela e Ferramentas.
+- **Ícone:** fundo escuro (`od_laranja_sobre`) com a caixa de ferramentas em laranja.
+
+## Situação (v0.4.0)
+
+Todas as 133 ferramentas têm tela funcional. A v0.4.0 abriu as 133 no emulador Android 15 sem travar; o mapa foi testado com internet, baixando uma região e sem internet (região baixada e mapa-múndi). Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.

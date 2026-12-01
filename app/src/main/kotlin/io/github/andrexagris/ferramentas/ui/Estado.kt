@@ -22,6 +22,8 @@ class EstadoApp(
     private val disponibilidades: Map<String, Disponibilidade>,
     val favoritos: Set<String>,
     val soDisponiveis: Boolean,
+    val recentes: List<String>,
+    val registrarRecente: (String) -> Unit,
     val alternarFavorito: (String) -> Unit,
     val definirSoDisponiveis: (Boolean) -> Unit,
 ) {
@@ -45,9 +47,11 @@ fun rememberEstadoApp(): EstadoApp {
     val favoritos by app.preferencias.favoritos.collectAsStateWithLifecycle(emptySet())
     val soDisponiveis by app.preferencias.soDisponiveis.collectAsStateWithLifecycle(true)
     val disponibilidade by app.disponibilidade.collectAsStateWithLifecycle()
-    return remember(favoritos, soDisponiveis, disponibilidade) {
+    val recentes by app.preferencias.recentes.collectAsStateWithLifecycle(emptyList())
+    return remember(favoritos, soDisponiveis, disponibilidade, recentes) {
         EstadoApp(
-            disponibilidade, favoritos, soDisponiveis,
+            disponibilidade, favoritos, soDisponiveis, recentes,
+            registrarRecente = { id -> escopo.launch { app.preferencias.registrarRecente(id) } },
             alternarFavorito = { id -> escopo.launch { app.preferencias.alternarFavorito(id) } },
             definirSoDisponiveis = { v -> escopo.launch { app.preferencias.definirSoDisponiveis(v) } },
         )

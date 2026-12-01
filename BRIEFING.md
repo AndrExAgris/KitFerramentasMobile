@@ -104,16 +104,16 @@ Caminho de uma ferramenta: Início → grupo → lista por seção → tela da f
 | Internet | Uso de dados, Wi-Fi, Diagnóstico | 25 |
 | Sinais | Rede celular, Bluetooth, Outros rádios | 7 |
 | NFC | Ler, Gravar, Proteger, Avançado, Automação | 13 |
-| Localização | Posição, Direção, Trajeto | 9 |
+| Localização | Mapa, Posição, Direção, Trajeto | 10 |
 | Medição | Tela, Inclinação, Distância e altura | 9 |
 | Movimento | Sensores, Experimentos | 6 |
 | Ambiente | Magnetismo, Luz, Clima | 8 |
 | Som | Medir, Música, Gerar, Testes, Experimentos | 10 |
-| Câmera | Códigos, Imagem, Documentos, Flash | 9 |
+| Câmera | Códigos, Imagem, Documentos, Flash | 7 |
 | Saúde | Coração, Atividade | 4 |
 | Aparelho | Informações, Testes, Desempenho, Uso e armazenamento | 11 |
 | Estatística | Probabilidade | 4 |
-| Utilidades | Geral | 5 |
+| Utilidades | Tempo e contagem, Na tela, Ferramentas | 7 |
 
 **Recursos gerais do app** (não são ferramentas):
 
@@ -125,7 +125,7 @@ Caminho de uma ferramenta: Início → grupo → lista por seção → tela da f
 
 ## Catálogo de ferramentas
 
-São 132 ferramentas (as 128 originais, menos 3 removidas depois dos testes da v0.1.0, mais 7 pedidas depois). A coluna "Seus aparelhos" diz se roda no S20 FE e no A24: **Os dois**, **Os dois (limitado)**, **Só A24**, **Verificar** (testar no aparelho) ou **Aparelho futuro** (falta hardware; fica em cinza). Dificuldade: F = fácil, M = média, D = difícil.
+São 133 ferramentas (as 128 originais, menos 3 removidas depois dos testes da v0.1.0, mais 8 pedidas depois). Na v0.4.0, Lanterna avançada e Gerador de códigos passaram de Câmera para Utilidades. A coluna "Seus aparelhos" diz se roda no S20 FE e no A24: **Os dois**, **Os dois (limitado)**, **Só A24**, **Verificar** (testar no aparelho) ou **Aparelho futuro** (falta hardware; fica em cinza). Dificuldade: F = fácil, M = média, D = difícil.
 
 ### Bateria
 
@@ -210,6 +210,7 @@ No A24 o NFC depende do mercado, por isso tudo aqui está como "Verificar". MIFA
 
 | Ferramenta | Seção | Seus aparelhos | Dif. | API / sensor | Observação |
 | --- | --- | --- | --- | --- | --- |
+| Mapa offline (mapa-múndi embutido, posição, coordenadas, regiões baixadas) | Mapa | Os dois | M | MapLibre + Natural Earth + OpenFreeMap | Regiões por ponto e raio, cidade ou lugar; busca pelo Nominatim |
 | Status do GNSS (satélites, sinal, mapa do céu, precisão) | Posição | Os dois | M | `GnssStatus`, `GnssMeasurement` | Base: GPSTest |
 | Coordenadas e altitude GPS | Posição | Os dois | F | `LocationManager` | Altitude erra 10 m ou mais |
 | Altímetro barométrico | Posição | Aparelho futuro | F | `TYPE_PRESSURE` | Sem barômetro nos dois |

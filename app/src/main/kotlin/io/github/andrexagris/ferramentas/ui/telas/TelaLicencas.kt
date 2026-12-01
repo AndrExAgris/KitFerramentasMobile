@@ -36,6 +36,9 @@ val licencasDeTerceiros = listOf(
     Licenca("Tesseract e Tesseract4Android", "Reconhecimento de texto (OCR). Apache 2.0", "Apache-2.0.txt"),
     Licenca("Modelo tessdata_fast (português)", "Dados de treino do Tesseract. Apache 2.0", "Tessdata-Apache-2.0.txt"),
     Licenca("dnsjava", "Consultas DNS. Licença BSD de 2 cláusulas", "dnsjava-BSD.txt"),
+    Licenca("MapLibre Native 13.8", "Mapa offline. Licença BSD de 2 cláusulas", "MapLibre-BSD.txt"),
+    Licenca("OkHttp", "Conexões do mapa. Apache 2.0", "Apache-2.0.txt"),
+    Licenca("Natural Earth, OpenStreetMap, OpenFreeMap", "Dados do mapa: domínio público e ODbL", "Mapas-dados.txt"),
 )
 
 /** Lista das licenças: a do app e as de terceiros (fontes OFL, ícones MIT, bibliotecas Apache). */

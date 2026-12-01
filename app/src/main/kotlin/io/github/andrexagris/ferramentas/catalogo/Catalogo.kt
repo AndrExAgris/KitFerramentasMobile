@@ -124,6 +124,9 @@ object Catalogo {
 
         grupo(Grupo.Localizacao) {
             val local = listOf(Permissao.Localizacao)
+            f("localizacao.mapa", "Mapa offline", "Mapa-múndi sem internet, sua posição, coordenadas e regiões baixadas", "Mapa", FtIcones.Map, OsDois, Media,
+                "MapLibre + Natural Earth (embutido) + OpenFreeMap/OpenStreetMap (regiões)", "O mapa-múndi funciona sem internet; baixar regiões e buscar por nome precisam de conexão",
+                internet = true)
             f("localizacao.gnss", "Status do GNSS", "Satélites, sinal, mapa do céu e precisão", "Posição", FtIcones.Satellite, OsDois, Media, "GnssStatus, GnssMeasurement",
                 "Base: GPSTest", listOf(Req.Gps), local)
             f("localizacao.coordenadas", "Coordenadas e altitude", null, "Posição", FtIcones.MapPin, OsDois, Facil, "LocationManager", "A altitude erra 10 m ou mais", listOf(Req.Gps), local)
@@ -199,7 +202,6 @@ object Catalogo {
             val cam = listOf(Req.Camera)
             val permCam = listOf(Permissao.Camera)
             f("camera.leitor", "Leitor de código de barras e QR", null, "Códigos", FtIcones.Barcode, OsDois, Facil, "ZXing-C++", "Base: Binary Eye", cam, permCam)
-            f("camera.gerador", "Gerador de códigos", null, "Códigos", FtIcones.Qrcode, OsDois, Facil, "ZXing")
             f("camera.cores", "Seletor de cores", "HEX, RGB e nome da cor", "Imagem", FtIcones.ColorPicker, OsDois, Facil, "CameraX", requisitos = cam, permissoes = permCam)
             f("camera.lupa", "Lupa", null, "Imagem", FtIcones.ZoomIn, OsDois, Facil, "CameraX", requisitos = cam, permissoes = permCam)
             f("camera.termica", "Câmera térmica", null, "Imagem", FtIcones.Flame, AparelhoFuturo, Dificil, "SDK do fabricante", "Sem API padrão no Android",
@@ -207,7 +209,6 @@ object Catalogo {
             f("camera.documentos", "Scanner de documentos (PDF)", null, "Documentos", FtIcones.FileTypePdf, OsDois, Media, "OpenCV", requisitos = cam, permissoes = permCam)
             f("camera.ocr", "OCR", "Reconhecer texto em fotos", "Documentos", FtIcones.TextRecognition, OsDois, Media, "Tesseract", requisitos = cam, permissoes = permCam)
             f("camera.estroboscopio", "Estroboscópio e tacômetro", null, "Flash", FtIcones.Bolt, OsDoisLimitado, Media, "CameraManager.setTorchMode", requisitos = listOf(Req.Flash))
-            f("camera.lanterna", "Lanterna avançada", "Intensidade, SOS e Morse", "Flash", FtIcones.Bulb, OsDois, Facil, "setTorchStrengthLevel", requisitos = listOf(Req.Flash))
         }
 
         grupo(Grupo.Saude) {
@@ -248,11 +249,13 @@ object Catalogo {
         }
 
         grupo(Grupo.Utilidades) {
-            f("utilidades.contador", "Contador de cliques", "Por toque ou pelos botões de volume", "Geral", FtIcones.Tallymarks, OsDois, Facil, "Toque e KeyEvent")
-            f("utilidades.cronometro", "Cronômetro e timer", null, "Geral", FtIcones.Stopwatch, OsDois, Facil, "SystemClock")
-            f("utilidades.conversor", "Conversor de unidades", null, "Geral", FtIcones.ArrowsExchange, OsDois, Facil, "Cálculo puro")
-            f("utilidades.texto-gigante", "Texto gigante e letreiro", "Texto na tela toda ou passando com o celular deitado", "Geral", FtIcones.TextSize, OsDois, Facil, "TextMeasurer + tela cheia")
-            f("utilidades.sorteador", "Sorteador", "Número, lista, letra, país, data, moeda, dado e sim ou não", "Geral", FtIcones.ArrowsShuffle, OsDois, Facil, "SecureRandom")
+            f("utilidades.contador", "Contador de cliques", "Por toque ou pelos botões de volume", "Tempo e contagem", FtIcones.Tallymarks, OsDois, Facil, "Toque e KeyEvent")
+            f("utilidades.cronometro", "Cronômetro e timer", null, "Tempo e contagem", FtIcones.Stopwatch, OsDois, Facil, "SystemClock")
+            f("utilidades.conversor", "Conversor de unidades", null, "Ferramentas", FtIcones.ArrowsExchange, OsDois, Facil, "Cálculo puro")
+            f("utilidades.texto-gigante", "Texto gigante e letreiro", "Texto na tela toda ou passando com o celular deitado", "Na tela", FtIcones.TextSize, OsDois, Facil, "TextMeasurer + tela cheia")
+            f("utilidades.sorteador", "Sorteador", "Número, lista, letra, país, data, moeda, dado e sim ou não", "Ferramentas", FtIcones.ArrowsShuffle, OsDois, Facil, "SecureRandom")
+            f("camera.gerador", "Gerador de códigos", "QR Code e código de barras para mostrar ou compartilhar", "Na tela", FtIcones.Qrcode, OsDois, Facil, "ZXing")
+            f("camera.lanterna", "Lanterna avançada", "Intensidade, SOS e Morse", "Ferramentas", FtIcones.Bulb, OsDois, Facil, "setTorchStrengthLevel", requisitos = listOf(Req.Flash))
         }
     }
 

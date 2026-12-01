@@ -11,12 +11,12 @@
     <path
         android:pathData="M43,46 V41 a4,4 0 0 1 4,-4 H61 a4,4 0 0 1 4,4 V46"
         android:strokeWidth="4.5"
-        android:strokeColor="@color/od_laranja_sobre"
+        android:strokeColor="@color/od_laranja"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <!-- Tampa e corpo, com uma fresta entre eles; o fecho atravessa a fresta. -->
     <path
-        android:fillColor="@color/od_laranja_sobre"
+        android:fillColor="@color/od_laranja"
         android:pathData="M33,46 H75 a4,4 0 0 1 4,4 V54 H29 V50 a4,4 0 0 1 4,-4 Z
             M29,57 H79 V70 a4,4 0 0 1 -4,4 H33 a4,4 0 0 1 -4,-4 Z
             M50,51 H58 V60 H50 Z" />

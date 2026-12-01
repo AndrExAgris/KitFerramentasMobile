@@ -34,10 +34,21 @@ class PreferenciasApp(private val contexto: Context) {
         val favoritos = stringSetPreferencesKey("favoritos")
         // "Mostrar todas": desligado por padrão, então o app mostra só o que funciona no aparelho.
         val mostrarTodas = booleanPreferencesKey("mostrar_todas")
+        val recentes = stringPreferencesKey("recentes") // ids separados por vírgula, o mais novo primeiro
     }
 
     val favoritos: Flow<Set<String>> = contexto.dataStore.data.map { it[Chaves.favoritos] ?: emptySet() }
     val soDisponiveis: Flow<Boolean> = contexto.dataStore.data.map { !(it[Chaves.mostrarTodas] ?: false) }
+
+    val recentes: Flow<List<String>> = contexto.dataStore.data.map { p -> p[Chaves.recentes]?.split(',')?.filter { it.isNotBlank() } ?: emptyList() }
+
+    /** Põe a ferramenta no topo das usadas recentemente (guarda as 12 últimas). */
+    suspend fun registrarRecente(id: String) {
+        contexto.dataStore.edit { p ->
+            val atuais = p[Chaves.recentes]?.split(',')?.filter { it.isNotBlank() } ?: emptyList()
+            p[Chaves.recentes] = (listOf(id) + (atuais - id)).take(12).joinToString(",")
+        }
+    }
 
     suspend fun alternarFavorito(id: String) {
         contexto.dataStore.edit { p ->

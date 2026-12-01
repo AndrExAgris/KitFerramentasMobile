@@ -1,0 +1,16 @@
+Dados de mapa usados pelo Mapa offline
+
+Natural Earth (contornos dos países, embutidos no app)
+Domínio público. "Made with Natural Earth." https://www.naturalearthdata.com/about/terms-of-use/
+
+OpenStreetMap (mapas detalhados das regiões baixadas e busca por nome)
+© colaboradores do OpenStreetMap. Dados disponíveis sob a Open Database License (ODbL).
+https://www.openstreetmap.org/copyright
+
+OpenFreeMap e OpenMapTiles (blocos vetoriais e estilo "liberty" das regiões baixadas)
+© OpenFreeMap, © OpenMapTiles. https://openfreemap.org  https://openmaptiles.org
+O estilo e os blocos são servidos pelo OpenFreeMap, gratuito e sem chave, com limite de 3.000 blocos por download offline.
+
+Nominatim (busca de cidades e lugares pelo nome)
+Serviço do OpenStreetMap, usado só quando você toca em Buscar, no máximo uma busca por segundo.
+https://operations.osmfoundation.org/policies/nominatim/

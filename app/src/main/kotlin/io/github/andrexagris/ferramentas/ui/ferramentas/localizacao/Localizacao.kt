@@ -41,6 +41,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.andrexagris.ferramentas.base.FtEstadoGps
+import io.github.andrexagris.ferramentas.ui.FtIcones
 import io.github.andrexagris.ferramentas.servicos.ChavesColeta
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColetaFechado
 import io.github.andrexagris.ferramentas.base.rememberGps
@@ -93,6 +94,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 
 fun telasLocalizacao(): Map<String, TelaDeFerramenta> = mapOf(
+    "localizacao.mapa".com(emptyList()) { MapaOffline() },
     "localizacao.gnss" com { StatusGnss() },
     "localizacao.coordenadas" com { Coordenadas() },
     "localizacao.altimetro" com { AltimetroBarometrico() },
@@ -176,6 +178,8 @@ private fun Coordenadas() {
     val ctx = LocalContext.current
     val gps = rememberGps()
     val toasts = LocalToasts.current
+    val escopo = rememberCoroutineScope()
+    val abrir = io.github.andrexagris.ferramentas.ui.ferramentas.LocalAbrirFerramenta.current
     val l = gps.posicao
     FtColuna {
         if (l == null) { FtEstadoGps(gps); FtColetaFechado(ChavesColeta.FECHADO_GPS, "Mantém o GPS procurando em segundo plano, com uma notificação, para a posição estar pronta ao abrir. Gasta mais bateria."); return@FtColuna }
@@ -191,6 +195,12 @@ private fun Coordenadas() {
             "Fonte" to l.provider,
             "Idade do fix" to "${(System.currentTimeMillis() - l.time) / 1000} s",
         ))
+        OdBotao("Ver no mapa offline", {
+            escopo.launch {
+                io.github.andrexagris.ferramentas.dados.Ajustes.definirTexto(ctx, CHAVE_ALVO_MAPA, "${l.latitude}, ${l.longitude}")
+                abrir("localizacao.mapa")
+            }
+        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = FtIcones.Map)
         FtBotoes {
             OdBotao("Copiar", { copiarTexto(ctx, "${l.latitude}, ${l.longitude}"); toasts.mostrar("Coordenadas copiadas.") }, Modifier.weight(1f))
             OdBotao("Compartilhar", { io.github.andrexagris.ferramentas.base.compartilharTexto(ctx, "https://www.openstreetmap.org/?mlat=${l.latitude}&mlon=${l.longitude}#map=17/${l.latitude}/${l.longitude}") }, Modifier.weight(1f))

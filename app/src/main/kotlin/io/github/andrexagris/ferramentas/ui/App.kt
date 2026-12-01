@@ -89,7 +89,11 @@ fun App(prefs: OdPreferencias, ferramentaPedida: String? = null, aoAbrirPedida: 
     ) {
         navigation(startDestination = Aba.Inicio.raiz, route = Aba.Inicio.rota) {
             composable(Aba.Inicio.raiz) {
-                TelaInicio(estado, aoAbrirGrupo = { nav.navigate(rotaGrupo(Aba.Inicio, it.id)) }, barraInferior = barra)
+                TelaInicio(
+                    estado, aoAbrirGrupo = { nav.navigate(rotaGrupo(Aba.Inicio, it.id)) },
+                    aoAbrirFerramenta = { nav.navigate(rotaFerramenta(Aba.Inicio, it.id)) },
+                    aoBuscar = { nav.irParaAba(Aba.Buscar, Aba.Inicio) }, barraInferior = barra,
+                )
             }
             composable(rotaGrupo(Aba.Inicio)) { e ->
                 val grupo = Grupo.deId(e.argumento("id")) ?: return@composable VoltarSeInvalido(nav)
@@ -142,7 +146,9 @@ fun App(prefs: OdPreferencias, ferramentaPedida: String? = null, aoAbrirPedida: 
 private fun NavGraphBuilder.telaFerramenta(aba: Aba, nav: NavHostController, estado: EstadoApp) {
     composable(rotaFerramenta(aba)) { e ->
         val ferramenta = Catalogo.porId(e.argumento("id")) ?: return@composable VoltarSeInvalido(nav)
-        TelaFerramenta(ferramenta, estado, aoVoltar = { nav.navigateUp() })
+        androidx.compose.runtime.CompositionLocalProvider(
+            io.github.andrexagris.ferramentas.ui.ferramentas.LocalAbrirFerramenta provides { id -> nav.navigate(rotaFerramenta(aba, id)) },
+        ) { TelaFerramenta(ferramenta, estado, aoVoltar = { nav.navigateUp() }) }
     }
 }
 

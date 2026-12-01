@@ -40,6 +40,9 @@ object RegistroTelas {
     val ids: Set<String> get() = telas.keys
 }
 
+/** Abre outra ferramenta pelo id (ex.: Coordenadas → Mapa offline). Fornecido pela navegação. */
+val LocalAbrirFerramenta = androidx.compose.runtime.compositionLocalOf<(String) -> Unit> { {} }
+
 /** Atalho para registrar: "id" com { Tela() }. */
 infix fun String.com(conteudo: @Composable () -> Unit): Pair<String, TelaDeFerramenta> = this to TelaDeFerramenta(conteudo = conteudo)
 
