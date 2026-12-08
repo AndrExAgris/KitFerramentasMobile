@@ -70,7 +70,7 @@ fun telasCalculadoras(): Map<String, TelaDeFerramenta> = mapOf(
     "calc.contagem-regressiva" com { ContagemRegressiva() },
     "calc.somar-dias" com { SomarDias() },
     "calc.juros" com { Juros() },
-    "calc.rendimento" com { Rendimento() },
+    "calc.dividir" com { DividirDespesas() },
     "calc.dia-a-dia" com { DiaADia() },
     "calc.bases" com { Bases() },
     "calc.cozinha" com { Cozinha() },
@@ -191,57 +191,78 @@ private fun DoisCampos(a: String, aoA: (String) -> Unit, rotuloA: String, b: Str
 
 @Composable
 private fun Porcentagem() {
+    var escolhido by rememberSaveable { mutableStateOf<String?>(null) }
+    val calculo = CALCULOS_PORCENTAGEM.firstOrNull { it.id == escolhido }
     FtColuna {
-        FtPainel(titulo = "Quanto é X% de Y?") {
-            var x by rememberSaveable { mutableStateOf("") }; var y by rememberSaveable { mutableStateOf("") }
-            DoisCampos(x, { x = it }, "Porcentagem", y, { y = it }, "Valor", sufixoA = "%")
-            val a = x.numero(); val b = y.numero()
-            if (a != null && b != null) FtResultado("Resultado", numBr(a / 100 * b, 4))
-        }
-        FtPainel(titulo = "X é quantos % de Y?") {
-            var x by rememberSaveable { mutableStateOf("") }; var y by rememberSaveable { mutableStateOf("") }
-            DoisCampos(x, { x = it }, "Parte", y, { y = it }, "Total")
-            val a = x.numero(); val b = y.numero()
-            if (a != null && b != null && b != 0.0) FtResultado("Resultado", numBr(a / b * 100, 4) + "%")
-        }
-        FtPainel(titulo = "Aumento ou desconto") {
-            var v by rememberSaveable { mutableStateOf("") }; var p by rememberSaveable { mutableStateOf("") }
-            DoisCampos(v, { v = it }, "Valor", p, { p = it }, "Porcentagem", sufixoB = "%")
-            val a = v.numero(); val b = p.numero()
-            if (a != null && b != null) {
-                FtResultado("Com aumento de ${numBr(b)}%", numBr(a * (1 + b / 100), 4))
-                FtResultado("Com desconto de ${numBr(b)}%", numBr(a * (1 - b / 100), 4))
+        if (calculo == null) {
+            Text("Que conta você quer fazer?", style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
+            OdGrupoConfig(null) {
+                CALCULOS_PORCENTAGEM.forEach { k -> io.github.andrexagris.opendesign.OdLinhaValor(k.titulo, null, { escolhido = k.id }, descricao = k.exemplo) }
             }
+            return@FtColuna
         }
-        FtPainel(titulo = "Variação de A para B") {
-            var a by rememberSaveable { mutableStateOf("") }; var b by rememberSaveable { mutableStateOf("") }
-            DoisCampos(a, { a = it }, "De (A)", b, { b = it }, "Para (B)")
-            val x = a.numero(); val y = b.numero()
+        // Escolhido: só os campos dessa conta, no alto da tela (o teclado abre embaixo deles).
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(calculo.titulo, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto, modifier = Modifier.weight(1f))
+            OdBotao("Trocar a conta", { escolhido = null }, tipo = io.github.andrexagris.opendesign.OdTipoBotao.Terciario)
+        }
+        ContaPorcentagem(calculo.id)
+        FtNota("Exemplo: ${calculo.exemplo}")
+    }
+}
+
+private class CalculoPorcentagem(val id: String, val titulo: String, val exemplo: String)
+
+private val CALCULOS_PORCENTAGEM = listOf(
+    CalculoPorcentagem("de", "Quanto é X% de um valor", "15% de R$ 200 são R$ 30."),
+    CalculoPorcentagem("desconto", "Preço com desconto", "R$ 80 com 25% de desconto ficam R$ 60 (economia de R$ 20)."),
+    CalculoPorcentagem("acrescimo", "Preço com acréscimo", "Conta de R$ 120 com 10% de serviço fica R$ 132."),
+    CalculoPorcentagem("parte", "Que porcentagem uma parte é do total", "Acertei 18 de 25 questões: 72%."),
+    CalculoPorcentagem("variacao", "Quanto um valor subiu ou desceu", "O preço foi de R$ 50 para R$ 60: subiu 20%."),
+    CalculoPorcentagem("regra3", "Regra de 3 (direta)", "3 kg custam R$ 12; 5 kg custam R$ 20."),
+    CalculoPorcentagem("regra3inversa", "Regra de 3 inversa", "4 pedreiros levam 6 dias; 8 pedreiros levam 3 dias."),
+)
+
+@Composable
+private fun ContaPorcentagem(id: String) {
+    var a by rememberSaveable(id) { mutableStateOf("") }
+    var b by rememberSaveable(id) { mutableStateOf("") }
+    var c by rememberSaveable(id) { mutableStateOf("") }
+    val x = a.numero(); val y = b.numero(); val z = c.numero()
+    when (id) {
+        "de" -> {
+            DoisCampos(a, { a = it }, "Porcentagem", b, { b = it }, "Valor", sufixoA = "%")
+            if (x != null && y != null) FtResultado("${numBr(x)}% de ${numBr(y)}", numBr(x / 100 * y, 4))
+        }
+        "desconto" -> {
+            DoisCampos(a, { a = it }, "Preço", b, { b = it }, "Desconto", sufixoB = "%")
+            if (x != null && y != null) FtResultado("Preço com ${numBr(y)}% de desconto", numBr(x * (1 - y / 100), 2), detalhe = "Economia de ${numBr(x * y / 100, 2)}")
+        }
+        "acrescimo" -> {
+            DoisCampos(a, { a = it }, "Valor", b, { b = it }, "Acréscimo", sufixoB = "%")
+            if (x != null && y != null) FtResultado("Valor com ${numBr(y)}% a mais", numBr(x * (1 + y / 100), 2), detalhe = "Acréscimo de ${numBr(x * y / 100, 2)}")
+        }
+        "parte" -> {
+            DoisCampos(a, { a = it }, "Parte", b, { b = it }, "Total")
+            if (x != null && y != null && y != 0.0) FtResultado("${numBr(x)} de ${numBr(y)} é", numBr(x / y * 100, 2) + "%")
+        }
+        "variacao" -> {
+            DoisCampos(a, { a = it }, "Valor antes", b, { b = it }, "Valor depois")
             if (x != null && y != null && x != 0.0) {
                 val v = (y - x) / kotlin.math.abs(x) * 100
-                FtResultado(if (v >= 0) "Aumentou" else "Diminuiu", numBr(kotlin.math.abs(v), 4) + "%", detalhe = "Diferença: ${numBr(y - x, 4)}")
+                FtResultado(if (v >= 0) "Subiu" else "Desceu", numBr(kotlin.math.abs(v), 2) + "%", detalhe = "Diferença: ${numBr(y - x, 4)}")
             }
         }
-        FtPainel(titulo = "Regra de 3") {
-            var inversa by rememberSaveable { mutableStateOf(false) }
-            var a by rememberSaveable { mutableStateOf("") }; var b by rememberSaveable { mutableStateOf("") }; var c by rememberSaveable { mutableStateOf("") }
-            OdSegmentado(listOf(false to "Direta", true to "Inversa"), inversa, { inversa = it })
-            DoisCampos(a, { a = it }, "A", b, { b = it }, "está para B")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalAlignment = Alignment.CenterVertically) {
-                FtCampo(c, { c = it }, "assim como C", Modifier.weight(1f), numerico = true)
-                Text("está para X", style = OdTema.tipografia.ui, color = OdTema.cores.texto2, modifier = Modifier.weight(1f))
-            }
-            val x = a.numero(); val y = b.numero(); val z = c.numero()
+        else -> {
+            val inversa = id == "regra3inversa"
+            DoisCampos(a, { a = it }, if (inversa) "Quantidade 1 (ex.: 4 pedreiros)" else "Quantidade 1 (ex.: 3 kg)", b, { b = it }, if (inversa) "Resultado 1 (ex.: 6 dias)" else "Resultado 1 (ex.: R$ 12)")
+            FtCampo(c, { c = it }, if (inversa) "Quantidade 2 (ex.: 8 pedreiros)" else "Quantidade 2 (ex.: 5 kg)", numerico = true)
             val r = when {
                 x == null || y == null || z == null -> null
                 inversa -> if (z == 0.0) null else x * y / z
                 else -> if (x == 0.0) null else y * z / x
             }
-            if (r != null) FtResultado("X", numBr(r, 4))
-            FtNota(
-                if (inversa) "Inversa: quando um sobe o outro desce (ex.: 4 pedreiros levam 6 dias; 8 pedreiros levam X). X = A × B ÷ C."
-                else "Direta: os dois sobem juntos (ex.: 3 kg custam R$ 12; 5 kg custam X). X = B × C ÷ A.",
-            )
+            if (r != null) FtResultado("Resultado 2", numBr(r, 4), detalhe = if (inversa) "Quando um sobe, o outro desce: ${numBr(x!!)} × ${numBr(y!!)} ÷ ${numBr(z!!)}" else "Os dois sobem juntos: ${numBr(y!!)} × ${numBr(z!!)} ÷ ${numBr(x!!)}")
         }
     }
 }

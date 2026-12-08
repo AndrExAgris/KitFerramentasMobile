@@ -26,7 +26,7 @@ class CatalogoTest {
         val esperado = mapOf(
             Grupo.Bateria to 12, Grupo.Internet to 25, Grupo.Sinais to 7, Grupo.Nfc to 13, Grupo.Localizacao to 10,
             Grupo.Medicao to 9, Grupo.Movimento to 5, Grupo.Ambiente to 8, Grupo.Som to 10, Grupo.Camera to 7,
-            Grupo.Saude to 3, Grupo.Aparelho to 11, Grupo.Calculadoras to 14, Grupo.Texto to 9, Grupo.Estatistica to 4, Grupo.Utilidades to 9,
+            Grupo.Saude to 3, Grupo.Aparelho to 11, Grupo.Calculadoras to 13, Grupo.Texto to 9, Grupo.Estatistica to 6, Grupo.Utilidades to 8,
         )
         Grupo.entries.forEach { assertEquals(it.nome, esperado[it], Catalogo.doGrupo(it).size) }
     }
@@ -49,7 +49,7 @@ class CatalogoTest {
     fun removidasNaoVoltam() {
         listOf(
             "bateria.alarmes", "ambiente.flicker", "medicao.distancia-camera",
-            "saude.frequencia-camera", "saude.frequencia-sensor", "movimento.pendulo", "saude.repeticoes",
+            "saude.frequencia-camera", "saude.frequencia-sensor", "movimento.pendulo", "saude.repeticoes", "calc.rendimento",
         ).forEach { assertTrue(it, Catalogo.porId(it) == null) }
     }
 

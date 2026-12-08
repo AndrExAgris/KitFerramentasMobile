@@ -72,16 +72,20 @@ fun FtCampoData(texto: String, aoMudar: (String) -> Unit, rotulo: String, modifi
 internal fun DiferencaDatas() {
     var inicio by rememberTextoSalvo("calc.datas.inicio")
     var fim by rememberTextoSalvo("calc.datas.fim")
+    var aniversario by rememberAjusteBool("calc.datas.aniversario", false)
     val hoje = LocalDate.now()
     val a = Datas.ler(inicio)
     val b = if (fim.isBlank()) hoje else Datas.ler(fim)
     FtColuna {
-        FtCampoData(inicio, { inicio = it }, "Data inicial (ex.: nascimento)")
+        OdGrupoConfig(null) {
+            io.github.andrexagris.ferramentas.ui.ferramentas.FtLinhaMarcar("É um aniversário?", aniversario, { aniversario = it }, "Mostra a idade e o próximo aniversário a partir da data inicial.")
+        }
+        FtCampoData(inicio, { inicio = it }, if (aniversario) "Data de nascimento" else "Data inicial")
         FtCampoData(fim, { fim = it }, "Data final (vazio = hoje)")
-        OdBotao("Hoje como data final", { fim = "" }, tipo = io.github.andrexagris.opendesign.OdTipoBotao.Terciario)
-        if (a == null || b == null) { FtNota("Digite a data inicial. Sem data final, a conta vai até hoje (bom para idade)."); return@FtColuna }
+        if (fim.isNotBlank()) OdBotao("Usar hoje como data final", { fim = "" }, tipo = io.github.andrexagris.opendesign.OdTipoBotao.Terciario)
+        if (a == null || b == null) { FtNota("Digite a data inicial. Sem data final, a conta vai até hoje."); return@FtColuna }
         val d = Datas.diferenca(a, b)
-        FtPainel(titulo = if (a <= b) "Tempo entre as datas" else "Tempo entre as datas (a inicial é depois da final)") {
+        FtPainel(titulo = when { aniversario && a <= b -> "Idade"; a <= b -> "Tempo entre as datas"; else -> "Tempo entre as datas (a inicial é depois da final)" }) {
             OdLeitura(Datas.texto(d.periodo), tamanho = OdTamanhoLeitura.Padrao)
         }
         FtInfos(null, listOf(
@@ -90,13 +94,14 @@ internal fun DiferencaDatas() {
             "Em dias" to Datas.plural(d.dias, "dia", "dias"),
             "Em horas (aprox.)" to Datas.plural(d.dias * 24, "hora", "horas"),
             "Dia da semana da inicial" to Datas.diaDaSemana(a),
+            "Dia da semana da final" to Datas.diaDaSemana(b),
         ))
-        if (fim.isBlank() && a <= hoje) {
-            val prox = Datas.proximoAniversario(a, hoje)
-            val falta = ChronoUnit.DAYS.between(hoje, prox)
+        if (aniversario && a <= b) {
+            val prox = Datas.proximoAniversario(a, b)
+            val falta = ChronoUnit.DAYS.between(b, prox)
             FtInfos("Próximo aniversário", listOf(
                 "Data" to "${Datas.escrever(prox)} (${Datas.diaDaSemana(prox)})",
-                "Faltam" to if (falta == 0L) "É hoje!" else Datas.plural(falta, "dia", "dias"),
+                "Faltam" to if (falta == 0L) "É no dia!" else Datas.plural(falta, "dia", "dias"),
                 "Vai fazer" to Datas.plural(prox.year - a.year, "ano", "anos"),
             ))
         }

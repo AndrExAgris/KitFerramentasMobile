@@ -74,7 +74,6 @@ private fun Pedometro() {
 
 @Composable
 private fun Imc() {
-    var sexo by rememberAjusteTexto("saude.imc.sexo", "m")
     var altura by rememberTextoSalvo("saude.imc.altura", "")
     var peso by rememberTextoSalvo("saude.imc.peso", "")
     // Aceita altura em metros (1,75) ou em centímetros (175).
@@ -82,7 +81,6 @@ private fun Imc() {
     val p = peso.numero()?.takeIf { it in 2.0..400.0 }
     val imc = if (a != null && p != null) Contas.imc(p, a) else null
     FtColuna {
-        OdSegmentado(listOf("m" to "Homem", "f" to "Mulher"), sexo, { sexo = it })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             FtCampo(altura, { altura = it }, "Altura", Modifier.weight(1f), numerico = true, sufixo = "m")
             FtCampo(peso, { peso = it }, "Peso", Modifier.weight(1f), numerico = true, sufixo = "kg")
@@ -107,8 +105,7 @@ private fun Imc() {
             }
         }
         FtNota(
-            "As faixas são as mesmas para ${if (sexo == "f") "mulheres" else "homens"} e ${if (sexo == "f") "homens" else "mulheres"} adultos. " +
-                "O IMC não separa músculo de gordura: atletas podem dar sobrepeso sem ter. Para crianças, idosos e gestantes as faixas são outras.",
+            "As faixas valem para adultos. O IMC não separa músculo de gordura: atletas podem dar sobrepeso sem ter. Para crianças, idosos e gestantes as faixas são outras.",
         )
     }
 }

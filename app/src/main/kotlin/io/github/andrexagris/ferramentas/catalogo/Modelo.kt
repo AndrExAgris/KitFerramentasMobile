@@ -22,7 +22,7 @@ enum class Grupo(val id: String, val nome: String, val secoes: List<String>, val
     Aparelho("aparelho", "Aparelho", listOf("Informações", "Testes", "Desempenho", "Uso e armazenamento"), "Hardware, testes e apps"),
     Calculadoras("calculadoras", "Calculadoras", listOf("Contas", "Datas", "Dinheiro", "Conversões", "Cozinha e festa"), "Contas, datas, juros e churrasco"),
     Texto("texto", "Texto", listOf("Estilo", "Cifras e códigos", "Ler e analisar"), "Letras, cifras, Morse e voz"),
-    Estatistica("estatistica", "Estatística", listOf("Probabilidade"), "Dados, moedas e cartas"),
+    Estatistica("estatistica", "Estatística", listOf("Probabilidade", "Sorteio", "Números"), "Dados, cartas, sorteio e média"),
     Utilidades("utilidades", "Utilidades", listOf("Tempo e contagem", "Na tela", "Anotações", "Ferramentas"), "Cronômetro, quadro e teleprompter");
 
     companion object {

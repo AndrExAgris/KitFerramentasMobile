@@ -36,7 +36,7 @@ app/src/main/kotlin/io/github/andrexagris/ferramentas/
     Camera.kt                    VistaCamera (CameraX: preview, análise, captura, Camera2 manual)
     Nfc.kt                       LeitorNfc (modo leitor enquanto a tela está aberta), hex
     Bateria.kt, Rede.kt, UsoDados.kt, Lanterna.kt, Codigos.kt (ZXing), Teclas.kt, Notificacoes.kt, Util.kt (CSV, compartilhar, formatos)
-  logica/                      código puro e testado (LogicaTest): Calculadora, Financas, Datas (feriados), Contas (estatística, formas, IMC, exercício, cozinha), Churrasco, Textos (estilos, cifras, Morse), Afinacao (notas e instrumentos)
+  logica/                      código puro e testado (LogicaTest): Calculadora, Financas (juros, IR, IOF), Datas (feriados), Contas (estatística, formas, IMC, exercício, cozinha), Churrasco, Despesas (dividir), Textos (estilos, cifras, Morse), Afinacao (notas e instrumentos)
   dados/Banco.kt               Room: Amostra (série temporal genérica; v1..v4 anuláveis, null = sem valor) e ItemSalvo (listas salvas); versão 2 (MIGRACAO_1_2)
   dados/PreferenciasApp.kt     DataStore: favoritos, recentes, filtro e ajustes por ferramenta (rememberAjusteFloat/Texto/Bool; rememberTextoSalvo para campos de texto)
   servicos/                    ServicoMedicao (standby, trajeto, log celular, teste de saúde), ServicoVelocidade, ServicoVpnDns,
@@ -150,6 +150,14 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Seletor de cor na tela:** `ServicoSeletorCor` (tipo `mediaProjection`, `startForeground` antes de `getMediaProjection`, callback registrado antes da tela virtual). O marcador tem o miolo vazado para a captura ler o pixel de baixo. Testado no emulador Android 15.
 - **Afinador:** `som/Afinador.kt`, abas embaixo (Cromático e Corda a corda); notas em letras (C D E…), instrumentos em `logica/Afinacao`.
 - **Futuro (não fazer ainda):** scanner de documentos com a câmera (correção de perspectiva, várias páginas).
+
+## Regras da v0.6.0
+
+- **Investimentos:** ficam numa folha dentro de `calc.juros` (`PainelInvestimentos` em `Dinheiro.kt`); o id `calc.rendimento` saiu. Contas de resgate em `Financas.resgate`/`aliquotaIof`/`anualLiquida` (testadas). IPCA de 12 meses = série SGS 13522.
+- **Dividir despesas:** `logica/Despesas.kt` (centavos, saldos, simplificação gulosa, texto salvo no DataStore) e `calculadoras/Despesas.kt`.
+- **Escolher antes de mostrar campos:** telas com várias contas (ex.: Porcentagem) mostram a lista e depois só os campos da escolhida, no alto, para o teclado não cobrir.
+- **Som de referência:** `Sons.nota(freq)` (fundamental e harmônicos que decaem). Enquanto toca, o afinador ignora o microfone.
+- **Categorias:** Média, mediana e moda e Sorteador estão em Estatística (ids `calc.estatistica` e `utilidades.sorteador` mantidos).
 
 ## Situação (v0.5.0)
 

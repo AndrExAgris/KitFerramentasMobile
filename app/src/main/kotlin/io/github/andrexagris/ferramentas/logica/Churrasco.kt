@@ -14,8 +14,7 @@ object Churrasco {
 
     enum class Unidade { Kg, Unidade, Litro, Pacote }
 
-    /** peso: participação relativa na divisão da carne (1 = corte de boi comum). */
-    data class Carne(val id: String, val nome: String, val animal: Animal, val peso: Double)
+    data class Carne(val id: String, val nome: String, val animal: Animal)
 
     /**
      * Item com quantidade por pessoa. porHomem, porMulher e porCrianca na unidade do item. embalagem: tamanho da
@@ -28,24 +27,24 @@ object Churrasco {
     )
 
     val carnes = listOf(
-        Carne("picanha", "Picanha", Animal.Boi, 1.0),
-        Carne("alcatra", "Alcatra", Animal.Boi, 1.0),
-        Carne("contrafile", "Contrafilé", Animal.Boi, 1.0),
-        Carne("maminha", "Maminha", Animal.Boi, 1.0),
-        Carne("fraldinha", "Fraldinha", Animal.Boi, 1.0),
-        Carne("cupim", "Cupim", Animal.Boi, 1.0),
-        Carne("costela", "Costela", Animal.Boi, 1.3),
-        Carne("linguica-porco", "Linguiça toscana", Animal.Porco, 0.8),
-        Carne("costelinha", "Costelinha de porco", Animal.Porco, 0.9),
-        Carne("lombo", "Lombo", Animal.Porco, 0.7),
-        Carne("panceta", "Panceta", Animal.Porco, 0.6),
-        Carne("linguica-frango", "Linguiça de frango", Animal.Frango, 0.6),
-        Carne("asinha", "Asinha", Animal.Frango, 0.6),
-        Carne("coxinha-asa", "Coxinha da asa", Animal.Frango, 0.6),
-        Carne("sobrecoxa", "Coxa e sobrecoxa", Animal.Frango, 0.7),
-        Carne("coracao", "Coração de frango", Animal.Frango, 0.4),
-        Carne("cordeiro", "Paleta de cordeiro", Animal.Outros, 0.8),
-        Carne("peixe", "Peixe (tilápia, salmão)", Animal.Outros, 0.6),
+        Carne("picanha", "Picanha", Animal.Boi),
+        Carne("alcatra", "Alcatra", Animal.Boi),
+        Carne("contrafile", "Contrafilé", Animal.Boi),
+        Carne("maminha", "Maminha", Animal.Boi),
+        Carne("fraldinha", "Fraldinha", Animal.Boi),
+        Carne("cupim", "Cupim", Animal.Boi),
+        Carne("costela", "Costela", Animal.Boi),
+        Carne("linguica-porco", "Linguiça toscana", Animal.Porco),
+        Carne("costelinha", "Costelinha de porco", Animal.Porco),
+        Carne("lombo", "Lombo", Animal.Porco),
+        Carne("panceta", "Panceta", Animal.Porco),
+        Carne("linguica-frango", "Linguiça de frango", Animal.Frango),
+        Carne("asinha", "Asinha", Animal.Frango),
+        Carne("coxinha-asa", "Coxinha da asa", Animal.Frango),
+        Carne("sobrecoxa", "Coxa e sobrecoxa", Animal.Frango),
+        Carne("coracao", "Coração de frango", Animal.Frango),
+        Carne("cordeiro", "Paleta de cordeiro", Animal.Outros),
+        Carne("peixe", "Peixe (tilápia, salmão)", Animal.Outros),
     )
 
     val acompanhamentos = listOf(
@@ -95,11 +94,10 @@ object Churrasco {
 
     fun totalCarne(c: Convidados, longo: Boolean): Double = (c.homens * CARNE_HOMEM + c.mulheres * CARNE_MULHER + c.criancas * CARNE_CRIANCA) * fatorDuracao(longo)
 
-    /** Kg de cada carne escolhida (proporcional ao peso de cada uma). */
+    /** Kg de cada carne escolhida: o total dividido igualmente entre os tipos marcados. */
     fun divisaoCarne(escolhidas: List<Carne>, total: Double): List<Pair<Carne, Double>> {
-        val soma = escolhidas.sumOf { it.peso }
-        if (soma == 0.0) return emptyList()
-        return escolhidas.map { it to total * it.peso / soma }
+        if (escolhidas.isEmpty()) return emptyList()
+        return escolhidas.map { it to total / escolhidas.size }
     }
 
     fun quantidade(i: Item, c: Convidados, longo: Boolean): Double =

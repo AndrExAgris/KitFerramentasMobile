@@ -117,7 +117,7 @@ internal fun TelaChurrasco() {
         FtComoCalcula("Como é a conta", """
             Carne: ${numBr(Churrasco.CARNE_HOMEM * 1000, 0)} g por homem, ${numBr(Churrasco.CARNE_MULHER * 1000, 0)} g por mulher e ${numBr(Churrasco.CARNE_CRIANCA * 1000, 0)} g por criança, que é a média das calculadoras de churrasco da internet para um churrasco de até 4 horas com acompanhamentos. Churrasco longo: 25% a mais.
 
-            O total é dividido entre as carnes marcadas pelo peso de cada uma: cortes de boi contam 1, costela 1,3 (tem osso), linguiça 0,8, cortes de frango 0,6 e coração 0,4. Assim, quem marca picanha, linguiça e asinha leva mais picanha do que asinha.
+            O total é dividido igualmente entre as carnes marcadas: com duas carnes, metade de cada; com três, um terço de cada.
 
             Por pessoa (homem, mulher, criança): pão de alho 2, 2 e 1; pão francês 1, 1 e meio; cerveja 1,6 L e 1 L só para adultos; refrigerante 0,6 L para adultos e 0,8 L para crianças; água 0,5 L.
 

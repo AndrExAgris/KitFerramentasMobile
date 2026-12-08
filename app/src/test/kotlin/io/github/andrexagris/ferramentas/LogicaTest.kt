@@ -50,6 +50,20 @@ class FinancasTest {
         assertEquals(r.bruto * 0.175, r.imposto, 1e-9)
     }
 
+    @Test fun resgateComIofEImposto() {
+        assertEquals(0.96, Financas.aliquotaIof(1), 0.0)
+        assertEquals(0.0, Financas.aliquotaIof(30), 0.0)
+        val r = Financas.resgate(0.10, 365, true)
+        assertEquals(0.10, r.bruto, 1e-9)
+        assertEquals(0.0, r.iof, 0.0)
+        assertEquals(0.10 * 0.825, r.liquido, 1e-9)
+        assertEquals(0.0825, Financas.anualLiquida(0.10, 365, true), 1e-9)
+        // Resgate em 10 dias: IOF de 66% do rendimento, depois 22,5% de IR sobre o resto.
+        val c = Financas.resgate(0.10, 10, true)
+        assertEquals(c.bruto * 0.34 * 0.775, c.liquido, 1e-12)
+        assertEquals(0.10, Financas.anualLiquida(0.10, 200, false), 1e-9)
+    }
+
     @Test fun regraDaPoupanca() {
         assertEquals(0.005, Financas.taxaPoupanca(0.1475), 1e-12)
         assertEquals(Financas.mensalDeAnual(0.7 * 0.07), Financas.taxaPoupanca(0.07), 1e-12)
@@ -138,12 +152,12 @@ class ChurrascoTest {
         assertEquals(Churrasco.totalCarne(c, false) * 1.25, Churrasco.totalCarne(c, true), 1e-9)
     }
 
-    @Test fun divisaoPeloPeso() {
-        val picanha = Churrasco.carnes.first { it.id == "picanha" }
-        val asinha = Churrasco.carnes.first { it.id == "asinha" }
-        val d = Churrasco.divisaoCarne(listOf(picanha, asinha), 3.2).toMap()
-        assertEquals(3.2, d.values.sum(), 1e-9)
-        assertEquals(2.0, d.getValue(picanha), 1e-9)
+    @Test fun divisaoIgual() {
+        val porco = Churrasco.carnes.first { it.id == "linguica-porco" }
+        val frango = Churrasco.carnes.first { it.id == "linguica-frango" }
+        val d = Churrasco.divisaoCarne(listOf(porco, frango), 3.2).toMap()
+        assertEquals(1.6, d.getValue(porco), 1e-9)
+        assertEquals(1.6, d.getValue(frango), 1e-9)
     }
 
     @Test fun cervejaSoParaAdultos() {
@@ -232,5 +246,42 @@ class CodigosTest {
         assertNull(io.github.andrexagris.ferramentas.base.conteudoCodigo("123", io.github.andrexagris.ferramentas.base.FormatoGerado.Itf))
         assertEquals("ABC-1", io.github.andrexagris.ferramentas.base.conteudoCodigo("abc-1", io.github.andrexagris.ferramentas.base.FormatoGerado.Code39))
         assertNull(io.github.andrexagris.ferramentas.base.conteudoCodigo("ação", io.github.andrexagris.ferramentas.base.FormatoGerado.Code128))
+    }
+}
+
+class DespesasTest {
+    private fun g(v: Long, pagou: String, vararg quem: String) = io.github.andrexagris.ferramentas.logica.Despesas.Gasto("x", "", v, pagou, quem.toList())
+
+    @Test fun uberRachado() {
+        val d = io.github.andrexagris.ferramentas.logica.Despesas
+        // Eu paguei R$ 30 de Uber dividido comigo e com A: A me deve R$ 15.
+        val s = d.saldos(listOf(g(3000, "eu", "eu", "a")))
+        assertEquals(1500L, s["eu"]); assertEquals(-1500L, s["a"])
+        assertEquals(listOf(io.github.andrexagris.ferramentas.logica.Despesas.Transferencia("a", "eu", 1500)), d.simplificar(s))
+    }
+
+    @Test fun centavosFecham() {
+        val d = io.github.andrexagris.ferramentas.logica.Despesas
+        val p = d.partes(g(1000, "a", "a", "b", "c"))
+        assertEquals(1000L, p.values.sum())
+        assertEquals(334L, p["a"])
+    }
+
+    @Test fun simplificaCadeia() {
+        val d = io.github.andrexagris.ferramentas.logica.Despesas
+        // A pagou 90 para A, B e C; B pagou 30 para B e C. Saldos: A +60, B 0, C −60... B: +30 −30 −15 = −15; C: −30 −15 = −45.
+        val s = d.saldos(listOf(g(9000, "a", "a", "b", "c"), g(3000, "b", "b", "c")))
+        assertEquals(0L, s.values.sum())
+        val t = d.simplificar(s)
+        assertEquals(2, t.size)
+        assertTrue(t.all { it.para == "a" })
+        assertEquals(6000L, t.sumOf { it.centavos })
+    }
+
+    @Test fun guardarELer() {
+        val d = io.github.andrexagris.ferramentas.logica.Despesas
+        val gs = listOf(io.github.andrexagris.ferramentas.logica.Despesas.Gasto("1", "Uber, ida", 2550, "eu", listOf("eu", "a")))
+        assertEquals(gs, d.lerGastos(d.salvarGastos(gs)))
+        assertEquals("R$ 1.234,56", d.reais(123456))
     }
 }

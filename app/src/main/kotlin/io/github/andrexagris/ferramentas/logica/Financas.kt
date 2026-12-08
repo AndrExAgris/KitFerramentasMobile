@@ -89,4 +89,30 @@ object Financas {
         }
         return (lo + hi) / 2
     }
+
+    /** IOF regressivo sobre o rendimento, pelo dia do resgate (96% no 1º dia até 0 a partir do 30º). */
+    fun aliquotaIof(dias: Int): Double {
+        if (dias >= 30) return 0.0
+        val tabela = intArrayOf(96, 93, 90, 86, 83, 80, 76, 73, 70, 66, 63, 60, 56, 53, 50, 46, 43, 40, 36, 33, 30, 26, 23, 20, 16, 13, 10, 6, 3)
+        return tabela[(dias.coerceAtLeast(1)) - 1] / 100.0
+    }
+
+    /** Rendimento de um resgate após [dias] corridos: bruto, IOF, imposto de renda e líquido (frações do valor aplicado). */
+    data class Resgate(val bruto: Double, val iof: Double, val ir: Double) {
+        val liquido: Double get() = bruto - iof - ir
+    }
+
+    fun resgate(taxaAnual: Double, dias: Int, comImposto: Boolean): Resgate {
+        val bruto = (1 + taxaAnual).pow(dias / 365.0) - 1
+        if (!comImposto) return Resgate(bruto, 0.0, 0.0)
+        val iof = bruto * aliquotaIof(dias)
+        val ir = (bruto - iof) * aliquotaIr(dias)
+        return Resgate(bruto, iof, ir)
+    }
+
+    /** Taxa anual equivalente ao rendimento líquido de um resgate em [dias] (para comparar com a bruta). */
+    fun anualLiquida(taxaAnual: Double, dias: Int, comImposto: Boolean): Double {
+        if (dias <= 0) return 0.0
+        return (1 + resgate(taxaAnual, dias, comImposto).liquido).pow(365.0 / dias) - 1
+    }
 }

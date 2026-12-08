@@ -247,6 +247,27 @@ object Sons {
         garantirThread()
     }
 
+    /**
+     * Nota de referência parecida com uma corda dedilhada: fundamental e 5 harmônicos que caem aos poucos.
+     * Os harmônicos fazem as notas graves (Mi1, Mi2) aparecerem no alto-falante pequeno do celular.
+     */
+    fun nota(freq: Double, duracaoMs: Int = 2000, volume: Float = 0.6f) {
+        val n = taxa * duracaoMs / 1000
+        val rampa = (taxa * 0.005).toInt().coerceAtLeast(1)
+        val harmonicos = (1..6).filter { freq * it < taxa / 2.5 }
+        val soma = harmonicos.sumOf { 1.0 / it }
+        val dados = FloatArray(n) { i ->
+            val t = i.toDouble() / taxa
+            val env = minOf(1.0, i / rampa.toDouble(), (n - i) / rampa.toDouble()) * kotlin.math.exp(-1.6 * t)
+            var v = 0.0
+            for (k in harmonicos) v += sin(2 * PI * freq * k * t) * kotlin.math.exp(-0.8 * (k - 1) * t) / k
+            (v / soma * volume * env).toFloat()
+        }
+        fila.clear()
+        fila.offer(dados)
+        garantirThread()
+    }
+
     @Synchronized
     private fun garantirThread() {
         if (thread?.isAlive == true) return

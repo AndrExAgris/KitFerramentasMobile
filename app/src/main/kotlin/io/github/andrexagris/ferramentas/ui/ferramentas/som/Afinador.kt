@@ -260,6 +260,12 @@ private fun CordaACorda(freq: Double?, la4: Double) {
     var escolhendo by remember { mutableStateOf(false) }
     var corda by remember(instrumento.id) { mutableStateOf<Int?>(null) }
     var automatico by rememberAjusteBool("som.afinador.automatico", false)
+    var tocarReferencia by rememberAjusteBool("som.afinador.referencia", true)
+    // Enquanto a nota de referência toca, o microfone a ouviria: a leitura fica de lado nesse tempo.
+    var toques by remember { mutableStateOf(0) }
+    var tocando by remember { mutableStateOf(false) }
+    LaunchedEffect(toques) { if (toques > 0) { tocando = true; kotlinx.coroutines.delay(2200); tocando = false } }
+    val freq = if (tocando) null else freq
     // No automático, a corda segue a nota tocada (só troca quando está a menos de 3 semitons de alguma corda).
     LaunchedEffect(freq, automatico, instrumento.id) {
         if (automatico && freq != null) {
@@ -275,19 +281,30 @@ private fun CordaACorda(freq: Double?, la4: Double) {
         Text(
             when {
                 corda == null -> "Escolha uma corda para afinar"
+                tocando -> "Ouça a nota ${instrumento.cordas[corda!!]} de referência"
                 freq == null -> "Toque a corda ${instrumento.cordas[corda!!]}"
                 else -> estado(cents)
             },
             style = OdTema.tipografia.uiSubtitulo, color = if (dentro) c.escalaDentro else c.texto, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         )
-        Cordas(instrumento, corda, dentro) { corda = it }
+        Cordas(instrumento, corda, dentro) { k ->
+            corda = k
+            if (tocarReferencia) {
+                io.github.andrexagris.ferramentas.base.Sons.nota(Afinacao.frequencia(instrumento.midis[k], la4))
+                toques++
+            }
+        }
         OdEscalaLinear(
             (cents ?: 0.0).coerceIn(-50.0, 50.0).toFloat(), -50f, 50f, referencia = 0f, passoMenor = 5f, passoMaior = 25f, vibrarAoEntrar = true,
             faixas = if (cents == null) emptyList() else listOf(OdFaixa(-15f, -5f, OdTipoFaixa.Atencao), OdFaixa(-5f, 5f, OdTipoFaixa.Ok), OdFaixa(5f, 15f, OdTipoFaixa.Atencao)),
             descricao = if (cents == null) "Afinação fina (cents)" else "Afinação fina: ${if (cents >= 0) "+" else "−"}${num(abs(cents), 0)} cents · ${num(freq!!, 1)} Hz (alvo ${num(Afinacao.frequencia(alvo!!, la4), 1)} Hz)",
         )
-        OdGrupoConfig(null) { FtLinhaMarcar("Escolher a corda sozinho pela nota tocada", automatico, { automatico = it }) }
+        OdGrupoConfig(null) {
+            FtLinhaMarcar("Tocar a nota ao escolher a corda", tocarReferencia, { tocarReferencia = it }, "Som de referência da corda, pelo alto-falante")
+            FtLinhaMarcar("Escolher a corda sozinho pela nota tocada", automatico, { automatico = it })
+        }
+        if (tocarReferencia) io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoVolume()
     }
     if (escolhendo) OdFolhaInferior({ escolhendo = false }, titulo = "Instrumento") {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = OdEspacos.e4).padding(bottom = OdEspacos.e6)) {

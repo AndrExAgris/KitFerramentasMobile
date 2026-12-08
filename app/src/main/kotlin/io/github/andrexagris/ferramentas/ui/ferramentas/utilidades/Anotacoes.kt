@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -230,7 +229,7 @@ internal fun Teleprompter() {
     if (!lendo) {
         FtColuna {
             FtCampo(texto, { texto = it }, "Texto", linhas = 8)
-            FtDeslizante("Velocidade", velocidade, { velocidade = it.toInt().toFloat() }, 10f..150f, "${velocidade.toInt()} pontos por segundo")
+            FtDeslizante("Velocidade", velocidade, { velocidade = it.toInt().toFloat() }, 10f..600f, "${velocidade.toInt()} pontos por segundo")
             FtDeslizante("Tamanho da letra", tamanho, { tamanho = it.toInt().toFloat() }, 20f..80f, "${tamanho.toInt()}")
             OdGrupoConfig(null) { FtLinhaMarcar("Espelhar (para usar com vidro refletor)", espelhar, { espelhar = it }) }
             FtBotaoMedir(false, { lendo = true }, iniciar = "Começar a rolar")
@@ -244,10 +243,15 @@ internal fun Teleprompter() {
     val rolagem = rememberScrollState()
     val escopo = rememberCoroutineScope()
     var pausado by remember { mutableStateOf(false) }
+    val pxPorPonto = androidx.compose.ui.platform.LocalDensity.current.density
     LaunchedEffect(pausado, velocidade) {
+        // Quadro a quadro: desloca (pontos por segundo × densidade × tempo do quadro), sem animação por passo.
+        var antes = 0L
         while (isActive && !pausado) {
-            delay(16)
-            rolagem.animateScrollBy(velocidade * 0.016f * 2.6f) // pontos de tela por segundo → pixels aproximados
+            androidx.compose.runtime.withFrameNanos { agora ->
+                if (antes != 0L) rolagem.dispatchRawDelta(velocidade * pxPorPonto * (agora - antes) / 1e9f)
+                antes = agora
+            }
             if (rolagem.value >= rolagem.maxValue && rolagem.maxValue > 0) pausado = true
         }
     }
@@ -269,9 +273,12 @@ internal fun Teleprompter() {
             OdBotaoIcone(OdIcones.Parar, "Parar e editar", { lendo = false })
             OdBotaoIcone(FtIcones.PlayerTrackPrev, "Voltar ao início", { escopo.launch { rolagem.scrollTo(0) } })
             OdBotaoIcone(if (pausado) OdIcones.Iniciar else OdIcones.Pausar, if (pausado) "Continuar" else "Pausar", { pausado = !pausado })
-            OdBotaoIcone(FtIcones.Minus, "Mais devagar", { velocidade = (velocidade - 10).coerceAtLeast(10f) })
+            OdBotaoIcone(FtIcones.Minus, "Mais devagar", { velocidade = (velocidade - passoVelocidade(velocidade)).coerceAtLeast(10f) })
             Text("${velocidade.toInt()}", style = OdTema.tipografia.uiMedio, color = escuro.texto)
-            OdBotaoIcone(FtIcones.Plus, "Mais rápido", { velocidade = (velocidade + 10).coerceAtMost(150f) })
+            OdBotaoIcone(FtIcones.Plus, "Mais rápido", { velocidade = (velocidade + passoVelocidade(velocidade)).coerceAtMost(600f) })
         }
     }
 }
+
+/** Passo dos botões − e + do teleprompter: fino nas velocidades baixas, maior nas altas. */
+private fun passoVelocidade(v: Float): Float = when { v < 60f -> 5f; v < 200f -> 15f; else -> 40f }

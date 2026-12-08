@@ -239,15 +239,14 @@ object Catalogo {
         grupo(Grupo.Calculadoras) {
             f("calc.calculadora", "Calculadora", "Com parênteses, potência, raiz, porcentagem e histórico", "Contas", FtIcones.Calculator, OsDois, Facil, "Cálculo puro")
             f("calc.porcentagem", "Porcentagem e regra de 3", "Quanto é X% de Y, aumento, desconto, variação e regra de 3", "Contas", FtIcones.Percentage, OsDois, Facil, "Cálculo puro")
-            f("calc.estatistica", "Média, mediana e moda", "De uma lista de números, com desvio-padrão", "Contas", FtIcones.MathAvg, OsDois, Facil, "Cálculo puro")
             f("calc.formas", "Área e perímetro", "Quadrado, retângulo, círculo, triângulo, trapézio e outras", "Contas", FtIcones.Shape, OsDois, Facil, "Cálculo puro")
             f("calc.diferenca-datas", "Diferença entre datas", "Idade ou tempo entre duas datas, em anos, meses e dias", "Datas", FtIcones.CalendarStats, OsDois, Facil, "java.time")
             f("calc.contagem-regressiva", "Contagem regressiva", "Quanto falta até uma data", "Datas", FtIcones.HourglassHigh, OsDois, Facil, "java.time")
             f("calc.somar-dias", "Somar ou subtrair dias", "Que dia cai daqui a N dias, semanas, meses ou dias úteis", "Datas", FtIcones.CalendarPlus, OsDois, Facil, "java.time")
-            f("calc.juros", "Juros simples e compostos", "Montante com aportes mensais e o quanto foi juro", "Dinheiro", FtIcones.Coins, OsDois, Facil, "Cálculo puro")
-            f("calc.rendimento", "Poupança e CDI", "Rendimento da poupança e de um CDB com os índices do Banco Central", "Dinheiro", FtIcones.PigMoney, OsDois, Facil,
-                "API SGS do Banco Central", "Os índices só são baixados ao tocar em Atualizar; o último valor fica guardado", internet = true)
-            f("calc.dia-a-dia", "Contas do dia a dia", "Desconto, dividir a conta, álcool ou gasolina, preço por quantidade e parcelado", "Dinheiro", FtIcones.Receipt, OsDois, Facil, "Cálculo puro")
+            f("calc.juros", "Juros e investimentos", "Juros simples e compostos, com poupança, CDB, LCI, Tesouro e as taxas do Banco Central", "Dinheiro", FtIcones.Coins, OsDois, Facil,
+                "Cálculo puro; API SGS do Banco Central", "Os índices só são baixados ao tocar em Atualizar; o último valor fica guardado", internet = true)
+            f("calc.dividir", "Dividir despesas", "Quem pagou o quê e quem deve a quem, com as dívidas simplificadas", "Dinheiro", FtIcones.Users, OsDois, Facil, "Cálculo puro")
+            f("calc.dia-a-dia", "Contas do dia a dia", "Desconto, álcool ou gasolina, preço por quantidade e parcelado", "Dinheiro", FtIcones.Receipt, OsDois, Facil, "Cálculo puro")
             f("calc.bases", "Bases numéricas", "Binário, octal, decimal e hexadecimal", "Conversões", FtIcones.Binary, OsDois, Facil, "Cálculo puro")
             f("utilidades.conversor", "Conversor de unidades", "Comprimento, massa, volume, energia, potência, consumo e outras", "Conversões", FtIcones.ArrowsExchange, OsDois, Facil, "Cálculo puro")
             f("calc.cozinha", "Medidas de cozinha", "Xícara, colheres, gotas, mL e g", "Cozinha e festa", FtIcones.ChefHat, OsDois, Facil, "Cálculo puro (água como referência)")
@@ -275,13 +274,14 @@ object Catalogo {
                 "Ex.: terrenos no Magic, cartas ruins no Munchkin")
             f("estatistica.proxima-carta", "Próxima carta", "Chance da próxima ser de um naipe, cor ou valor, contando as que já saíram", "Probabilidade", FtIcones.PlayCard, OsDois, Facil,
                 "Contagem de cartas", "Baralho comum, com curingas, dois baralhos, truco, Uno ou personalizado")
+            f("utilidades.sorteador", "Sorteador", "Número, lista, letra, país, data, moeda, dado e sim ou não", "Sorteio", FtIcones.ArrowsShuffle, OsDois, Facil, "SecureRandom")
+            f("calc.estatistica", "Média, mediana e moda", "De uma lista de números, com desvio-padrão", "Números", FtIcones.MathAvg, OsDois, Facil, "Cálculo puro")
         }
 
         grupo(Grupo.Utilidades) {
             f("utilidades.contador", "Contador de cliques", "Por toque ou pelos botões de volume", "Tempo e contagem", FtIcones.Tallymarks, OsDois, Facil, "Toque e KeyEvent")
             f("utilidades.cronometro", "Cronômetro e timer", null, "Tempo e contagem", FtIcones.Stopwatch, OsDois, Facil, "SystemClock")
             f("utilidades.texto-gigante", "Texto gigante e letreiro", "Texto na tela toda ou passando com o celular deitado", "Na tela", FtIcones.TextSize, OsDois, Facil, "TextMeasurer + tela cheia")
-            f("utilidades.sorteador", "Sorteador", "Número, lista, letra, país, data, moeda, dado e sim ou não", "Ferramentas", FtIcones.ArrowsShuffle, OsDois, Facil, "SecureRandom")
             f("camera.gerador", "Gerador de códigos", "QR Code, EAN-13, Code 128 e outros para mostrar ou compartilhar", "Na tela", FtIcones.Qrcode, OsDois, Facil, "ZXing")
             f("utilidades.teleprompter", "Teleprompter", "O texto rola na tela numa velocidade ajustável", "Na tela", FtIcones.Presentation, OsDois, Facil, "Compose")
             f("utilidades.notas", "Bloco de notas", "Um texto só, salvo a cada letra", "Anotações", FtIcones.Notebook, OsDois, Facil, "DataStore")

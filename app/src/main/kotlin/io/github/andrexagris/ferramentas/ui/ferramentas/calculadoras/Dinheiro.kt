@@ -12,6 +12,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalContext
 import io.github.andrexagris.ferramentas.dados.Ajustes
 import io.github.andrexagris.ferramentas.dados.rememberAjusteTexto
@@ -47,6 +49,9 @@ internal fun Juros() {
     var capital by rememberTextoSalvo("calc.juros.capital", "1000")
     var taxa by rememberTextoSalvo("calc.juros.taxa", "1")
     var taxaAnual by rememberSaveable { mutableStateOf(false) }
+    var investimentos by remember { mutableStateOf(false) }
+    var origemTaxa by rememberSaveable { mutableStateOf<String?>(null) }
+    val toasts = LocalToasts.current
     var prazo by rememberTextoSalvo("calc.juros.prazo", "12")
     var prazoAnos by rememberSaveable { mutableStateOf(false) }
     var aporte by rememberTextoSalvo("calc.juros.aporte", "0")
@@ -56,11 +61,13 @@ internal fun Juros() {
     val a = aporte.numero() ?: 0.0
     FtColuna {
         OdSegmentado(listOf(false to "Juros simples", true to "Juros compostos"), compostos, { compostos = it })
+        OdBotao("Investimentos populares", { investimentos = true }, Modifier.fillMaxWidth(), icone = FtIcones.ChartLine)
         FtCampo(capital, { capital = it }, "Valor inicial", numerico = true, sufixo = "R$")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            FtCampo(taxa, { taxa = it }, "Taxa de juros", Modifier.weight(1f), numerico = true, sufixo = "%")
-            OdSegmentado(listOf(false to "ao mês", true to "ao ano"), taxaAnual, { taxaAnual = it }, Modifier.weight(1f))
+            FtCampo(taxa, { taxa = it; origemTaxa = null }, "Taxa de juros", Modifier.weight(1f), numerico = true, sufixo = "%")
+            OdSegmentado(listOf(false to "ao mês", true to "ao ano"), taxaAnual, { taxaAnual = it; origemTaxa = null }, Modifier.weight(1f))
         }
+        origemTaxa?.let { Text("Taxa de: $it", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             FtCampo(prazo, { prazo = it }, "Prazo", Modifier.weight(1f), numerico = true)
             OdSegmentado(listOf(false to "meses", true to "anos"), prazoAnos, { prazoAnos = it }, Modifier.weight(1f))
@@ -87,18 +94,25 @@ internal fun Juros() {
             else "Juros simples: os juros são sempre sobre o valor inicial. Taxa anual vira mensal dividindo por 12.",
         )
     }
+    if (investimentos) io.github.andrexagris.opendesign.OdFolhaInferior({ investimentos = false }, titulo = "Investimentos populares") {
+        PainelInvestimentos(p ?: 12) { pct, anual, nome ->
+            taxa = numBr(pct, 4).replace(".", ""); taxaAnual = anual; compostos = true; origemTaxa = nome
+            investimentos = false
+            toasts.mostrar("Taxa enviada para a conta.")
+        }
+    }
 }
 
-// ------------------------------------------------------------------ Poupança e CDI
+// ------------------------------------------------------------------ Investimentos populares
 
-/** Índices do Banco Central guardados: CDI e Selic anuais (%), poupança mensal (%) e a data de cada um. */
-private data class Indices(val cdi: Double?, val selic: Double?, val poupanca: Double?, val data: String?, val baixadoEm: String?) {
-    fun salvar() = listOf(cdi ?: "", selic ?: "", poupanca ?: "", data ?: "", baixadoEm ?: "").joinToString(";")
+/** Índices do Banco Central guardados: CDI, Selic e IPCA em 12 meses (% ao ano), poupança (% ao mês) e datas. */
+private data class Indices(val cdi: Double?, val selic: Double?, val poupanca: Double?, val data: String?, val baixadoEm: String?, val ipca: Double? = null) {
+    fun salvar() = listOf(cdi ?: "", selic ?: "", poupanca ?: "", data ?: "", baixadoEm ?: "", ipca ?: "").joinToString(";")
 
     companion object {
         fun ler(s: String): Indices {
             val p = s.split(';')
-            return Indices(p.getOrNull(0)?.toDoubleOrNull(), p.getOrNull(1)?.toDoubleOrNull(), p.getOrNull(2)?.toDoubleOrNull(), p.getOrNull(3)?.ifBlank { null }, p.getOrNull(4)?.ifBlank { null })
+            return Indices(p.getOrNull(0)?.toDoubleOrNull(), p.getOrNull(1)?.toDoubleOrNull(), p.getOrNull(2)?.toDoubleOrNull(), p.getOrNull(3)?.ifBlank { null }, p.getOrNull(4)?.ifBlank { null }, p.getOrNull(5)?.toDoubleOrNull())
         }
     }
 }
@@ -118,19 +132,22 @@ private fun ultimoSgs(serie: Int): Pair<Double, String> {
     }
 }
 
+/**
+ * Investimentos comuns com taxas fáceis de obter (Banco Central). Mostra bruto e líquido num prazo de resgate
+ * e manda a taxa escolhida para a calculadora de juros. Só usa a internet ao tocar em Atualizar.
+ */
 @Composable
-internal fun Rendimento() {
+private fun PainelInvestimentos(prazoMeses: Int, aoUsar: (taxaPct: Double, anual: Boolean, nome: String) -> Unit) {
     val ctx = LocalContext.current
     val toasts = LocalToasts.current
     val escopo = rememberCoroutineScope()
     val salvo by rememberAjusteTexto("calc.rendimento.indices", "")
     val ind = Indices.ler(salvo)
     var baixando by remember { mutableStateOf(false) }
-    var valor by rememberTextoSalvo("calc.rendimento.valor", "1000")
-    var meses by rememberTextoSalvo("calc.rendimento.meses", "12")
-    var percentual by rememberTextoSalvo("calc.rendimento.percentual", "100")
-    var cdiManual by rememberTextoSalvo("calc.rendimento.cdi-manual")
-    var poupManual by rememberTextoSalvo("calc.rendimento.poup-manual")
+    var diasTexto by rememberSaveable { mutableStateOf(((prazoMeses * 30.4375).toInt()).toString()) }
+    var pctCdb by rememberTextoSalvo("calc.rendimento.percentual", "100")
+    var pctLci by rememberTextoSalvo("calc.rendimento.lci", "90")
+    var realIpca by rememberTextoSalvo("calc.rendimento.ipca-real")
     fun atualizar() {
         baixando = true
         escopo.launch {
@@ -139,7 +156,8 @@ internal fun Rendimento() {
                     val cdi = ultimoSgs(4389)
                     val selic = ultimoSgs(432)
                     val poup = ultimoSgs(195)
-                    Indices(cdi.first, selic.first, poup.first, cdi.second, io.github.andrexagris.ferramentas.logica.Datas.escrever(java.time.LocalDate.now()))
+                    val ipca = runCatching { ultimoSgs(13522).first }.getOrNull()
+                    Indices(cdi.first, selic.first, poup.first, cdi.second, io.github.andrexagris.ferramentas.logica.Datas.escrever(java.time.LocalDate.now()), ipca)
                 }
             }
             baixando = false
@@ -147,47 +165,65 @@ internal fun Rendimento() {
                 .onFailure { toasts.mostrar("Não deu para baixar os índices. Confira a internet e tente de novo.") }
         }
     }
-    val cdi = cdiManual.numero() ?: ind.cdi
-    val poupMensal = poupManual.numero() ?: ind.poupanca ?: ind.selic?.let { Financas.taxaPoupanca(it / 100) * 100 }
-    FtColuna {
-        FtPainel(titulo = "Índices do Banco Central") {
-            if (ind.cdi == null) Text("Ainda não baixados. Toque em Atualizar (precisa de internet) ou digite os valores abaixo.", style = OdTema.tipografia.ui, color = OdTema.cores.texto2)
-            else Text(
-                "CDI: ${numBr(ind.cdi, 2)}% ao ano · Selic: ${ind.selic?.let { numBr(it, 2) } ?: "—"}% ao ano · Poupança: ${ind.poupanca?.let { numBr(it, 4) } ?: "—"}% ao mês\n" +
-                    "Referência de ${ind.data ?: "—"}, baixados em ${ind.baixadoEm ?: "—"}.",
-                style = OdTema.tipografia.ui, color = OdTema.cores.texto,
-            )
-            OdBotao(if (baixando) "Atualizando…" else "Atualizar", { atualizar() }, Modifier.fillMaxWidth(), icone = FtIcones.Refresh, carregando = baixando, habilitado = !baixando)
-        }
-        FtCampo(valor, { valor = it }, "Valor guardado", numerico = true, sufixo = "R$")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            FtCampo(meses, { meses = it }, "Prazo", Modifier.weight(1f), numerico = true, sufixo = "meses")
-            FtCampo(percentual, { percentual = it }, "CDB paga", Modifier.weight(1f), numerico = true, sufixo = "% do CDI")
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            FtCampo(cdiManual, { cdiManual = it }, "CDI à mão (opcional)", Modifier.weight(1f), numerico = true, sufixo = "% a.a.")
-            FtCampo(poupManual, { poupManual = it }, "Poupança à mão", Modifier.weight(1f), numerico = true, sufixo = "% a.m.")
-        }
-        val v = valor.numero(); val m = meses.numero()?.toInt(); val pc = percentual.numero()
-        if (v == null || m == null || m <= 0 || pc == null) { FtNota("Preencha o valor, o prazo e a porcentagem do CDI."); return@FtColuna }
-        if (poupMensal != null) {
-            val r = Financas.poupanca(v, poupMensal / 100, m)
-            FtResultado("Poupança", reais(v + r.liquido), detalhe = "Rende ${reais(r.liquido)} (sem imposto), ${numBr(poupMensal, 4)}% ao mês")
-        }
-        if (cdi != null) {
-            val dias = (m * 30.4375).toInt()
-            val r = Financas.cdb(v, cdi / 100, pc / 100, dias)
-            FtResultado(
-                "CDB a ${numBr(pc, 0)}% do CDI", reais(v + r.liquido),
-                detalhe = "Rende ${reais(r.bruto)} bruto; imposto de ${numBr(Financas.aliquotaIr(dias) * 100, 1)}% (${reais(r.imposto)}); líquido ${reais(r.liquido)}",
-            )
-        }
-        if (cdi == null && poupMensal == null) FtNota("Sem índices: toque em Atualizar ou digite o CDI e a poupança à mão.")
-        FtNota(
-            "A poupança rende por mês completo (no aniversário) e não paga imposto. O CDB paga imposto de renda na tabela regressiva: 22,5% até 6 meses, 20% até 1 ano, " +
-                "17,5% até 2 anos e 15% acima disso; IOF só nos primeiros 30 dias (fica de fora). Índices: CDI anualizado (série 4389), Selic meta (432) e " +
-                "rentabilidade da poupança (195) do Banco Central. O app só consulta a internet quando você toca em Atualizar.",
+    val dias = diasTexto.numero()?.toInt()?.takeIf { it in 1..36500 }
+    androidx.compose.foundation.layout.Column(
+        Modifier.androidxRolagem().padding(bottom = OdEspacos.e6),
+        verticalArrangement = Arrangement.spacedBy(OdEspacos.e3),
+    ) {
+        Text(
+            if (ind.cdi == null) "Índices ainda não baixados. Toque em Atualizar (usa a internet só agora)."
+            else "CDI ${numBr(ind.cdi, 2)}% a.a. · Selic ${ind.selic?.let { numBr(it, 2) } ?: "—"}% a.a. · Poupança ${ind.poupanca?.let { numBr(it, 4) } ?: "—"}% a.m. · IPCA 12 meses ${ind.ipca?.let { numBr(it, 2) } ?: "—"}%\nReferência de ${ind.data ?: "—"}, baixados em ${ind.baixadoEm ?: "—"}.",
+            style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2,
         )
+        OdBotao(if (baixando) "Atualizando…" else "Atualizar", { atualizar() }, Modifier.fillMaxWidth(), icone = FtIcones.Refresh, carregando = baixando, habilitado = !baixando)
+        FtCampo(diasTexto, { diasTexto = it }, "Resgate depois de", numerico = true, sufixo = "dias")
+        if (dias == null) { FtNota("Digite em quantos dias você resgataria."); return@Column }
+        val poupAnual = ind.poupanca?.let { Financas.anualDeMensal(it / 100) }
+        val cdi = ind.cdi?.div(100)
+        CartaoInvestimento("Poupança", "Sem imposto; rende só por mês completo.", poupAnual?.let { if (dias < 30) 0.0 else it }, false, dias, aoUsar = { _, nome -> aoUsar(ind.poupanca!!, false, nome) })
+        CartaoInvestimento("CDB a ${pctCdb.ifBlank { "100" }}% do CDI", "Imposto de renda regressivo; IOF se resgatar antes de 30 dias. Inclui RDB e conta remunerada.", cdi?.let { it * ((pctCdb.numero() ?: 100.0) / 100) }, true, dias, aoUsar = { anual, nome -> aoUsar(anual * 100, true, nome) }) {
+            FtCampo(pctCdb, { pctCdb = it }, "Porcentagem do CDI", numerico = true, sufixo = "%")
+        }
+        CartaoInvestimento("LCI e LCA a ${pctLci.ifBlank { "90" }}% do CDI", "Isentas de imposto de renda para pessoa física (carência mínima costuma ser de 90 dias).", cdi?.let { it * ((pctLci.numero() ?: 90.0) / 100) }, false, dias, aoUsar = { anual, nome -> aoUsar(anual * 100, true, nome) }) {
+            FtCampo(pctLci, { pctLci = it }, "Porcentagem do CDI", numerico = true, sufixo = "%")
+        }
+        CartaoInvestimento("Tesouro Selic", "Acompanha a Selic. Imposto regressivo; custódia da B3 de 0,20% ao ano acima de R$ 10 mil (não entra na conta).", ind.selic?.div(100), true, dias, aoUsar = { anual, nome -> aoUsar(anual * 100, true, nome) })
+        val real = realIpca.numero()?.div(100)
+        CartaoInvestimento(
+            "Tesouro IPCA+", "Inflação (IPCA dos últimos 12 meses como estimativa) mais uma taxa fixa. Veja a taxa do dia no site do Tesouro Direto.",
+            if (ind.ipca != null && real != null) (1 + ind.ipca / 100) * (1 + real) - 1 else null, true, dias, aoUsar = { anual, nome -> aoUsar(anual * 100, true, nome) },
+        ) { FtCampo(realIpca, { realIpca = it }, "Taxa fixa acima da inflação", numerico = true, sufixo = "% a.a.") }
+        FtNota("Líquido = o que sobra depois do IOF (resgates antes de 30 dias) e do imposto de renda (22,5% até 180 dias, 20% até 360, 17,5% até 720 e 15% acima). As taxas futuras mudam; a conta usa as de hoje como se ficassem iguais.")
+    }
+}
+
+@Composable
+private fun Modifier.androidxRolagem(): Modifier = this.then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()))
+
+/** Um investimento: taxa bruta, líquida no prazo e botões que mandam a taxa para a calculadora. */
+@Composable
+private fun CartaoInvestimento(
+    nome: String, descricao: String, anualBruta: Double?, comImposto: Boolean, dias: Int,
+    aoUsar: (anual: Double, nome: String) -> Unit,
+    campos: @Composable () -> Unit = {},
+) {
+    FtPainel(titulo = nome) {
+        Text(descricao, style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
+        campos()
+        if (anualBruta == null) { Text("Sem taxa: toque em Atualizar${if (nome.startsWith("Tesouro IPCA")) " e digite a taxa fixa" else ""}.", style = OdTema.tipografia.ui, color = OdTema.cores.texto2); return@FtPainel }
+        val r = Financas.resgate(anualBruta, dias, comImposto)
+        val liquidaAnual = Financas.anualLiquida(anualBruta, dias, comImposto)
+        FtInfos(null, listOfNotNull(
+            "Bruta" to "${numBr(anualBruta * 100, 2)}% ao ano (${numBr(Financas.mensalDeAnual(anualBruta) * 100, 3)}% ao mês)",
+            if (comImposto) "Líquida em $dias dias" to "${numBr(liquidaAnual * 100, 2)}% ao ano" else null,
+            "R$ 1.000 em $dias dias" to reais(1000 * (1 + r.liquido)) + if (comImposto) " (IR ${reais(1000 * r.ir)}" + (if (r.iof > 0) ", IOF ${reais(1000 * r.iof)}" else "") + ")" else "",
+        ))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            if (comImposto) {
+                OdBotao("Usar a bruta", { aoUsar(anualBruta, "$nome, bruta") }, Modifier.weight(1f))
+                OdBotao("Usar a líquida", { aoUsar(liquidaAnual, "$nome, líquida em $dias dias") }, Modifier.weight(1f), tipo = OdTipoBotao.Primario)
+            } else OdBotao("Usar na conta", { aoUsar(anualBruta, nome) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
+        }
     }
 }
 
@@ -197,7 +233,7 @@ internal fun Rendimento() {
 internal fun DiaADia() {
     var aba by rememberSaveable { mutableStateOf(0) }
     FtColuna {
-        OdSegmentado(listOf(0 to "Desconto", 1 to "Dividir", 2 to "Combustível"), aba, { aba = it })
+        OdSegmentado(listOf(0 to "Desconto", 2 to "Combustível"), aba, { aba = it })
         OdSegmentado(listOf(3 to "Por unidade", 4 to "Parcelado"), aba, { aba = it })
         when (aba) {
             0 -> {
@@ -209,20 +245,6 @@ internal fun DiaADia() {
                 FtCampo(pago, { pago = it }, "Ou: quanto pagou de verdade", numerico = true, sufixo = "R$")
                 val q = pago.numero()
                 if (p != null && q != null && p > 0) FtResultado("Desconto que você teve", numBr((1 - q / p) * 100, 2) + "%")
-            }
-            1 -> {
-                var total by rememberSaveable { mutableStateOf("") }; var pessoas by rememberSaveable { mutableStateOf("2") }; var gorjeta by rememberSaveable { mutableStateOf("10") }
-                FtCampo(total, { total = it }, "Total da conta", numerico = true, sufixo = "R$")
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                    FtCampo(pessoas, { pessoas = it }, "Pessoas", Modifier.weight(1f), numerico = true)
-                    FtCampo(gorjeta, { gorjeta = it }, "Serviço", Modifier.weight(1f), numerico = true, sufixo = "%")
-                }
-                val t = total.numero(); val n = pessoas.numero()?.toInt(); val g = gorjeta.numero() ?: 0.0
-                if (t != null && n != null && n > 0) {
-                    val comServico = t * (1 + g / 100)
-                    FtResultado("Cada um paga", reais(comServico / n))
-                    FtInfos(null, listOf("Serviço" to reais(t * g / 100), "Total com serviço" to reais(comServico)))
-                }
             }
             2 -> {
                 var alcool by rememberSaveable { mutableStateOf("") }; var gasolina by rememberSaveable { mutableStateOf("") }
