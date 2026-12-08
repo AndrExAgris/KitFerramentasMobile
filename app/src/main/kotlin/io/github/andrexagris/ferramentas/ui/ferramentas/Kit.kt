@@ -3,6 +3,8 @@ package io.github.andrexagris.ferramentas.ui.ferramentas
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -222,4 +226,63 @@ fun FtColetaFechado(chave: String, descricao: String) {
 @Composable
 fun ProverToastsDeTeste(conteudo: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(LocalToasts provides rememberOdToasts(), content = conteudo)
+}
+
+/** Botão "Como é a conta" que abre uma folha com a explicação (contas e estimativas). */
+@Composable
+fun FtComoCalcula(titulo: String, texto: String, rotulo: String = "Como é a conta") {
+    var aberta by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    OdBotao(rotulo, { aberta = true }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario, icone = OdIcones.Info)
+    if (aberta) io.github.andrexagris.opendesign.OdFolhaInferior({ aberta = false }, titulo = titulo) {
+        Text(
+            texto, style = OdTema.tipografia.ui, color = OdTema.cores.texto,
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = OdEspacos.e4).padding(bottom = OdEspacos.e6),
+        )
+    }
+}
+
+/** Resultado com rótulo, valor grande e um toque para copiar o valor. */
+@Composable
+fun FtResultado(rotulo: String, valor: String, modifier: Modifier = Modifier, detalhe: String? = null, copiar: String? = valor) {
+    val c = androidx.compose.ui.platform.LocalContext.current
+    val toasts = LocalToasts.current
+    val cores = OdTema.cores
+    val forma = RoundedCornerShape(OdRaios.painel)
+    Column(
+        modifier.fillMaxWidth().background(cores.superficie, forma).border(OdMedidas.bordaFina, cores.borda, forma)
+            .then(if (copiar != null) Modifier.clickable(onClickLabel = "Copiar $rotulo", role = androidx.compose.ui.semantics.Role.Button) { io.github.andrexagris.ferramentas.base.copiarTexto(c, copiar); toasts.mostrar("Copiado.") } else Modifier)
+            .padding(OdEspacos.e4),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(rotulo, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = cores.texto2)
+        Text(valor, style = OdTema.tipografia.leitura.copy(fontFeatureSettings = "tnum"), color = cores.texto)
+        if (detalhe != null) Text(detalhe, style = OdTema.tipografia.uiPequeno, color = cores.texto2)
+    }
+}
+
+/** Linha com caixa de marcar (escolha múltipla), com a marca em ícone e o estado falado pelo leitor de tela. */
+@Composable
+fun FtLinhaMarcar(titulo: String, marcada: Boolean, aoMudar: (Boolean) -> Unit, descricao: String? = null) {
+    OdLinhaConfig(
+        titulo,
+        Modifier.toggleableCaixa(marcada, aoMudar),
+        descricao = descricao,
+    ) {
+        Icon(
+            if (marcada) io.github.andrexagris.ferramentas.ui.FtIcones.SquareCheckFilled else io.github.andrexagris.ferramentas.ui.FtIcones.Square, null,
+            Modifier.size(22.dp), tint = if (marcada) OdTema.cores.primaria.texto else OdTema.cores.texto2,
+        )
+    }
+}
+
+private fun Modifier.toggleableCaixa(marcada: Boolean, aoMudar: (Boolean) -> Unit): Modifier =
+    this.then(Modifier.toggleable(value = marcada, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = aoMudar))
+
+/** Título de seção dentro de uma ferramenta. */
+@Composable
+fun FtTituloSecao(texto: String) {
+    Text(
+        texto, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto,
+        modifier = Modifier.padding(top = OdEspacos.e2).semantics { heading() },
+    )
 }

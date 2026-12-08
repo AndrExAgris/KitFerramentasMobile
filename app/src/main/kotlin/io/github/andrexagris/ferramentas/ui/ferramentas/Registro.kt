@@ -16,6 +16,8 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.saude.telasSaude
 import io.github.andrexagris.ferramentas.ui.ferramentas.sinais.telasSinais
 import io.github.andrexagris.ferramentas.ui.ferramentas.som.telasSom
 import io.github.andrexagris.ferramentas.ui.ferramentas.utilidades.telasUtilidades
+import io.github.andrexagris.ferramentas.ui.ferramentas.calculadoras.telasCalculadoras
+import io.github.andrexagris.ferramentas.ui.ferramentas.texto.telasTexto
 
 /**
  * A tela de uma ferramenta.
@@ -32,7 +34,7 @@ class TelaDeFerramenta(
 object RegistroTelas {
     private val telas: Map<String, TelaDeFerramenta> by lazy {
         telasBateria() + telasInternet() + telasSinais() + telasNfc() + telasLocalizacao() + telasMedicao() +
-            telasMovimento() + telasAmbiente() + telasSom() + telasCamera() + telasSaude() + telasAparelho() + telasEstatistica() + telasUtilidades()
+            telasMovimento() + telasAmbiente() + telasSom() + telasCamera() + telasSaude() + telasAparelho() + telasCalculadoras() + telasTexto() + telasEstatistica() + telasUtilidades()
     }
 
     fun de(id: String): TelaDeFerramenta? = telas[id]

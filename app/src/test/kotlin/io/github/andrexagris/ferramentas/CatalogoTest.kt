@@ -12,19 +12,21 @@ import org.junit.Test
 
 class CatalogoTest {
     @Test
-    fun temAs132Ferramentas() {
+    fun temAs156Ferramentas() {
         // 128 do README, menos alarmes de bateria, cintilação e distância pela câmera (v0.2.0),
         // mais dados, moedas, compra de cartas, texto gigante e sorteador (v0.2.0),
         // mais teste de saúde da bateria e próxima carta (v0.3.0).
-        assertEquals(133, Catalogo.ferramentas.size) // + mapa offline (v0.4.0)
+        // + mapa offline (v0.4.0) = 133; v0.5.0: − pêndulo, contador de repetições e as duas de frequência cardíaca,
+        // + 13 calculadoras, IMC, calorias de exercício, 9 de texto, bloco de notas, quadro branco e teleprompter.
+        assertEquals(156, Catalogo.ferramentas.size)
     }
 
     @Test
     fun quantidadePorGrupoIgualAoReadme() {
         val esperado = mapOf(
             Grupo.Bateria to 12, Grupo.Internet to 25, Grupo.Sinais to 7, Grupo.Nfc to 13, Grupo.Localizacao to 10,
-            Grupo.Medicao to 9, Grupo.Movimento to 6, Grupo.Ambiente to 8, Grupo.Som to 10, Grupo.Camera to 7,
-            Grupo.Saude to 4, Grupo.Aparelho to 11, Grupo.Estatistica to 4, Grupo.Utilidades to 7,
+            Grupo.Medicao to 9, Grupo.Movimento to 5, Grupo.Ambiente to 8, Grupo.Som to 10, Grupo.Camera to 7,
+            Grupo.Saude to 3, Grupo.Aparelho to 11, Grupo.Calculadoras to 14, Grupo.Texto to 9, Grupo.Estatistica to 4, Grupo.Utilidades to 9,
         )
         Grupo.entries.forEach { assertEquals(it.nome, esperado[it], Catalogo.doGrupo(it).size) }
     }
@@ -45,7 +47,10 @@ class CatalogoTest {
 
     @Test
     fun removidasNaoVoltam() {
-        listOf("bateria.alarmes", "ambiente.flicker", "medicao.distancia-camera").forEach { assertTrue(it, Catalogo.porId(it) == null) }
+        listOf(
+            "bateria.alarmes", "ambiente.flicker", "medicao.distancia-camera",
+            "saude.frequencia-camera", "saude.frequencia-sensor", "movimento.pendulo", "saude.repeticoes",
+        ).forEach { assertTrue(it, Catalogo.porId(it) == null) }
     }
 
     @Test

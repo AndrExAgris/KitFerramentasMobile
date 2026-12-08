@@ -82,3 +82,51 @@ fun Context.usoPorApp(periodo: Periodo): List<UsoApp> {
 fun ApplicationInfo.ehSistema(): Boolean = flags and ApplicationInfo.FLAG_SYSTEM != 0
 
 fun PackageManager.rotulo(pacote: String): String = runCatching { getApplicationLabel(getApplicationInfo(pacote, 0)).toString() }.getOrDefault(pacote)
+
+/** Bytes baixados (recebidos) e enviados. */
+data class Trafego(val baixado: Long = 0, val enviado: Long = 0) {
+    val total: Long get() = baixado + enviado
+    operator fun plus(o: Trafego) = Trafego(baixado + o.baixado, enviado + o.enviado)
+}
+
+/** Filtro de rede do uso de dados. */
+enum class RedeUso(val rotulo: String, val tipos: List<Int>) {
+    Movel("Móvel", listOf(android.net.ConnectivityManager.TYPE_MOBILE)),
+    Wifi("Wi-Fi", listOf(android.net.ConnectivityManager.TYPE_WIFI)),
+    Ambas("Ambos", listOf(android.net.ConnectivityManager.TYPE_MOBILE, android.net.ConnectivityManager.TYPE_WIFI)),
+}
+
+/** Total do aparelho num tipo de rede (ConnectivityManager.TYPE_*), separado em baixado e enviado. */
+fun Context.trafegoAparelho(tipo: Int, inicio: Long, fim: Long): Trafego {
+    val nsm = getSystemService(NetworkStatsManager::class.java)
+    return runCatching { nsm.querySummaryForDevice(tipo, null, inicio, fim).let { Trafego(it.rxBytes, it.txBytes) } }.getOrDefault(Trafego())
+}
+
+/** Uso de um app separado por rede e por sentido. */
+data class UsoAppDetalhado(val uid: Int, val nome: String, val pacote: String?, val movel: Trafego, val wifi: Trafego) {
+    fun de(r: RedeUso): Trafego = when (r) { RedeUso.Movel -> movel; RedeUso.Wifi -> wifi; RedeUso.Ambas -> movel + wifi }
+}
+
+/** Uso de cada app num intervalo, separado em baixado e enviado. Exige "Acesso ao uso". */
+fun Context.usoPorAppDetalhado(inicio: Long, fim: Long): List<UsoAppDetalhado> {
+    val nsm = getSystemService(NetworkStatsManager::class.java)
+    fun porUid(tipo: Int): Map<Int, Trafego> {
+        val mapa = HashMap<Int, Trafego>()
+        runCatching {
+            val st = nsm.querySummary(tipo, null, inicio, fim)
+            val b = NetworkStats.Bucket()
+            while (st.hasNextBucket()) {
+                st.getNextBucket(b)
+                mapa[b.uid] = (mapa[b.uid] ?: Trafego()) + Trafego(b.rxBytes, b.txBytes)
+            }
+            st.close()
+        }
+        return mapa
+    }
+    val movel = porUid(android.net.ConnectivityManager.TYPE_MOBILE)
+    val wifi = porUid(android.net.ConnectivityManager.TYPE_WIFI)
+    return (movel.keys + wifi.keys).map { uid ->
+        val (nome, pacote) = nomeDoUid(uid)
+        UsoAppDetalhado(uid, nome, pacote, movel[uid] ?: Trafego(), wifi[uid] ?: Trafego())
+    }
+}

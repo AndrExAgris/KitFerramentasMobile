@@ -54,7 +54,6 @@ fun telasMovimento(): Map<String, TelaDeFerramenta> = mapOf(
     "movimento.velocidade" com { VelocidadeAcelerometro() },
     "movimento.giroscopio" com { Giroscopio() },
     "movimento.andares" com { ContadorAndares() },
-    "movimento.pendulo" com { Pendulo() },
 )
 
 private fun mod(v: FloatArray) = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
@@ -178,40 +177,5 @@ private fun ContadorAndares() {
         FtInfos(null, listOf("Desnível" to "${num(h, 1)} m", "Pressão" to p?.let { "${num(it[0], 2)} hPa" }))
         FtCampo(alturaAndar, { alturaAndar = it }, "Altura de um andar", numerico = true, sufixo = "m")
         OdBotao("Zerar aqui", { referencia = p?.get(0) }, Modifier.fillMaxWidth())
-    }
-}
-
-@Composable
-private fun Pendulo() {
-    val c = LocalContext.current
-    var comprimento by rememberSaveable { mutableStateOf("1.0") }
-    var medindo by remember { mutableStateOf(false) }
-    var periodo by remember { mutableStateOf<Double?>(null) }
-    val serie = remember { Serie(300) }
-    LaunchedEffect(medindo) {
-        if (!medindo) return@LaunchedEffect
-        val amostras = ArrayList<Pair<Long, FloatArray>>()
-        c.fluxoSensor(Sensor.TYPE_ACCELEROMETER, SensorManager.SENSOR_DELAY_GAME).conflate().collect { l ->
-            amostras += l.tempoNs to l.valores
-            if (amostras.size > 1500) amostras.removeAt(0)
-            if (amostras.size > 200) {
-                // Eixo com maior variação, sem a média: cruza o zero duas vezes por período.
-                val eixo = (0..2).maxBy { i -> val m = amostras.map { it.second[i] }.average(); amostras.sumOf { (it.second[i] - m) * (it.second[i] - m) } }
-                val media = amostras.map { it.second[eixo] }.average().toFloat()
-                serie.add(l[eixo] - media)
-                val cruzamentos = amostras.zipWithNext().filter { (a, b) -> (a.second[eixo] - media) < 0 && (b.second[eixo] - media) >= 0 }.map { it.second.first }
-                if (cruzamentos.size >= 4) periodo = (cruzamentos.last() - cruzamentos.first()) / 1e9 / (cruzamentos.size - 1)
-            }
-        }
-    }
-    val l = comprimento.numero()
-    val g = if (l != null && periodo != null) 4 * PI * PI * l / (periodo!! * periodo!!) else null
-    FtColuna {
-        FtPainel(titulo = "Gravidade medida") { OdLeitura(g?.let { num(it, 2) } ?: "—", unidade = "m/s²", tamanho = OdTamanhoLeitura.Destaque) }
-        FtGraficoAoVivo(listOf(serie.linha("Aceleração")), "Aceleração no eixo do balanço (m/s²)", minimo = -5f, maximo = 5f)
-        FtInfos(null, listOf("Período" to periodo?.let { "${num(it, 3)} s" }, "Valor de referência" to "9,81 m/s²"))
-        FtCampo(comprimento, { comprimento = it }, "Comprimento do fio até o centro do celular", numerico = true, sufixo = "m")
-        FtBotaoMedir(medindo, { medindo = it; if (it) { periodo = null; serie.limpar() } })
-        FtNota("Pendure o celular por um fio (meia de nylon funciona), solte com pouca amplitude (menos de 15°) e meça. g = 4π²L/T².")
     }
 }

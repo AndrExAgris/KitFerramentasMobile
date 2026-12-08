@@ -126,3 +126,11 @@ fun formatarHora(ms: Long): String = SimpleDateFormat("HH:mm:ss", localeBr).form
 /** Número com vírgula decimal e casas fixas, sem os espaços de alinhamento do odFormatar. */
 fun num(v: Double, casas: Int = 1): String = if (v.isNaN() || v.isInfinite()) "—" else String.format(localeBr, "%.${casas}f", v)
 fun num(v: Float, casas: Int = 1): String = num(v.toDouble(), casas)
+
+/** Conta quantas vezes a tela voltou para a frente: use como chave de remember para conferir de novo um ajuste do sistema. */
+@androidx.compose.runtime.Composable
+fun rememberAoRetomar(): Int {
+    val vezes = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { vezes.intValue++ }
+    return vezes.intValue
+}

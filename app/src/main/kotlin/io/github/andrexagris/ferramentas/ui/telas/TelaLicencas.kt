@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import io.github.andrexagris.ferramentas.ui.FtIcones
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdGrupoConfig
+import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdLinhaValor
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdTelaApp
@@ -41,15 +42,19 @@ val licencasDeTerceiros = listOf(
     Licenca("Natural Earth, OpenStreetMap, OpenFreeMap", "Dados do mapa: domínio público e ODbL", "Mapas-dados.txt"),
 )
 
-/** Lista das licenças: a do app e as de terceiros (fontes OFL, ícones MIT, bibliotecas Apache). */
+/** Créditos e licenças: quem faz o app, a licença dele e as de terceiros (fontes OFL, ícones MIT, bibliotecas Apache). */
 @Composable
 fun TelaLicencas(aoAbrir: (Licenca) -> Unit, aoVoltar: () -> Unit, barraInferior: @Composable () -> Unit) {
-    OdTelaApp("Licenças de código aberto", aoVoltar = aoVoltar, barraInferior = barraInferior) { padding ->
+    OdTelaApp("Créditos e licenças", aoVoltar = aoVoltar, barraInferior = barraInferior) { padding ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)
                 .padding(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e4),
             verticalArrangement = Arrangement.spacedBy(OdEspacos.e5),
         ) {
+            OdGrupoConfig("Créditos") {
+                OdLinhaConfig("Idealização e design: André", descricao = "Decide o que entra, dá as ideias, define como cada coisa funciona e testa nos aparelhos.")
+                OdLinhaConfig("Programação: Claude (Claude Code)", descricao = "Assistente de programação da Anthropic, que escreve o código a partir das definições do André.")
+            }
             OdGrupoConfig("Este app") {
                 OdLinhaValor(licencaDoApp.nome, null, { aoAbrir(licencaDoApp) }, licencaDoApp.detalhe, FtIcones.License)
             }

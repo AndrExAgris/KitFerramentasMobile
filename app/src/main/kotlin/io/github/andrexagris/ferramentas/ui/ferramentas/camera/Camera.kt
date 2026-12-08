@@ -91,6 +91,8 @@ import io.github.andrexagris.opendesign.OdTipoToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import io.github.andrexagris.ferramentas.ui.FtIcones
+import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -115,18 +117,35 @@ private fun LeitorCodigos() {
     val c = LocalContext.current
     val controle = remember { ControleCamera() }
     var lanterna by remember { mutableStateOf(false) }
-    val lidos = remember { mutableStateListOf<Pair<String, String>>() }
+    val lidos = remember { mutableStateListOf<Triple<String, String, BarcodeFormat>>() }
     val toasts = LocalToasts.current
+    val abrir = io.github.andrexagris.ferramentas.ui.ferramentas.LocalAbrirFerramenta.current
+    val escopo = rememberCoroutineScope()
+    fun achou(r: com.google.zxing.Result) {
+        if (lidos.firstOrNull()?.second != r.text) {
+            lidos.add(0, Triple(nomeFormato(r.barcodeFormat), r.text, r.barcodeFormat))
+            bipe(1500.0, 60); vibrarCurto(c)
+        }
+    }
+    // Seletor de fotos do sistema: não pede permissão de arquivos.
+    val escolherImagem = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        escopo.launch {
+            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching {
+                    val bmp = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(c.contentResolver, uri)) { d, _, _ ->
+                        d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                    }
+                    io.github.andrexagris.ferramentas.base.lerCodigo(bmp)
+                }.getOrNull()
+            }
+            if (r != null) { lidos.removeAll { it.second == r.text }; achou(r); toasts.mostrar("Código lido da imagem.") }
+            else toasts.mostrar("Nenhum código na imagem. Tente uma foto mais nítida e de perto.")
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            VistaCamera(Modifier.fillMaxSize(), controle = controle) { img ->
-                lerCodigo(img)?.let { r ->
-                    if (lidos.firstOrNull()?.second != r.text) {
-                        lidos.add(0, nomeFormato(r.barcodeFormat) to r.text)
-                        bipe(1500.0, 60); vibrarCurto(c)
-                    }
-                }
-            }
+            VistaCamera(Modifier.fillMaxSize(), controle = controle) { img -> lerCodigo(img)?.let { r -> android.os.Handler(android.os.Looper.getMainLooper()).post { achou(r) } } }
             val cor = OdTema.cores.escalaReferencia
             Canvas(Modifier.fillMaxSize()) {
                 val lado = size.minDimension * 0.65f
@@ -134,8 +153,12 @@ private fun LeitorCodigos() {
             }
         }
         FtColuna {
+            FtBotoes {
+                OdBotao("Ler de uma imagem", { escolherImagem.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f), icone = FtIcones.Photo)
+                OdBotao("Gerar código", { abrir("camera.gerador") }, Modifier.weight(1f), icone = FtIcones.Qrcode)
+            }
             OdGrupoConfig(null) { OdLinhaInterruptor("Lanterna", lanterna, { lanterna = it; controle.lanterna(it) }) }
-            lidos.firstOrNull()?.let { (formato, texto) ->
+            lidos.firstOrNull()?.let { (formato, texto, zx) ->
                 FtPainel(titulo = formato) {
                     Text(texto, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
                     FtBotoes {
@@ -143,31 +166,63 @@ private fun LeitorCodigos() {
                         if (texto.startsWith("http://") || texto.startsWith("https://")) OdBotao("Abrir link", { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(texto))) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario)
                         else OdBotao("Compartilhar", { compartilharTexto(c, texto) }, Modifier.weight(1f))
                     }
+                    io.github.andrexagris.ferramentas.base.FormatoGerado.entries.firstOrNull { it.zxing == zx }?.let { fg ->
+                        OdBotao("Gerar um código igual", {
+                            escopo.launch {
+                                io.github.andrexagris.ferramentas.dados.Ajustes.definirTexto(c, CHAVE_GERADOR_TEXTO, texto)
+                                io.github.andrexagris.ferramentas.dados.Ajustes.definirTexto(c, CHAVE_GERADOR_FORMATO, fg.name)
+                                abrir("camera.gerador")
+                            }
+                        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario)
+                    }
                 }
             }
-            if (lidos.size > 1) OdGrupoConfig("Lidos antes") { lidos.drop(1).take(10).forEach { (f, t) -> OdLinhaAcao(t, { copiarTexto(c, t); toasts.mostrar("Copiado.") }, descricao = f) } }
-            if (lidos.isEmpty()) FtNota("Aponte para um QR Code ou código de barras. Lê QR, EAN, Code 128, Data Matrix, PDF417 e outros.")
+            if (lidos.size > 1) OdGrupoConfig("Lidos antes") { lidos.drop(1).take(10).forEach { (f, t, _) -> OdLinhaAcao(t, { copiarTexto(c, t); toasts.mostrar("Copiado.") }, descricao = f) } }
+            if (lidos.isEmpty()) FtNota("Aponte para um QR Code ou código de barras, ou toque em \"Ler de uma imagem\" para usar uma foto ou captura de tela. Lê QR, EAN, UPC, Code 128, Code 39, ITF, Data Matrix, PDF417, Aztec e outros.")
         }
     }
 }
 
+private const val CHAVE_GERADOR_TEXTO = "camera.gerador.texto"
+private const val CHAVE_GERADOR_FORMATO = "camera.gerador.formato"
+
 @Composable
 private fun GeradorCodigos() {
     val c = LocalContext.current
-    var texto by rememberSaveable { mutableStateOf("") }
-    var formato by rememberSaveable { mutableStateOf(BarcodeFormat.QR_CODE) }
-    val bmp = remember(texto, formato) {
-        if (texto.isBlank()) null else runCatching { if (formato == BarcodeFormat.QR_CODE) gerarCodigo(texto, formato) else gerarCodigo(texto, formato, 900, 300) }.getOrNull()
+    val abrir = io.github.andrexagris.ferramentas.ui.ferramentas.LocalAbrirFerramenta.current
+    var texto by io.github.andrexagris.ferramentas.dados.rememberTextoSalvo(CHAVE_GERADOR_TEXTO)
+    var nomeFormato by io.github.andrexagris.ferramentas.dados.rememberAjusteTexto(CHAVE_GERADOR_FORMATO, io.github.andrexagris.ferramentas.base.FormatoGerado.Qr.name)
+    var escolhendo by remember { mutableStateOf(false) }
+    val formato = io.github.andrexagris.ferramentas.base.FormatoGerado.entries.firstOrNull { it.name == nomeFormato } ?: io.github.andrexagris.ferramentas.base.FormatoGerado.Qr
+    val conteudo = io.github.andrexagris.ferramentas.base.conteudoCodigo(texto, formato)
+    val bmp = remember(conteudo, formato) {
+        if (conteudo == null) null else runCatching { if (formato.quadrado) gerarCodigo(conteudo, formato.zxing) else gerarCodigo(conteudo, formato.zxing, 900, if (formato == io.github.andrexagris.ferramentas.base.FormatoGerado.Pdf417) 400 else 300) }.getOrNull()
     }
     FtColuna {
-        FtCampo(texto, { texto = it }, "Texto ou endereço", linhas = 2)
-        OdSegmentado(listOf(BarcodeFormat.QR_CODE to "QR", BarcodeFormat.CODE_128 to "Code 128", BarcodeFormat.EAN_13 to "EAN-13", BarcodeFormat.DATA_MATRIX to "Data Matrix"), formato, { formato = it })
+        OdGrupoConfig(null) { io.github.andrexagris.opendesign.OdLinhaValor("Formato", formato.nome, { escolhendo = true }, descricao = formato.aceita) }
+        FtCampo(texto, { texto = it }, if (formato.quadrado || formato == io.github.andrexagris.ferramentas.base.FormatoGerado.Pdf417) "Texto ou endereço" else "Conteúdo", linhas = if (formato.quadrado) 2 else 1)
         when {
             texto.isBlank() -> FtNota("Digite o conteúdo do código.")
-            bmp == null -> FtNota(if (formato == BarcodeFormat.EAN_13) "EAN-13 aceita só 12 ou 13 dígitos." else "Este conteúdo não cabe nesse formato.")
+            bmp == null -> FtNota("Este conteúdo não serve para ${formato.nome}. ${formato.aceita}")
             else -> {
-                FtPainel { Image(bmp.asImageBitmap(), "Código gerado", Modifier.fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height).background(Color.White)) }
+                FtPainel { Image(bmp.asImageBitmap(), "Código ${formato.nome} gerado", Modifier.fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height).background(Color.White)) }
+                if (conteudo != texto.trim()) FtNota("Conteúdo do código: $conteudo" + if (conteudo!!.length > texto.trim().length) " (com o dígito verificador)" else "")
                 OdBotao("Compartilhar imagem", { compartilharImagem(c, "codigo.png", bmp) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
+            }
+        }
+        OdBotao("Ler um código", { abrir("camera.leitor") }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario, icone = FtIcones.Scan)
+    }
+    if (escolhendo) io.github.andrexagris.opendesign.OdFolhaInferior({ escolhendo = false }, titulo = "Formato") {
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = io.github.andrexagris.opendesign.OdEspacos.e4).padding(bottom = io.github.andrexagris.opendesign.OdEspacos.e6)) {
+            OdGrupoConfig("2D (quadrados)") {
+                io.github.andrexagris.ferramentas.base.FormatoGerado.entries.filter { it.quadrado || it == io.github.andrexagris.ferramentas.base.FormatoGerado.Pdf417 }.forEach { f ->
+                    io.github.andrexagris.opendesign.OdLinhaOpcao(f.nome, f == formato, { nomeFormato = f.name; escolhendo = false }, descricao = f.aceita)
+                }
+            }
+            OdGrupoConfig("Barras") {
+                io.github.andrexagris.ferramentas.base.FormatoGerado.entries.filter { !it.quadrado && it != io.github.andrexagris.ferramentas.base.FormatoGerado.Pdf417 }.forEach { f ->
+                    io.github.andrexagris.opendesign.OdLinhaOpcao(f.nome, f == formato, { nomeFormato = f.name; escolhendo = false }, descricao = f.aceita)
+                }
             }
         }
     }
@@ -188,6 +243,17 @@ fun nomeDaCor(r: Int, g: Int, b: Int): String = NOMES_CORES.minBy { (_, v) ->
 
 @Composable
 private fun SeletorCores() {
+    var modo by io.github.andrexagris.ferramentas.dados.rememberAjusteTexto("camera.cores.modo", "camera")
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.padding(horizontal = OdEspacos.e4, vertical = OdEspacos.e3)) {
+            OdSegmentado(listOf("camera" to "Pela câmera", "tela" to "Na tela"), modo, { modo = it })
+        }
+        if (modo == "tela") SeletorCorTela() else SeletorCorCamera()
+    }
+}
+
+@Composable
+private fun SeletorCorCamera() {
     val c = LocalContext.current
     var rgb by remember { mutableStateOf(intArrayOf(0, 0, 0)) }
     var congelado by remember { mutableStateOf(false) }
@@ -218,6 +284,63 @@ private fun SeletorCores() {
             }
             FtNota("A cor depende da luz do ambiente e do balanço de branco da câmera. Use luz natural e boa iluminação.")
         }
+    }
+}
+
+/**
+ * Modo tela: um marcador flutua sobre os outros apps e lê a cor pela captura de tela do Android.
+ * Precisa de "Sobrepor a outros apps" (nas configurações) e do consentimento de captura a cada uso.
+ */
+@Composable
+private fun SeletorCorTela() {
+    val c = LocalContext.current
+    val toasts = LocalToasts.current
+    val retomar = io.github.andrexagris.ferramentas.base.rememberAoRetomar()
+    val podeSobrepor = remember(retomar) { android.provider.Settings.canDrawOverlays(c) }
+    val ativo by io.github.andrexagris.ferramentas.servicos.ServicoSeletorCor.estaAtivo.collectAsState()
+    val ultima by io.github.andrexagris.ferramentas.servicos.ServicoSeletorCor.ultimaCor.collectAsState()
+    val comNotificacao = io.github.andrexagris.ferramentas.base.rememberComPermissao(io.github.andrexagris.ferramentas.catalogo.Permissao.Notificacoes)
+    val pedirCaptura = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+        val dados = r.data
+        if (r.resultCode == android.app.Activity.RESULT_OK && dados != null) {
+            io.github.andrexagris.ferramentas.servicos.ServicoSeletorCor.iniciar(c, r.resultCode, dados)
+            // Vai para a tela anterior (o app com a cor); o marcador fica por cima.
+            (c as? android.app.Activity)?.moveTaskToBack(true)
+        } else toasts.mostrar("Captura de tela não autorizada.")
+    }
+    FtColuna {
+        ultima?.let { hex ->
+            val rgb = runCatching { android.graphics.Color.parseColor(hex) }.getOrDefault(0)
+            FtPainel(titulo = "Última cor copiada") {
+                androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(56.dp).background(Color(rgb or 0xFF000000.toInt()), RoundedCornerShape(OdRaios.controle)))
+                    Column(Modifier.padding(start = OdEspacos.e4)) {
+                        OdLeitura(hex, tamanho = OdTamanhoLeitura.Padrao)
+                        Text(nomeDaCor(rgb shr 16 and 255, rgb shr 8 and 255, rgb and 255), style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto2)
+                    }
+                }
+            }
+        }
+        OdGrupoConfig("Antes de começar") {
+            OdLinhaAcao(
+                if (podeSobrepor) "Sobrepor a outros apps: permitido" else "Permitir sobrepor a outros apps",
+                { c.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}"))) },
+                if (podeSobrepor) FtIcones.CircleCheck else FtIcones.AlertTriangle,
+                descricao = if (podeSobrepor) "O marcador pode aparecer por cima dos outros apps." else "Abre as configurações: ligue para o Ferramentas e volte.",
+            )
+        }
+        if (ativo) {
+            FtPainel(titulo = "Seletor ativo") {
+                Text("Arraste o marcador até a cor e toque na etiqueta para copiar e sair.", style = OdTema.tipografia.ui, color = OdTema.cores.texto)
+            }
+            OdBotao("Parar o seletor", { io.github.andrexagris.ferramentas.servicos.ServicoSeletorCor.parar(c) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Destrutivo)
+        } else OdBotao("Iniciar o seletor na tela", {
+            comNotificacao {
+                val mpm = c.getSystemService(android.media.projection.MediaProjectionManager::class.java)
+                pedirCaptura.launch(mpm.createScreenCaptureIntent())
+            }
+        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = podeSobrepor)
+        FtNota("Como funciona: o Android pede para autorizar a captura de tela (a cada uso). O app sai da frente e um marcador fica sobre a tela; arraste até a cor, e a etiqueta em cima mostra o HEX. Toque nela para copiar e encerrar. A imagem da tela fica só na memória, para ler a cor, e não é gravada nem enviada.")
     }
 }
 
@@ -384,14 +507,11 @@ private fun Estroboscopio() {
     }
 }
 
-private val MORSE = mapOf('A' to ".-", 'B' to "-...", 'C' to "-.-.", 'D' to "-..", 'E' to ".", 'F' to "..-.", 'G' to "--.", 'H' to "....", 'I' to "..", 'J' to ".---",
-    'K' to "-.-", 'L' to ".-..", 'M' to "--", 'N' to "-.", 'O' to "---", 'P' to ".--.", 'Q' to "--.-", 'R' to ".-.", 'S' to "...", 'T' to "-", 'U' to "..-",
-    'V' to "...-", 'W' to ".--", 'X' to "-..-", 'Y' to "-.--", 'Z' to "--..", '1' to ".----", '2' to "..---", '3' to "...--", '4' to "....-", '5' to ".....",
-    '6' to "-....", '7' to "--...", '8' to "---..", '9' to "----.", '0' to "-----")
 
 @Composable
 private fun LanternaAvancada() {
     val c = LocalContext.current
+    val abrir = io.github.andrexagris.ferramentas.ui.ferramentas.LocalAbrirFerramenta.current
     val ligada by Lanterna.ligada.collectAsState()
     val maximo = remember { Lanterna.nivelMaximo(c) }
     var nivel by rememberSaveable { mutableFloatStateOf(maximo.toFloat()) }
@@ -404,7 +524,7 @@ private fun LanternaAvancada() {
             for (ch in mensagem.uppercase().replace('Ç', 'C')) {
                 if (!transmitindo) break
                 if (ch == ' ') { delay(ponto * 7); continue }
-                val codigo = MORSE[java.text.Normalizer.normalize(ch.toString(), java.text.Normalizer.Form.NFD)[0]] ?: continue
+                val codigo = io.github.andrexagris.ferramentas.logica.Morse.tabela[java.text.Normalizer.normalize(ch.toString(), java.text.Normalizer.Form.NFD)[0]] ?: continue
                 for (s in codigo) { Lanterna.definir(c, true); delay(if (s == '.') ponto else ponto * 3); Lanterna.definir(c, false); delay(ponto) }
                 delay(ponto * 2)
             }
@@ -419,6 +539,7 @@ private fun LanternaAvancada() {
         else FtNota("Este aparelho não permite ajustar a intensidade do flash.")
         FtCampo(mensagem, { mensagem = it }, "Mensagem em código Morse")
         FtBotaoMedir(transmitindo, { transmitindo = it }, iniciar = "Transmitir em Morse", parar = "Parar transmissão")
+        OdBotao("Abrir o Código Morse (tela, som e vibração)", { abrir("texto.morse") }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario)
         FtNota("Também há o bloco \"Lanterna\" no painel rápido e um widget de lanterna para a tela inicial.")
     }
 }

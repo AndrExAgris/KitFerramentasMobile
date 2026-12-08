@@ -73,6 +73,8 @@ val Grupo.icone: ImageVector
         Grupo.Camera -> FtIcones.Camera
         Grupo.Saude -> FtIcones.Heart
         Grupo.Aparelho -> FtIcones.DeviceMobile
+        Grupo.Calculadoras -> FtIcones.Calculator
+        Grupo.Texto -> FtIcones.Typography
         Grupo.Estatistica -> FtIcones.ChartHistogram
         Grupo.Utilidades -> FtIcones.Tools
     }

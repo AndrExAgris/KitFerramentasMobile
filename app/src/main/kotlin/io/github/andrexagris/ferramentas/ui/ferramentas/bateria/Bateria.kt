@@ -438,25 +438,60 @@ private fun HistoricoBateria() {
     val amostras by produceState(emptyList<io.github.andrexagris.ferramentas.dados.Amostra>(), dias) {
         BancoDados.de(c).amostras().observar(Series.BATERIA, desde).collect { value = it }
     }
+    val ultima by produceState<Long?>(null) {
+        BancoDados.de(c).amostras().observar(Series.BATERIA, 0).collect { l -> value = l.lastOrNull()?.tempo }
+    }
     val escopo = rememberCoroutineScope()
     val cor = OdTema.cores.graficoResultante
+    // Com a tela aberta e o registro ligado, grava uma leitura se a última tiver mais de 15 minutos:
+    // a tarefa do Android pode atrasar horas num aparelho que poupa bateria.
+    LaunchedEffect(ativo) {
+        if (!ativo) return@LaunchedEffect
+        TrabalhoPeriodico.agendar(c)
+        while (true) {
+            val ult = BancoDados.de(c).amostras().listar(Series.BATERIA, System.currentTimeMillis() - 15 * 60_000L).lastOrNull()
+            if (ult == null) TrabalhoPeriodico.registrarBateria(c)
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
+    val retomar = io.github.andrexagris.ferramentas.base.rememberAoRetomar()
+    val pm = c.getSystemService(android.os.PowerManager::class.java)
+    val economizando = remember(retomar) { !pm.isIgnoringBatteryOptimizations(c.packageName) }
+    val balde = remember(retomar) { c.getSystemService(android.app.usage.UsageStatsManager::class.java)?.appStandbyBucket }
     FtColuna {
         OdGrupoConfig(null) {
             OdLinhaInterruptor("Registrar histórico", ativo, { ativo = it; TrabalhoPeriodico.agendar(c) }, "Uma leitura a cada 15 minutos, mesmo com o app fechado")
         }
+        if (ativo) FtInfos(null, listOf(
+            "Última leitura" to (ultima?.let { io.github.andrexagris.ferramentas.base.formatarHora(it) + " (" + formatarDuracao(System.currentTimeMillis() - it) + " atrás)" } ?: "ainda nenhuma"),
+            "Economia de bateria" to if (economizando) "limitando o app" else "liberado",
+        ))
+        if (ativo && economizando) FtPainel(titulo = "O Android pode atrasar as leituras") {
+            Text(
+                "Com a economia de bateria ligada para o Ferramentas, a leitura a cada 15 minutos pode virar uma por hora ou menos, principalmente com o celular parado." +
+                    (if (balde != null && balde >= android.app.usage.UsageStatsManager.STANDBY_BUCKET_RARE) " Hoje o Android trata o app como pouco usado, o que deixa as leituras ainda mais raras." else "") +
+                    " Em aparelhos Samsung, confira também se o app não está em Bateria > Limites de uso em segundo plano > Apps em suspensão profunda.",
+                style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2,
+            )
+            OdBotao("Liberar da economia de bateria", {
+                @android.annotation.SuppressLint("BatteryLife")
+                val i = android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${c.packageName}"))
+                runCatching { c.startActivity(i) }.onFailure { runCatching { c.startActivity(android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } }
+            }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
+        }
         OdSegmentado(listOf(1 to "24 h", 7 to "7 dias", 30 to "30 dias"), dias, { dias = it })
-        FtPainel { FtGraficoHistorico(listOf(FtLinha("Nível", cor, amostras.map { it.tempo to it.v1.toFloat() }, true)), "Nível da bateria (%)", minimo = 0f, maximo = 100f, inicio = desde, fim = agora) }
-        FtPainel { FtGraficoHistorico(listOf(FtLinha("Temperatura", cor, amostras.map { it.tempo to it.v2.toFloat() }, true)), "Temperatura da bateria (°C)", inicio = desde, fim = agora) }
+        FtPainel { FtGraficoHistorico(listOf(FtLinha("Nível", cor, amostras.mapNotNull { a -> a.v1?.let { a.tempo to it.toFloat() } }, true)), "Nível da bateria (%)", minimo = 0f, maximo = 100f, inicio = desde, fim = agora) }
+        FtPainel { FtGraficoHistorico(listOf(FtLinha("Temperatura", cor, amostras.mapNotNull { a -> a.v2?.let { a.tempo to it.toFloat() } }, true)), "Temperatura da bateria (°C)", inicio = desde, fim = agora) }
         FtPainel {
-            FtGraficoHistorico(listOf(FtLinha("Corrente", cor, amostras.filter { !it.v3.isNaN() }.map { it.tempo to it.v3.toFloat() }, true)),
+            FtGraficoHistorico(listOf(FtLinha("Corrente", cor, amostras.mapNotNull { a -> a.v3?.takeIf { !it.isNaN() }?.let { a.tempo to it.toFloat() } }, true)),
                 "Corrente (mA): positiva carregando, negativa descarregando", inicio = desde, fim = agora)
         }
-        FtNota("Cada ponto é uma leitura do registro, a cada 15 minutos ou mais (o Android pode atrasar para poupar bateria). Trechos sem leitura, como com o aparelho desligado, ficam em branco.")
+        FtNota("Cada ponto é uma leitura do registro, a cada 15 minutos ou mais (o Android pode atrasar para poupar bateria). Com esta tela aberta, o app também grava uma leitura se a última tiver mais de 15 minutos. Trechos sem leitura, como com o aparelho desligado, ficam em branco.")
         OdGrupoConfig(null) {
             OdLinhaAcao("Exportar CSV", { exportarCsv(c, "bateria", listOf("tempo_ms", "nivel", "temperatura_c", "corrente_ma", "voltagem_v"), amostras.map { listOf(it.tempo, it.v1, it.v2, it.v3, it.v4) }) })
             OdLinhaAcao("Apagar histórico", { escopo.launch { BancoDados.de(c).amostras().apagarSerie(Series.BATERIA) } }, OdIcones.Lixeira, perigo = true)
         }
-        if (!ativo && amostras.isEmpty()) FtNota("Ligue o registro para começar. O Android executa a leitura a cada 15 minutos no mínimo, às vezes com atraso para poupar bateria.")
+        if (!ativo && amostras.isEmpty()) FtNota("Ligue o registro para começar. A primeira leitura é feita na hora.")
     }
 }
 

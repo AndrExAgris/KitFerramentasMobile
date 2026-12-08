@@ -27,6 +27,9 @@ import io.github.andrexagris.ferramentas.servicos.ServicoColeta
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+/** Aparência padrão: tema escuro, como nos outros apps (a pessoa troca em Mais > Aparência). */
+val PREFERENCIAS_PADRAO = io.github.andrexagris.opendesign.OdPreferencias(modo = io.github.andrexagris.opendesign.OdModo.Escuro)
+
 /** Única Activity do app. O fundo vai atrás das barras do sistema; o OdTelaApp cuida das áreas seguras. */
 class MainActivity : ComponentActivity() {
     /** Só no build de debug: abre uma ferramenta direto (adb shell am start ... --es ferramenta <id>), para testes. */
@@ -51,7 +54,7 @@ class MainActivity : ComponentActivity() {
         // Coleta com o app fechado: o serviço só pode começar com o app na frente.
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { ServicoColeta.atualizar(this@MainActivity) } }
         setContent {
-            var prefs by rememberOdPreferencias()
+            var prefs by rememberOdPreferencias(padrao = PREFERENCIAS_PADRAO)
             OpenDesignTema(prefs) { App(prefs, ferramentaPedida, { ferramentaPedida = null }) { prefs = it } }
         }
     }

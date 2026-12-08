@@ -60,6 +60,9 @@ fun telasUtilidades(): Map<String, TelaDeFerramenta> = mapOf(
     "utilidades.conversor" com { Conversor() },
     "utilidades.texto-gigante" com { TextoGigante() },
     "utilidades.sorteador" com { Sorteador() },
+    "utilidades.notas" com { BlocoNotas() },
+    "utilidades.quadro" com { QuadroBranco() },
+    "utilidades.teleprompter" com { Teleprompter() },
 )
 
 @Composable
@@ -163,24 +166,36 @@ private fun Timer() {
 private data class Unidade(val nome: String, val fator: Double)
 
 private val CATEGORIAS: Map<String, List<Unidade>> = linkedMapOf(
-    "Comprimento" to listOf(Unidade("Milímetro", 0.001), Unidade("Centímetro", 0.01), Unidade("Metro", 1.0), Unidade("Quilômetro", 1000.0), Unidade("Polegada", 0.0254),
-        Unidade("Pé", 0.3048), Unidade("Jarda", 0.9144), Unidade("Milha", 1609.344), Unidade("Milha náutica", 1852.0)),
-    "Massa" to listOf(Unidade("Miligrama", 1e-6), Unidade("Grama", 0.001), Unidade("Quilograma", 1.0), Unidade("Tonelada", 1000.0), Unidade("Onça", 0.028349523125), Unidade("Libra", 0.45359237), Unidade("Arroba", 15.0)),
+    "Comprimento" to listOf(Unidade("Nanômetro", 1e-9), Unidade("Micrômetro", 1e-6), Unidade("Milímetro", 0.001), Unidade("Centímetro", 0.01), Unidade("Metro", 1.0), Unidade("Quilômetro", 1000.0), Unidade("Polegada", 0.0254),
+        Unidade("Pé", 0.3048), Unidade("Jarda", 0.9144), Unidade("Braça", 2.2), Unidade("Milha", 1609.344), Unidade("Milha náutica", 1852.0), Unidade("Légua (6 km)", 6000.0), Unidade("Ano-luz", 9.4607304725808e15)),
+    "Massa" to listOf(Unidade("Miligrama", 1e-6), Unidade("Grama", 0.001), Unidade("Quilograma", 1.0), Unidade("Tonelada", 1000.0), Unidade("Quilate", 0.0002), Unidade("Onça", 0.028349523125), Unidade("Libra", 0.45359237), Unidade("Stone", 6.35029318), Unidade("Arroba", 15.0)),
     "Temperatura" to listOf(Unidade("Celsius", 0.0), Unidade("Fahrenheit", 0.0), Unidade("Kelvin", 0.0)),
-    "Volume" to listOf(Unidade("Mililitro", 0.001), Unidade("Litro", 1.0), Unidade("Metro cúbico", 1000.0), Unidade("Xícara (240 ml)", 0.24), Unidade("Colher de sopa", 0.015),
-        Unidade("Galão americano", 3.785411784), Unidade("Onça fluida", 0.0295735295625)),
+    "Volume" to listOf(Unidade("Mililitro", 0.001), Unidade("Litro", 1.0), Unidade("Metro cúbico", 1000.0), Unidade("Xícara (240 ml)", 0.24), Unidade("Colher de sopa", 0.015), Unidade("Colher de chá", 0.005),
+        Unidade("Galão americano", 3.785411784), Unidade("Galão imperial", 4.54609), Unidade("Pint americano", 0.473176473), Unidade("Onça fluida", 0.0295735295625), Unidade("Barril de petróleo", 158.987294928)),
     "Área" to listOf(Unidade("Metro quadrado", 1.0), Unidade("Hectare", 10_000.0), Unidade("Quilômetro quadrado", 1e6), Unidade("Alqueire paulista", 24_200.0), Unidade("Acre", 4046.8564224), Unidade("Pé quadrado", 0.09290304)),
-    "Velocidade" to listOf(Unidade("m/s", 1.0), Unidade("km/h", 1 / 3.6), Unidade("mph", 0.44704), Unidade("Nó", 0.514444)),
+    "Velocidade" to listOf(Unidade("m/s", 1.0), Unidade("km/h", 1 / 3.6), Unidade("mph", 0.44704), Unidade("Nó", 0.514444), Unidade("Pé por segundo", 0.3048), Unidade("Mach (ao nível do mar)", 340.29)),
     "Dados" to listOf(Unidade("Bit", 0.125), Unidade("Byte", 1.0), Unidade("Kilobyte (kB)", 1e3), Unidade("Megabyte (MB)", 1e6), Unidade("Gigabyte (GB)", 1e9), Unidade("Terabyte (TB)", 1e12),
         Unidade("Kibibyte (KiB)", 1024.0), Unidade("Mebibyte (MiB)", 1048576.0), Unidade("Gibibyte (GiB)", 1073741824.0)),
     "Pressão" to listOf(Unidade("Pascal", 1.0), Unidade("hPa / mbar", 100.0), Unidade("Bar", 1e5), Unidade("Atmosfera", 101325.0), Unidade("PSI", 6894.757293168), Unidade("mmHg", 133.322387415)),
-    "Energia" to listOf(Unidade("Joule", 1.0), Unidade("Quilojoule", 1000.0), Unidade("Caloria", 4.184), Unidade("Quilocaloria", 4184.0), Unidade("Watt-hora", 3600.0), Unidade("Quilowatt-hora", 3.6e6)),
-    "Tempo" to listOf(Unidade("Segundo", 1.0), Unidade("Minuto", 60.0), Unidade("Hora", 3600.0), Unidade("Dia", 86400.0), Unidade("Semana", 604800.0), Unidade("Ano (365 dias)", 31_536_000.0)),
+    "Energia" to listOf(Unidade("Joule", 1.0), Unidade("Quilojoule", 1000.0), Unidade("Caloria", 4.184), Unidade("Quilocaloria", 4184.0), Unidade("Watt-hora", 3600.0), Unidade("Quilowatt-hora", 3.6e6), Unidade("BTU", 1055.05585262), Unidade("Elétron-volt", 1.602176634e-19)),
+    "Potência" to listOf(Unidade("Watt", 1.0), Unidade("Quilowatt", 1000.0), Unidade("Cavalo-vapor (cv)", 735.49875), Unidade("Horsepower (hp)", 745.69987158227),
+        Unidade("BTU por hora", 0.29307107), Unidade("Quilocaloria por hora", 1.163)),
+    "Força" to listOf(Unidade("Newton", 1.0), Unidade("Quilonewton", 1000.0), Unidade("Quilograma-força", 9.80665), Unidade("Libra-força", 4.4482216152605), Unidade("Dina", 1e-5)),
+    "Ângulo" to listOf(Unidade("Grau", 1.0), Unidade("Radiano", 180 / Math.PI), Unidade("Grado", 0.9), Unidade("Minuto de arco", 1 / 60.0), Unidade("Segundo de arco", 1 / 3600.0), Unidade("Volta", 360.0)),
+    "Frequência" to listOf(Unidade("Hertz", 1.0), Unidade("Quilohertz", 1e3), Unidade("Megahertz", 1e6), Unidade("Gigahertz", 1e9), Unidade("Rotações por minuto (rpm)", 1 / 60.0)),
+    "Consumo" to listOf(Unidade("km/L", 0.0), Unidade("L/100 km", 0.0), Unidade("mpg (EUA)", 0.0), Unidade("mpg (Reino Unido)", 0.0)),
+    "Tempo" to listOf(Unidade("Segundo", 1.0), Unidade("Minuto", 60.0), Unidade("Hora", 3600.0), Unidade("Dia", 86400.0), Unidade("Semana", 604800.0), Unidade("Mês (30 dias)", 2_592_000.0), Unidade("Ano (365 dias)", 31_536_000.0), Unidade("Década", 315_360_000.0), Unidade("Século", 3_153_600_000.0)),
 )
 
 private fun converterTemperatura(v: Double, de: String, para: String): Double {
     val c = when (de) { "Fahrenheit" -> (v - 32) * 5 / 9; "Kelvin" -> v - 273.15; else -> v }
     return when (para) { "Fahrenheit" -> c * 9 / 5 + 32; "Kelvin" -> c + 273.15; else -> c }
+}
+
+/** Consumo de combustível: tudo passa por km/L (L/100 km é o inverso). */
+private fun converterConsumo(v: Double, de: String, para: String): Double {
+    val kmL = when (de) { "L/100 km" -> 100 / v; "mpg (EUA)" -> v * 0.425143707; "mpg (Reino Unido)" -> v * 0.354006189; else -> v }
+    return when (para) { "L/100 km" -> 100 / kmL; "mpg (EUA)" -> kmL / 0.425143707; "mpg (Reino Unido)" -> kmL / 0.354006189; else -> kmL }
 }
 
 private fun formatar(v: Double): String = BigDecimal(v).round(MathContext(10)).stripTrailingZeros().let {
@@ -198,7 +213,7 @@ private fun Conversor() {
     val v = valor.numero()
     FtColuna {
         if (escolhendo) {
-            OdGrupoConfig("Categoria") { CATEGORIAS.keys.forEach { k -> OdLinhaOpcao(k, k == categoria, { categoria = k; de = CATEGORIAS.getValue(k)[if (k == "Temperatura") 0 else 2.coerceAtMost(CATEGORIAS.getValue(k).size - 1)].nome; escolhendo = false }) } }
+            OdGrupoConfig("Categoria") { CATEGORIAS.keys.forEach { k -> OdLinhaOpcao(k, k == categoria, { categoria = k; de = CATEGORIAS.getValue(k)[if (k == "Temperatura" || k == "Consumo") 0 else 2.coerceAtMost(CATEGORIAS.getValue(k).size - 1)].nome; escolhendo = false }) } }
             return@FtColuna
         }
         OdBotao("Categoria: $categoria", { escolhendo = true }, Modifier.fillMaxWidth())
@@ -206,7 +221,11 @@ private fun Conversor() {
         OdGrupoConfig("De") { unidades.forEach { u -> OdLinhaOpcao(u.nome, u.nome == origem.nome, { de = u.nome }) } }
         if (v != null) OdGrupoConfig("Para") {
             unidades.filter { it.nome != origem.nome }.forEach { u ->
-                val r = if (categoria == "Temperatura") converterTemperatura(v, origem.nome, u.nome) else v * origem.fator / u.fator
+                val r = when (categoria) {
+                    "Temperatura" -> converterTemperatura(v, origem.nome, u.nome)
+                    "Consumo" -> converterConsumo(v, origem.nome, u.nome)
+                    else -> v * origem.fator / u.fator
+                }
                 OdLinhaConfig(u.nome) { Text(formatar(r), style = OdTema.tipografia.uiSubtitulo.copy(fontFeatureSettings = "tnum"), color = OdTema.cores.texto) }
             }
         }

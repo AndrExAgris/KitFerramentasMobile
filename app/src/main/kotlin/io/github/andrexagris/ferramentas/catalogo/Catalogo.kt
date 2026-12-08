@@ -48,7 +48,7 @@ object Catalogo {
 
         grupo(Grupo.Internet) {
             val wifiScan = listOf(Permissao.Localizacao, Permissao.WifiProximo)
-            f("internet.uso-por-app", "Uso de dados por app", "Wi-Fi e móvel, por dia, semana e mês", "Uso de dados", FtIcones.ChartPie, OsDois, Media, "NetworkStatsManager + PACKAGE_USAGE_STATS",
+            f("internet.uso-por-app", "Uso de dados", "Baixado e enviado por dia, semana e mês, por rede e por app", "Uso de dados", FtIcones.ChartPie, OsDois, Media, "NetworkStatsManager + PACKAGE_USAGE_STATS",
                 "Números iguais aos do sistema, em blocos de tempo", permissoes = listOf(Permissao.UsoDoApp))
             f("internet.velocidade-barra", "Velocidade ao vivo na barra", null, "Uso de dados", FtIcones.ArrowsDownUp, OsDois, Facil, "TrafficStats",
                 permissoes = listOf(Permissao.Notificacoes))
@@ -168,7 +168,6 @@ object Catalogo {
             f("movimento.velocidade", "Velocidade por acelerômetro", null, "Sensores", FtIcones.Run, OsDoisLimitado, Media, "Acelerômetro", "O erro acumula em segundos", listOf(Req.Acelerometro))
             f("movimento.giroscopio", "Giroscópio e rotação (RPM)", null, "Sensores", FtIcones.RotateClockwise2, OsDois, Facil, "TYPE_GYROSCOPE", requisitos = listOf(Req.Giroscopio))
             f("movimento.andares", "Contador de andares", null, "Sensores", FtIcones.StairsUp, AparelhoFuturo, Media, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
-            f("movimento.pendulo", "Pêndulo", "Medir a gravidade", "Experimentos", FtIcones.ClockPlay, OsDois, Facil, "Acelerômetro", requisitos = listOf(Req.Acelerometro))
         }
 
         grupo(Grupo.Ambiente) {
@@ -187,9 +186,9 @@ object Catalogo {
             val permMic = listOf(Permissao.Microfone)
             f("som.decibelimetro", "Decibelímetro", "dB(A) e dB(Z)", "Medir", FtIcones.Ear, OsDois, Media, "AudioRecord (fonte UNPROCESSED)",
                 "Calibrável; não é instrumento certificado", mic, permMic)
-            f("som.espectro", "Analisador de espectro e espectrograma", null, "Medir", FtIcones.Waveform, OsDois, Media, "AudioRecord + FFT", requisitos = mic, permissoes = permMic)
+            f("som.espectro", "Analisador de espectro e espectrograma", "Frequências do som ao vivo, picos e espectrograma", "Medir", FtIcones.Waveform, OsDois, Media, "AudioRecord + FFT", requisitos = mic, permissoes = permMic)
             f("som.cronometro-acustico", "Cronômetro acústico", null, "Medir", FtIcones.Stopwatch, OsDois, Facil, "AudioRecord", requisitos = mic, permissoes = permMic)
-            f("som.afinador", "Afinador", "Nota e cents", "Música", FtIcones.GuitarPick, OsDois, Media, "Pitch YIN", requisitos = mic, permissoes = permMic)
+            f("som.afinador", "Afinador", "Cromático e corda a corda: violão, baixo, ukulele, cavaquinho e outros", "Música", FtIcones.GuitarPick, OsDois, Media, "Pitch YIN", requisitos = mic, permissoes = permMic)
             f("som.metronomo", "Metrônomo", null, "Música", FtIcones.Metronome, OsDois, Facil, "AudioTrack")
             f("som.bpm", "Detector de BPM", null, "Música", FtIcones.Music, OsDois, Media, "AudioRecord", requisitos = mic, permissoes = permMic)
             f("som.tom", "Gerador de tom e varredura", null, "Gerar", FtIcones.WaveSquare, OsDois, Facil, "AudioTrack")
@@ -201,8 +200,9 @@ object Catalogo {
         grupo(Grupo.Camera) {
             val cam = listOf(Req.Camera)
             val permCam = listOf(Permissao.Camera)
-            f("camera.leitor", "Leitor de código de barras e QR", null, "Códigos", FtIcones.Barcode, OsDois, Facil, "ZXing-C++", "Base: Binary Eye", cam, permCam)
-            f("camera.cores", "Seletor de cores", "HEX, RGB e nome da cor", "Imagem", FtIcones.ColorPicker, OsDois, Facil, "CameraX", requisitos = cam, permissoes = permCam)
+            f("camera.leitor", "Leitor de código de barras e QR", "Pela câmera ou de uma imagem da galeria", "Códigos", FtIcones.Barcode, OsDois, Facil, "ZXing-C++", "Base: Binary Eye", cam, permCam)
+            f("camera.cores", "Seletor de cores", "Pela câmera ou por cima de qualquer app: HEX, RGB e nome da cor", "Imagem", FtIcones.ColorPicker, OsDois, Facil,
+                "CameraX; MediaProjection + sobreposição no modo tela", "O modo tela pede para mostrar sobre outros apps e para capturar a tela", cam, permCam)
             f("camera.lupa", "Lupa", null, "Imagem", FtIcones.ZoomIn, OsDois, Facil, "CameraX", requisitos = cam, permissoes = permCam)
             f("camera.termica", "Câmera térmica", null, "Imagem", FtIcones.Flame, AparelhoFuturo, Dificil, "SDK do fabricante", "Sem API padrão no Android",
                 listOf(Requisito.SemApiPadrao("Este aparelho não tem câmera térmica.")))
@@ -212,13 +212,11 @@ object Catalogo {
         }
 
         grupo(Grupo.Saude) {
-            f("saude.frequencia-camera", "Frequência cardíaca pela câmera", "Dedo sobre a câmera e o flash (PPG)", "Coração", FtIcones.Heartbeat, OsDois, Media, "Câmera + flash",
-                "Não é aparelho médico. Base: Lens HRV", listOf(Req.Camera, Req.Flash), listOf(Permissao.Camera))
-            f("saude.frequencia-sensor", "Frequência cardíaca por sensor dedicado", null, "Coração", FtIcones.Heart, AparelhoFuturo, Facil, "TYPE_HEART_RATE",
-                requisitos = listOf(Req.FrequenciaCardiaca), permissoes = listOf(Permissao.SensoresCorporais))
             f("saude.pedometro", "Pedômetro", null, "Atividade", FtIcones.Walk, OsDois, Facil, "TYPE_STEP_COUNTER",
                 requisitos = listOf(Req.Passos), permissoes = listOf(Permissao.Atividade))
-            f("saude.repeticoes", "Contador de repetições", null, "Atividade", FtIcones.Barbell, OsDois, Media, "Acelerômetro", requisitos = listOf(Req.Acelerometro))
+            f("saude.imc", "IMC", "Índice de massa corporal pela altura e pelo peso, com a faixa", "Contas", FtIcones.Scale, OsDois, Facil, "Cálculo puro (OMS)")
+            f("saude.calorias", "Calorias de exercício", "Estimativa pela energia do movimento: peso, deslocamento e repetições", "Contas", FtIcones.Flame, OsDois, Facil,
+                "Cálculo puro (trabalho mecânico ÷ eficiência)", "Estimativa: o corpo gasta mais do que o trabalho mecânico mostra")
         }
 
         grupo(Grupo.Aparelho) {
@@ -238,6 +236,37 @@ object Catalogo {
                 permissoes = listOf(Permissao.ListarApps))
         }
 
+        grupo(Grupo.Calculadoras) {
+            f("calc.calculadora", "Calculadora", "Com parênteses, potência, raiz, porcentagem e histórico", "Contas", FtIcones.Calculator, OsDois, Facil, "Cálculo puro")
+            f("calc.porcentagem", "Porcentagem e regra de 3", "Quanto é X% de Y, aumento, desconto, variação e regra de 3", "Contas", FtIcones.Percentage, OsDois, Facil, "Cálculo puro")
+            f("calc.estatistica", "Média, mediana e moda", "De uma lista de números, com desvio-padrão", "Contas", FtIcones.MathAvg, OsDois, Facil, "Cálculo puro")
+            f("calc.formas", "Área e perímetro", "Quadrado, retângulo, círculo, triângulo, trapézio e outras", "Contas", FtIcones.Shape, OsDois, Facil, "Cálculo puro")
+            f("calc.diferenca-datas", "Diferença entre datas", "Idade ou tempo entre duas datas, em anos, meses e dias", "Datas", FtIcones.CalendarStats, OsDois, Facil, "java.time")
+            f("calc.contagem-regressiva", "Contagem regressiva", "Quanto falta até uma data", "Datas", FtIcones.HourglassHigh, OsDois, Facil, "java.time")
+            f("calc.somar-dias", "Somar ou subtrair dias", "Que dia cai daqui a N dias, semanas, meses ou dias úteis", "Datas", FtIcones.CalendarPlus, OsDois, Facil, "java.time")
+            f("calc.juros", "Juros simples e compostos", "Montante com aportes mensais e o quanto foi juro", "Dinheiro", FtIcones.Coins, OsDois, Facil, "Cálculo puro")
+            f("calc.rendimento", "Poupança e CDI", "Rendimento da poupança e de um CDB com os índices do Banco Central", "Dinheiro", FtIcones.PigMoney, OsDois, Facil,
+                "API SGS do Banco Central", "Os índices só são baixados ao tocar em Atualizar; o último valor fica guardado", internet = true)
+            f("calc.dia-a-dia", "Contas do dia a dia", "Desconto, dividir a conta, álcool ou gasolina, preço por quantidade e parcelado", "Dinheiro", FtIcones.Receipt, OsDois, Facil, "Cálculo puro")
+            f("calc.bases", "Bases numéricas", "Binário, octal, decimal e hexadecimal", "Conversões", FtIcones.Binary, OsDois, Facil, "Cálculo puro")
+            f("utilidades.conversor", "Conversor de unidades", "Comprimento, massa, volume, energia, potência, consumo e outras", "Conversões", FtIcones.ArrowsExchange, OsDois, Facil, "Cálculo puro")
+            f("calc.cozinha", "Medidas de cozinha", "Xícara, colheres, gotas, mL e g", "Cozinha e festa", FtIcones.ChefHat, OsDois, Facil, "Cálculo puro (água como referência)")
+            f("calc.churrasco", "Churrasco", "Lista de compras pelas carnes, acompanhamentos, bebidas e convidados", "Cozinha e festa", FtIcones.Grill, OsDois, Facil, "Cálculo puro")
+        }
+
+        grupo(Grupo.Texto) {
+            f("texto.estilos", "Letras estilizadas", "Negrito, itálico, cursiva, riscado, em círculos e outras para redes sociais", "Estilo", FtIcones.LetterCase, OsDois, Facil, "Unicode")
+            f("texto.inverter", "Inverter texto", "De trás para frente e de cabeça para baixo", "Estilo", FtIcones.ArrowsLeftRight, OsDois, Facil, "Unicode")
+            f("texto.simbolos", "Emojis e símbolos", "Emojis, emoticons e símbolos para copiar", "Estilo", FtIcones.MoodSmile, OsDois, Facil, "Unicode")
+            f("texto.cifras", "Criptografia simples", "César, Vigenère, Atbash, Base64, hexadecimal, binário e outras", "Cifras e códigos", FtIcones.Lock, OsDois, Facil, "Cálculo puro")
+            f("texto.morse", "Código Morse", "Traduz e transmite pela lanterna, pela tela, pelo som ou pela vibração", "Cifras e códigos", FtIcones.Bulb, OsDois, Facil,
+                "CameraManager.setTorchMode, AudioTrack")
+            f("texto.senhas", "Gerador de senhas", "Senhas aleatórias com letras, números e símbolos", "Cifras e códigos", FtIcones.Key, OsDois, Facil, "SecureRandom")
+            f("texto.regex", "Testador de regex", "Expressão regular, texto de teste e os trechos que casam", "Ler e analisar", FtIcones.Regex, OsDois, Facil, "java.util.regex")
+            f("texto.contador", "Contar e transformar", "Caracteres, palavras e linhas; maiúsculas, minúsculas e sem acentos", "Ler e analisar", FtIcones.Abc, OsDois, Facil, "Cálculo puro")
+            f("texto.voz", "Leitura em voz alta", "O leitor de voz do Android lê o texto, com velocidade ajustável", "Ler e analisar", FtIcones.Speakerphone, OsDois, Facil, "TextToSpeech")
+        }
+
         grupo(Grupo.Estatistica) {
             f("estatistica.dados", "Dados", "Curva de resultados de 2d6, 1d20+3, 3d6+1d4, 4d6kh3...", "Probabilidade", FtIcones.Dice5, OsDois, Media, "Cálculo puro (convolução)",
                 "Inspirado no AnyDice")
@@ -251,10 +280,12 @@ object Catalogo {
         grupo(Grupo.Utilidades) {
             f("utilidades.contador", "Contador de cliques", "Por toque ou pelos botões de volume", "Tempo e contagem", FtIcones.Tallymarks, OsDois, Facil, "Toque e KeyEvent")
             f("utilidades.cronometro", "Cronômetro e timer", null, "Tempo e contagem", FtIcones.Stopwatch, OsDois, Facil, "SystemClock")
-            f("utilidades.conversor", "Conversor de unidades", null, "Ferramentas", FtIcones.ArrowsExchange, OsDois, Facil, "Cálculo puro")
             f("utilidades.texto-gigante", "Texto gigante e letreiro", "Texto na tela toda ou passando com o celular deitado", "Na tela", FtIcones.TextSize, OsDois, Facil, "TextMeasurer + tela cheia")
             f("utilidades.sorteador", "Sorteador", "Número, lista, letra, país, data, moeda, dado e sim ou não", "Ferramentas", FtIcones.ArrowsShuffle, OsDois, Facil, "SecureRandom")
-            f("camera.gerador", "Gerador de códigos", "QR Code e código de barras para mostrar ou compartilhar", "Na tela", FtIcones.Qrcode, OsDois, Facil, "ZXing")
+            f("camera.gerador", "Gerador de códigos", "QR Code, EAN-13, Code 128 e outros para mostrar ou compartilhar", "Na tela", FtIcones.Qrcode, OsDois, Facil, "ZXing")
+            f("utilidades.teleprompter", "Teleprompter", "O texto rola na tela numa velocidade ajustável", "Na tela", FtIcones.Presentation, OsDois, Facil, "Compose")
+            f("utilidades.notas", "Bloco de notas", "Um texto só, salvo a cada letra", "Anotações", FtIcones.Notebook, OsDois, Facil, "DataStore")
+            f("utilidades.quadro", "Quadro branco", "Desenhe com o dedo", "Anotações", FtIcones.Brush, OsDois, Facil, "Canvas")
             f("camera.lanterna", "Lanterna avançada", "Intensidade, SOS e Morse", "Ferramentas", FtIcones.Bulb, OsDois, Facil, "setTorchStrengthLevel", requisitos = listOf(Req.Flash))
         }
     }

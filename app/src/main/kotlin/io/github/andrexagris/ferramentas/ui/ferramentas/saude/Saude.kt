@@ -1,36 +1,26 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.saude
 
 import android.hardware.Sensor
-import android.hardware.SensorManager
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import io.github.andrexagris.ferramentas.base.ControleCamera
-import io.github.andrexagris.ferramentas.base.Serie
-import io.github.andrexagris.ferramentas.base.VistaCamera
-import io.github.andrexagris.ferramentas.base.bipe
-import io.github.andrexagris.ferramentas.base.brilhoCentral
-import io.github.andrexagris.ferramentas.base.fluxoSensor
 import io.github.andrexagris.ferramentas.base.num
 import io.github.andrexagris.ferramentas.base.rememberSensor
 import io.github.andrexagris.ferramentas.dados.rememberAjusteFloat
 import io.github.andrexagris.ferramentas.dados.rememberAjusteTexto
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotaoMedir
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotoes
+import io.github.andrexagris.ferramentas.dados.rememberTextoSalvo
+import io.github.andrexagris.ferramentas.logica.Contas
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtComoCalcula
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtDeslizante
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
@@ -38,86 +28,23 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.FtPainel
 import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.ferramentas.ui.ferramentas.numero
-import io.github.andrexagris.opendesign.OdBotao
-import io.github.andrexagris.opendesign.OdEstadoRecurso
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
-import io.github.andrexagris.ferramentas.ui.ferramentas.linha
+import io.github.andrexagris.opendesign.OdEscalaLinear
+import io.github.andrexagris.opendesign.OdEspacos
+import io.github.andrexagris.opendesign.OdFaixa
+import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdLeitura
+import io.github.andrexagris.opendesign.OdLinhaOpcao
+import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
-import io.github.andrexagris.opendesign.OdTipoEstado
-import io.github.andrexagris.opendesign.odSerieResultante
-import kotlinx.coroutines.flow.conflate
+import io.github.andrexagris.opendesign.OdTipoFaixa
 import java.time.LocalDate
-import kotlin.math.sqrt
 
 fun telasSaude(): Map<String, TelaDeFerramenta> = mapOf(
-    "saude.frequencia-camera" com { FrequenciaCamera() },
-    "saude.frequencia-sensor" com { FrequenciaSensor() },
     "saude.pedometro" com { Pedometro() },
-    "saude.repeticoes" com { ContadorRepeticoes() },
+    "saude.imc" com { Imc() },
+    "saude.calorias" com { CaloriasExercicio() },
 )
-
-@Composable
-private fun FrequenciaCamera() {
-    val controle = remember { ControleCamera() }
-    var medindo by remember { mutableStateOf(false) }
-    val onda = remember { Serie(150) }
-    var bpm by remember { mutableStateOf<Double?>(null) }
-    var dedo by remember { mutableStateOf(false) }
-    val analise = remember {
-        object {
-            val brutos = ArrayDeque<Pair<Long, Double>>()
-            val batidas = ArrayDeque<Long>()
-            var ultimo = 0.0; var subindo = false
-        }
-    }
-    io.github.andrexagris.ferramentas.base.ManterTelaLigada()
-    FtColuna {
-        if (medindo) {
-            VistaCamera(Modifier.size(1.dp), controle = controle, mostrarPreview = false) { img ->
-                controle.lanterna(true)
-                val t = System.currentTimeMillis()
-                val v = brilhoCentral(img, 0.5f)
-                dedo = v > 40 && v < 250
-                analise.brutos.addLast(t to v)
-                while (analise.brutos.isNotEmpty() && t - analise.brutos.first().first > 1500) analise.brutos.removeFirst()
-                // Passa-alta: tira a média de 1,5 s; o pulso aparece como queda de brilho a cada batida.
-                val filtrado = analise.brutos.map { it.second }.average() - v
-                onda.add(filtrado.toFloat())
-                if (filtrado > analise.ultimo) analise.subindo = true
-                else if (analise.subindo && filtrado < analise.ultimo) {
-                    analise.subindo = false
-                    if (analise.batidas.isEmpty() || t - analise.batidas.last() > 330) {
-                        analise.batidas.addLast(t)
-                        while (analise.batidas.size > 12) analise.batidas.removeFirst()
-                        if (analise.batidas.size >= 5) {
-                            val intervalos = analise.batidas.zipWithNext { a, b -> (b - a).toDouble() }.sorted()
-                            bpm = 60000 / intervalos[intervalos.size / 2]
-                        }
-                    }
-                }
-                analise.ultimo = filtrado
-            }
-            FtPainel(titulo = if (dedo) "Medindo" else "Cubra a câmera e o flash com o dedo") {
-                OdLeitura(bpm?.takeIf { dedo }?.let { num(it, 0) } ?: "—", unidade = "bpm", tamanho = OdTamanhoLeitura.Destaque)
-                FtGraficoAoVivo(listOf(onda.linha("Pulso")), "Pulso: variação de brilho na câmera (relativa)", minimo = -3f, maximo = 3f)
-            }
-        }
-        FtBotaoMedir(medindo, { medindo = it; bpm = null; analise.batidas.clear(); if (!it) controle.lanterna(false) })
-        FtNota("Cubra de leve a câmera traseira e o flash com a ponta do dedo e fique parado por 20 segundos. Não é aparelho médico.")
-    }
-}
-
-@Composable
-private fun FrequenciaSensor() {
-    val l by rememberSensor(Sensor.TYPE_HEART_RATE)
-    FtColuna {
-        FtPainel(titulo = "Frequência cardíaca") { OdLeitura(l?.get(0)?.takeIf { it > 0 }?.let { num(it, 0) } ?: "—", unidade = "bpm", tamanho = OdTamanhoLeitura.Destaque) }
-        FtNota("Encoste o dedo no sensor e espere alguns segundos. Não é aparelho médico.")
-    }
-}
 
 @Composable
 private fun Pedometro() {
@@ -146,36 +73,91 @@ private fun Pedometro() {
 }
 
 @Composable
-private fun ContadorRepeticoes() {
-    val c = LocalContext.current
-    var contando by remember { mutableStateOf(false) }
-    var reps by remember { mutableIntStateOf(0) }
-    var sensibilidade by rememberSaveable { mutableFloatStateOf(2.5f) }
-    val serie = remember { Serie(200) }
-    LaunchedEffect(contando, sensibilidade) {
-        if (!contando) return@LaunchedEffect
-        var media = SensorManager.GRAVITY_EARTH
-        var acima = false
-        var ultima = 0L
-        c.fluxoSensor(Sensor.TYPE_ACCELEROMETER, SensorManager.SENSOR_DELAY_GAME).conflate().collect { l ->
-            val m = sqrt(l[0] * l[0] + l[1] * l[1] + l[2] * l[2])
-            media = media * 0.98f + m * 0.02f
-            val d = m - media
-            serie.add(d)
-            // Histerese: conta ao subir acima do limiar e só arma de novo ao voltar abaixo de zero.
-            if (!acima && d > sensibilidade && System.currentTimeMillis() - ultima > 400) { acima = true; reps++; ultima = System.currentTimeMillis(); bipe(1200.0, 60) }
-            if (acima && d < 0) acima = false
-        }
-    }
+private fun Imc() {
+    var sexo by rememberAjusteTexto("saude.imc.sexo", "m")
+    var altura by rememberTextoSalvo("saude.imc.altura", "")
+    var peso by rememberTextoSalvo("saude.imc.peso", "")
+    // Aceita altura em metros (1,75) ou em centímetros (175).
+    val a = altura.numero()?.let { if (it > 3) it / 100 else it }?.takeIf { it in 0.5..2.6 }
+    val p = peso.numero()?.takeIf { it in 2.0..400.0 }
+    val imc = if (a != null && p != null) Contas.imc(p, a) else null
     FtColuna {
-        FtPainel(titulo = "Repetições") { OdLeitura(reps.toString(), tamanho = OdTamanhoLeitura.Destaque) }
-        FtGraficoAoVivo(listOf(serie.linha("Aceleração")), "Aceleração além da gravidade (m/s²)", minimo = -8f, maximo = 8f)
-        FtDeslizante("Limiar", sensibilidade, { sensibilidade = it }, 1f..6f, "${num(sensibilidade, 1)} m/s²")
-        FtBotoes {
-            OdBotao(if (contando) "Pausar" else "Começar", { contando = !contando }, Modifier.weight(1f), tipo = io.github.andrexagris.opendesign.OdTipoBotao.Primario)
-            OdBotao("Zerar", { reps = 0 }, Modifier.weight(1f))
+        OdSegmentado(listOf("m" to "Homem", "f" to "Mulher"), sexo, { sexo = it })
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            FtCampo(altura, { altura = it }, "Altura", Modifier.weight(1f), numerico = true, sufixo = "m")
+            FtCampo(peso, { peso = it }, "Peso", Modifier.weight(1f), numerico = true, sufixo = "kg")
         }
-        FtNota("Prenda o celular no braço ou segure junto ao corpo. Cada movimento forte conta uma repetição; ajuste o limiar se contar demais ou de menos.")
+        if (imc == null) { FtNota("Digite a altura (ex.: 1,75) e o peso (ex.: 72)."); return@FtColuna }
+        val faixa = Contas.faixaImc(imc)
+        FtPainel(titulo = "Seu IMC") {
+            OdLeitura(num(imc, 1), unidade = "kg/m²", tamanho = OdTamanhoLeitura.Destaque)
+            Text(faixa.nome, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
+            OdEscalaLinear(imc.toFloat().coerceIn(15f, 40f), 15f, 40f, passoMenor = 1f, passoMaior = 5f, faixas = listOf(
+                OdFaixa(15f, 18.5f, OdTipoFaixa.Atencao), OdFaixa(18.5f, 25f, OdTipoFaixa.Ok), OdFaixa(25f, 30f, OdTipoFaixa.Atencao), OdFaixa(30f, 40f, OdTipoFaixa.Perigo),
+            ))
+        }
+        val normal = Contas.pesoNormal(a!!)
+        FtInfos(null, listOf("Peso normal nessa altura" to "${num(normal.start, 1)} a ${num(normal.endInclusive, 1)} kg"))
+        OdGrupoConfig("Faixas (OMS, adultos)") {
+            var inicio = 0.0
+            Contas.faixasImc.forEach { f ->
+                val texto = if (f.ate == Double.MAX_VALUE) "40 ou mais" else if (inicio == 0.0) "Menos de ${num(f.ate, 1)}" else "${num(inicio, 1)} a ${num(f.ate - 0.1, 1)}"
+                OdLinhaOpcao(f.nome, f == faixa, {}, descricao = texto)
+                inicio = f.ate
+            }
+        }
+        FtNota(
+            "As faixas são as mesmas para ${if (sexo == "f") "mulheres" else "homens"} e ${if (sexo == "f") "homens" else "mulheres"} adultos. " +
+                "O IMC não separa músculo de gordura: atletas podem dar sobrepeso sem ter. Para crianças, idosos e gestantes as faixas são outras.",
+        )
     }
 }
 
+@Composable
+private fun CaloriasExercicio() {
+    var exercicioId by rememberAjusteTexto("saude.calorias.exercicio", "barra")
+    var peso by rememberTextoSalvo("saude.calorias.peso", "")
+    var medida by rememberTextoSalvo("saude.calorias.medida.$exercicioId", "")
+    var reps by rememberSaveable { mutableStateOf("10") }
+    var carga by rememberSaveable { mutableStateOf("") }
+    var eficiencia by rememberAjusteFloat("saude.calorias.eficiencia", (Contas.EFICIENCIA * 100).toFloat())
+    val e = Contas.exercicios.firstOrNull { it.id == exercicioId } ?: Contas.exercicios.first()
+    val p = peso.numero()?.takeIf { it > 0 }
+    // Medida em centímetros.
+    val m = medida.numero()?.takeIf { it > 0 }?.div(100)
+    val n = reps.numero()?.toInt()?.takeIf { it > 0 }
+    FtColuna {
+        OdGrupoConfig("Exercício") {
+            Contas.exercicios.forEach { x -> OdLinhaOpcao(x.nome, x.id == e.id, { exercicioId = x.id }) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            FtCampo(peso, { peso = it }, "Seu peso", Modifier.weight(1f), numerico = true, sufixo = "kg")
+            FtCampo(reps, { reps = it }, "Repetições", Modifier.weight(1f), numerico = true)
+        }
+        FtCampo(medida, { medida = it }, e.medida, numerico = true, sufixo = "cm")
+        FtCampo(carga, { carga = it }, "Peso extra (colete, mochila), opcional", numerico = true, sufixo = "kg")
+        FtDeslizante("Eficiência do corpo", eficiencia, { eficiencia = it.toInt().toFloat() }, 15f..30f, "${eficiencia.toInt()}%", passos = 14)
+        if (p == null || m == null || n == null) { FtNota("Preencha o peso, a medida e as repetições."); return@FtColuna }
+        val r = Contas.energia(e, p, m, n, carga.numero() ?: 0.0, eficiencia = eficiencia / 100.0)
+        FtPainel(titulo = "Gasto estimado") {
+            OdLeitura(num(r.gastoKcal, 1), unidade = "kcal", tamanho = OdTamanhoLeitura.Destaque)
+            Text("Trabalho mecânico: ${num(r.trabalhoJ, 0)} J (${num(r.trabalhoJ / Contas.JOULES_POR_KCAL, 2)} kcal)", style = OdTema.tipografia.ui, color = OdTema.cores.texto2)
+        }
+        FtNota("É uma estimativa: conta só a energia de subir e descer o corpo. O coração, a respiração e o esforço para se equilibrar gastam mais, que não entra aqui.")
+        FtComoCalcula("Como é a conta", """
+            1. Massa que sobe: ${num(e.fracaoPeso * 100, 0)}% do seu peso no ${e.nome.lowercase()}, mais o peso extra. ${e.explicacao}
+
+            2. Altura que o corpo sobe a cada repetição: ${num(e.fracaoMedida * 100, 0)}% da medida informada.
+
+            3. Trabalho de uma subida: massa × gravidade (9,81 m/s²) × altura, em joules. A descida, freando o corpo, custa mais ou menos um terço da subida.
+
+            4. Trabalho total = (subida + descida) × repetições.
+
+            5. O músculo transforma só uns 20 a 25% da energia dos alimentos em movimento; o resto vira calor. Por isso o gasto do corpo = trabalho ÷ eficiência (padrão: 22%).
+
+            6. 1 kcal = 4.184 J.
+
+            Exemplo: 70 kg na barra com braço de 60 cm sobem 54 cm; uma subida = 70 × 9,81 × 0,54 ≈ 371 J. Com a descida, ≈ 494 J; 10 repetições ≈ 4.940 J de trabalho; ÷ 0,22 ≈ 22.500 J ≈ 5,4 kcal.
+        """.trimIndent())
+    }
+}

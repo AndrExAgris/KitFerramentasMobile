@@ -75,31 +75,6 @@ fun IconeApp(icone: Drawable?) {
 }
 
 @Composable
-private fun UsoPorApp() {
-    val c = LocalContext.current
-    var periodo by rememberSaveable { mutableStateOf(Periodo.Hoje) }
-    var rede by rememberSaveable { mutableStateOf(0) } // 0 tudo, 1 Wi-Fi, 2 móvel
-    val lista by produceState<List<UsoApp>?>(null, periodo) { value = withContext(Dispatchers.IO) { c.usoPorApp(periodo) } }
-    FtColuna {
-        OdSegmentado(Periodo.entries.map { it to it.rotulo }, periodo, { periodo = it })
-        OdSegmentado(listOf(0 to "Tudo", 1 to "Wi-Fi", 2 to "Móvel"), rede, { rede = it })
-        val l = lista
-        if (l == null) { FtNota("Calculando…"); return@FtColuna }
-        fun valor(u: UsoApp) = when (rede) { 1 -> u.wifiBytes; 2 -> u.movelBytes; else -> u.total }
-        val ordenada = l.filter { valor(it) > 0 }.sortedByDescending { valor(it) }
-        FtInfos(null, listOf("Wi-Fi" to formatarBytes(l.sumOf { it.wifiBytes }), "Dados móveis" to formatarBytes(l.sumOf { it.movelBytes })))
-        if (ordenada.isEmpty()) OdEstadoRecurso(OdTipoEstado.Indisponivel, "Sem uso registrado", "Nenhum app usou esta rede no período.")
-        else FtPainel {
-            val max = valor(ordenada.first()).toFloat()
-            ordenada.take(40).forEach { u ->
-                FtBarra(u.nome, valor(u).toFloat(), max, formatarBytes(valor(u)), icone = { IconeApp(c.iconeDoApp(u.pacote)) })
-            }
-        }
-        FtNota("Os números são os mesmos que o Android guarda e mostra em Configurações, separados em blocos de algumas horas.")
-    }
-}
-
-@Composable
 private fun VelocidadeNaBarra() {
     val c = LocalContext.current
     val ativo by ServicoVelocidade.ativo.collectAsState()

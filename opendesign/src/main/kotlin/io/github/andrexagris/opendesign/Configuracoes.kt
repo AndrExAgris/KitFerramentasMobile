@@ -269,7 +269,7 @@ fun OdConteudoAparencia(preferencias: OdPreferencias, aoMudar: (OdPreferencias) 
             OdLinhaAcao("Restaurar aparência padrão", {
                 val antes = p
                 aoMudar(OdPreferencias())
-                toasts?.mostrar("Aparência restaurada.", acao = "Desfazer", aoAgir = { aoMudar(antes) }) // [Projeto Ferramentas] aoAgir nomeado
+                toasts?.mostrar("Aparência restaurada.", acao = "Desfazer", aoAgir = { aoMudar(antes) }) // [Assistente Tabuleiro] aoAgir nomeado: sem o nome, a lambda caía em duracaoMs e não compilava
             }, OdIcones.Restaurar)
         }
     }

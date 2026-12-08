@@ -94,3 +94,30 @@ private fun <T> rememberAjuste(chave: Preferences.Key<T>, padrao: T): MutableSta
 @Composable fun rememberAjusteFloat(chave: String, padrao: Float) = rememberAjuste(floatPreferencesKey(chave), padrao)
 @Composable fun rememberAjusteTexto(chave: String, padrao: String) = rememberAjuste(stringPreferencesKey(chave), padrao)
 @Composable fun rememberAjusteBool(chave: String, padrao: Boolean) = rememberAjuste(booleanPreferencesKey(chave), padrao)
+
+/**
+ * Texto de campo salvo no DataStore. Diferente de rememberAjusteTexto, o valor da tela é local (o campo não perde
+ * letras nem pula o cursor enquanto a gravação acontece); lê o salvo uma vez ao abrir e grava a cada mudança.
+ */
+@Composable
+fun rememberTextoSalvo(chave: String, padrao: String = ""): MutableState<String> {
+    val c = LocalContext.current.applicationContext
+    val escopo = rememberCoroutineScope()
+    val local = remember(chave) { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(chave) {
+        val salvo = c.dataStore.data.first()[stringPreferencesKey(chave)]
+        if (local.value == null) local.value = salvo ?: padrao
+    }
+    return remember(chave) {
+        object : MutableState<String> {
+            override var value: String
+                get() = local.value ?: padrao
+                set(v) {
+                    local.value = v
+                    escopo.launch { c.dataStore.edit { it[stringPreferencesKey(chave)] = v } }
+                }
+            override fun component1() = value
+            override fun component2(): (String) -> Unit = { value = it }
+        }
+    }
+}

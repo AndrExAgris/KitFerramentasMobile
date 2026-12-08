@@ -11,11 +11,14 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /**
  * Uma amostra de uma série temporal (histórico de bateria, pressão, sinal, medições…).
- * serie: nome da série, ex. "bateria". Até quatro valores por amostra; o significado é de cada série.
+ * serie: nome da série, ex. "bateria". Até quatro valores por amostra; o significado é de cada série; null = sem valor.
+ * (Não use Double.NaN: o SQLite grava NaN como NULL, e na versão 1, com colunas NOT NULL, a amostra era recusada.)
  * Tabela genérica de propósito: uma ferramenta nova com histórico não precisa de migração.
  */
 @Entity(tableName = "amostras", indices = [Index("serie", "tempo")])
@@ -23,10 +26,10 @@ data class Amostra(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val serie: String,
     val tempo: Long,
-    val v1: Double = Double.NaN,
-    val v2: Double = Double.NaN,
-    val v3: Double = Double.NaN,
-    val v4: Double = Double.NaN,
+    val v1: Double? = null,
+    val v2: Double? = null,
+    val v3: Double? = null,
+    val v4: Double? = null,
     val texto: String? = null,
 )
 
@@ -85,7 +88,7 @@ interface ItensDao {
     suspend fun apagar(id: Long)
 }
 
-@Database(entities = [Amostra::class, ItemSalvo::class], version = 1, exportSchema = true)
+@Database(entities = [Amostra::class, ItemSalvo::class], version = 2, exportSchema = true)
 abstract class BancoDados : RoomDatabase() {
     abstract fun amostras(): AmostrasDao
     abstract fun itens(): ItensDao
@@ -93,7 +96,7 @@ abstract class BancoDados : RoomDatabase() {
     companion object {
         @Volatile private var instancia: BancoDados? = null
         fun de(contexto: Context): BancoDados = instancia ?: synchronized(this) {
-            instancia ?: Room.databaseBuilder(contexto.applicationContext, BancoDados::class.java, "ferramentas.db").build().also { instancia = it }
+            instancia ?: Room.databaseBuilder(contexto.applicationContext, BancoDados::class.java, "ferramentas.db").addMigrations(MIGRACAO_1_2).build().also { instancia = it }
         }
     }
 }
@@ -114,4 +117,15 @@ object Tipos {
     const val SAUDE_BATERIA = "saude-bateria"
     const val APPS_REDE = "apps-rede"
     const val SITIO = "sitio"
+}
+
+/** Versão 2: v1..v4 aceitam NULL (sem valor). Recria a tabela mantendo as amostras. */
+val MIGRACAO_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `amostras_nova` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `serie` TEXT NOT NULL, `tempo` INTEGER NOT NULL, `v1` REAL, `v2` REAL, `v3` REAL, `v4` REAL, `texto` TEXT)")
+        db.execSQL("INSERT INTO `amostras_nova` (`id`, `serie`, `tempo`, `v1`, `v2`, `v3`, `v4`, `texto`) SELECT `id`, `serie`, `tempo`, `v1`, `v2`, `v3`, `v4`, `texto` FROM `amostras`")
+        db.execSQL("DROP TABLE `amostras`")
+        db.execSQL("ALTER TABLE `amostras_nova` RENAME TO `amostras`")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_amostras_serie_tempo` ON `amostras` (`serie`, `tempo`)")
+    }
 }

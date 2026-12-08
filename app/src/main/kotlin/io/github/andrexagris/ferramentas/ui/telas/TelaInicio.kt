@@ -39,9 +39,13 @@ import io.github.andrexagris.ferramentas.catalogo.disponivel
 import io.github.andrexagris.ferramentas.ui.EstadoApp
 import io.github.andrexagris.ferramentas.ui.FtIcones
 import io.github.andrexagris.ferramentas.ui.componentes.FtAviso
-import io.github.andrexagris.ferramentas.ui.componentes.FtCartaoGrupo
+import io.github.andrexagris.ferramentas.ui.componentes.FtAtalho
+import io.github.andrexagris.ferramentas.ui.componentes.FtCartaoGrade
+import io.github.andrexagris.ferramentas.ui.componentes.FtGrade2
+import io.github.andrexagris.ferramentas.ui.componentes.corGrupo
+import io.github.andrexagris.ferramentas.ui.componentes.quantidadeFerramentas
+import io.github.andrexagris.ferramentas.ui.icone
 import io.github.andrexagris.opendesign.OdEspacos
-import io.github.andrexagris.opendesign.OdGrade
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdRaios
 import io.github.andrexagris.opendesign.OdTelaApp
@@ -70,26 +74,33 @@ fun TelaInicio(
                 Text("$funcionam ferramentas funcionam neste $aparelho", style = OdTema.tipografia.ui, color = OdTema.cores.texto2)
                 CampoBuscaFalso(aoBuscar)
             }
-            val recentes = estado.visiveis(estado.recentes.mapNotNull { Catalogo.porId(it) }).take(8)
-            if (recentes.isNotEmpty()) FileiraAtalhos("Usadas recentemente", recentes, aoAbrirFerramenta)
+            val recentes = estado.visiveis(estado.recentes.mapNotNull { Catalogo.porId(it) }).take(4)
+            if (recentes.isNotEmpty()) Column(Modifier.padding(horizontal = OdMedidas.gradeMargemCompacta), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                Titulo("Usadas por último", margem = false)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+                    recentes.forEach { f -> FtAtalho(f.icone, corGrupo(f.grupo), f.nome, { aoAbrirFerramenta(f) }, Modifier.weight(1f)) }
+                    repeat(4 - recentes.size) { Box(Modifier.weight(1f)) }
+                }
+            }
             val favoritas = estado.visiveis(Catalogo.ferramentas.filter { estado.favorita(it) })
-            if (favoritas.isNotEmpty()) FileiraAtalhos("Favoritas", favoritas, aoAbrirFerramenta)
-            Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
-                Titulo("Grupos")
-                OdGrade {
-                    Grupo.entries.forEach { g ->
-                        val todas = Catalogo.doGrupo(g)
-                        val visiveis = estado.visiveis(todas)
-                        if (visiveis.isEmpty()) return@forEach
-                        celula(compacta = 2, media = 2, expandida = 3) {
-                            FtCartaoGrupo(
-                                grupo = g,
-                                total = visiveis.size,
-                                indisponiveis = if (estado.soDisponiveis) 0 else estado.indisponiveis(todas),
-                                aoClicar = { aoAbrirGrupo(g) },
-                            )
-                        }
-                    }
+            if (favoritas.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+                Titulo("Favoritas")
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = OdMedidas.gradeMargemCompacta),
+                    horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1),
+                ) {
+                    favoritas.forEach { f -> FtAtalho(f.icone, corGrupo(f.grupo), f.nome, { aoAbrirFerramenta(f) }, Modifier.width(84.dp)) }
+                }
+            }
+            Column(Modifier.padding(horizontal = OdMedidas.gradeMargemCompacta), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+                Titulo("Grupos", margem = false)
+                val grupos = Grupo.entries.filter { estado.visiveis(Catalogo.doGrupo(it)).isNotEmpty() }
+                FtGrade2(grupos) { g, m ->
+                    val todas = Catalogo.doGrupo(g)
+                    val total = estado.visiveis(todas).size
+                    val indisponiveis = if (estado.soDisponiveis) 0 else estado.indisponiveis(todas)
+                    val detalhe = quantidadeFerramentas(total) + if (indisponiveis > 0) ", $indisponiveis indisponíve${if (indisponiveis == 1) "l" else "is"}" else ""
+                    FtCartaoGrade(g.icone, corGrupo(g), g.nome, "${g.descricao}\n$detalhe", { aoAbrirGrupo(g) }, m)
                 }
             }
             val escondidas = estado.escondidas(Catalogo.ferramentas)
@@ -108,10 +119,10 @@ fun TelaInicio(
 }
 
 @Composable
-private fun Titulo(texto: String) {
+private fun Titulo(texto: String, margem: Boolean = true) {
     Text(
-        texto, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto,
-        modifier = Modifier.padding(horizontal = OdMedidas.gradeMargemCompacta).semantics { heading() },
+        texto, style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto2,
+        modifier = Modifier.padding(horizontal = if (margem) OdMedidas.gradeMargemCompacta else 0.dp).semantics { heading() },
     )
 }
 
@@ -127,36 +138,5 @@ private fun CampoBuscaFalso(aoBuscar: () -> Unit) {
     ) {
         Icon(FtIcones.Search, null, Modifier.size(20.dp), tint = c.texto2)
         Text("Buscar ferramenta", style = OdTema.tipografia.ui.copy(fontSize = OdTema.tipografia.uiSubtitulo.fontSize), color = c.texto2)
-    }
-}
-
-/** Fileira que rola para o lado com cartões pequenos de ferramenta (ícone e nome). */
-@Composable
-private fun FileiraAtalhos(titulo: String, ferramentas: List<Ferramenta>, aoAbrir: (Ferramenta) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
-        Titulo(titulo)
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = OdMedidas.gradeMargemCompacta),
-            horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2),
-        ) {
-            ferramentas.forEach { f -> CartaoAtalho(f) { aoAbrir(f) } }
-        }
-    }
-}
-
-@Composable
-private fun CartaoAtalho(f: Ferramenta, aoClicar: () -> Unit) {
-    val c = OdTema.cores
-    val forma = RoundedCornerShape(OdRaios.painel)
-    Column(
-        Modifier.width(112.dp).clip(forma).background(c.superficie).border(OdMedidas.bordaFina, c.borda, forma)
-            .clickable(role = Role.Button, onClick = aoClicar).semantics(mergeDescendants = true) { contentDescription = "Abrir ${f.nome}" }
-            .padding(OdEspacos.e3),
-        verticalArrangement = Arrangement.spacedBy(OdEspacos.e2),
-    ) {
-        Box(Modifier.size(36.dp).background(c.primaria.fundo, RoundedCornerShape(OdRaios.controle)), contentAlignment = Alignment.Center) {
-            Icon(f.icone, null, Modifier.size(20.dp), tint = c.primaria.texto)
-        }
-        Text(f.nome, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.Medium), color = c.texto, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

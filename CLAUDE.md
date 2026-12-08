@@ -3,13 +3,13 @@
 Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/code/KitFerramentasMobile` (antes `ProjetoFerramentas`/`ProjetoFerramenta`). O app se chama **Ferramentas** (`io.github.andrexagris.ferramentas`). O `BRIEFING.md` é histórico e ainda usa o nome antigo da pasta, "Projeto Ferramentas"; as marcas `[Projeto Ferramentas]` na cópia do Open Design ficam como estão.
 
 
-App Android nativo (Kotlin + Jetpack Compose) com 133 ferramentas que usam sensores, rádios e APIs do celular. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
+App Android nativo (Kotlin + Jetpack Compose) com 156 ferramentas: as que usam sensores, rádios e APIs do celular e, desde a v0.5.0, calculadoras e ferramentas de texto. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
 
 ## Resumo do briefing
 
 - **Aparelhos-alvo:** Galaxy S20 FE (Android 13, `minSdk` 33) e Galaxy A24 (Android 15+). Os dois têm que funcionar. APIs do Android 14+ atrás de checagem de versão.
 - **Ferramentas para aparelhos futuros** (barômetro, UWB, infravermelho, profundidade) entram no catálogo e aparecem em cinza com o motivo.
-- **Navegação:** uma Activity, Navigation Compose. Barra inferior com Início (grade dos 14 grupos), Favoritos, Buscar e Mais (Configurações: Aparência primeiro, depois as opções do app, Sobre no fim). Caminho: Início → grupo → lista por seção → ferramenta, com Voltar funcionando em cada passo.
+- **Navegação:** uma Activity, Navigation Compose. Barra inferior com Início (grade dos 16 grupos), Favoritos, Buscar e Mais (Configurações: Aparência primeiro, depois as opções do app, Sobre no fim). Caminho: Início → grupo → lista por seção → ferramenta, com Voltar funcionando em cada passo.
 - **Dados:** DataStore para preferências, Room para históricos, exportação em CSV.
 - **Segundo plano:** foreground service para medições longas, WorkManager para tarefas periódicas (mínimo 15 min).
 - **Concorrência:** coroutines e Flow; cada sensor exposto como `Flow`.
@@ -24,7 +24,7 @@ App Android nativo (Kotlin + Jetpack Compose) com 133 ferramentas que usam senso
 app/src/main/kotlin/io/github/andrexagris/ferramentas/
   MainActivity.kt              enableEdgeToEdge + OpenDesignTema; teclas físicas para as ferramentas
   FerramentasApp.kt            canais de notificação, lanterna, agenda a tarefa periódica se preciso
-  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (133), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
+  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (156), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
   base/                        infraestrutura comum das ferramentas:
     Sensores.kt                  fluxoSensor/rememberSensor (sensores como Flow), Serie (com instante de cada ponto), MinMax, orientação
     Permissoes.kt                PortaPermissoes (explica antes de pedir), rememberComPermissao (opcionais)
@@ -36,20 +36,24 @@ app/src/main/kotlin/io/github/andrexagris/ferramentas/
     Camera.kt                    VistaCamera (CameraX: preview, análise, captura, Camera2 manual)
     Nfc.kt                       LeitorNfc (modo leitor enquanto a tela está aberta), hex
     Bateria.kt, Rede.kt, UsoDados.kt, Lanterna.kt, Codigos.kt (ZXing), Teclas.kt, Notificacoes.kt, Util.kt (CSV, compartilhar, formatos)
-  dados/Banco.kt               Room: Amostra (série temporal genérica) e ItemSalvo (listas salvas); sem migração para ferramenta nova
-  dados/PreferenciasApp.kt     DataStore: favoritos, filtro e ajustes por ferramenta (rememberAjusteFloat/Texto/Bool)
+  logica/                      código puro e testado (LogicaTest): Calculadora, Financas, Datas (feriados), Contas (estatística, formas, IMC, exercício, cozinha), Churrasco, Textos (estilos, cifras, Morse), Afinacao (notas e instrumentos)
+  dados/Banco.kt               Room: Amostra (série temporal genérica; v1..v4 anuláveis, null = sem valor) e ItemSalvo (listas salvas); versão 2 (MIGRACAO_1_2)
+  dados/PreferenciasApp.kt     DataStore: favoritos, recentes, filtro e ajustes por ferramenta (rememberAjusteFloat/Texto/Bool; rememberTextoSalvo para campos de texto)
   servicos/                    ServicoMedicao (standby, trajeto, log celular, teste de saúde), ServicoVelocidade, ServicoVpnDns,
                                Coleta.kt (MotorGps/MotorBateria/MotorWifi contados por dono, ServicoColeta), TesteSaude.kt,
-                               TrabalhoPeriodico (WorkManager, 15 min), Blocos (painel rápido), AtividadeGatilho (NFC)
+                               TrabalhoPeriodico (WorkManager, 15 min; registrarBateria), Blocos (painel rápido), AtividadeGatilho (NFC),
+                               ServicoSeletorCor (marcador sobre outros apps + MediaProjection)
   widgets/                     Glance: bateria e lanterna
   ui/App.kt                    NavHost: um grafo por aba
   ui/ferramentas/Registro.kt   id do catálogo → tela (TelaDeFerramenta); um mapa por grupo
-  ui/ferramentas/Kit.kt        FtColuna, FtPainel, FtInfos, FtCampo, FtBotaoMedir, FtDeslizante, FtBarra, FtAvisoVolume, LocalToasts
+  ui/ferramentas/Kit.kt        FtColuna, FtPainel, FtInfos, FtCampo, FtBotaoMedir, FtDeslizante, FtBarra, FtAvisoVolume, FtResultado (toque copia),
+                               FtComoCalcula (folha "Como é a conta"), FtLinhaMarcar, FtTituloSecao, LocalToasts
+  ui/componentes/Cartoes.kt    corGrupo, FtQuadroIcone, FtCartaoGrade, FtGrade2, FtAtalho (a grade de cartões de Início, grupos e favoritos)
   ui/ferramentas/Graficos.kt   FtGraficoAoVivo, FtGraficoHistorico, FtGraficoBarras, GraficoBase (eixos, unidades, tempo)
   ui/ferramentas/<grupo>/      as telas das ferramentas de cada grupo
   ui/telas/                    Início, Grupo, Favoritos, Buscar, Ferramenta, Licenças
 app/src/main/assets/           licencas/ (textos exibidos no app), tessdata/por.traineddata (OCR), mapa/paises.geojson (Natural Earth)
-opendesign/                    cópia do módulo Compose do Open Design
+opendesign/                    cópia do módulo Compose do Open Design (src sincronizado por ferramentas/sincronizar_opendesign.sh)
 ferramentas/gerar_icones.py    gera ui/FtIcones.kt
 ferramentas/simplificar_mapa.py gera assets/mapa/paises.geojson a partir do Natural Earth
 ferramentas/criar_chave.sh     cria a chave de assinatura e os segredos do GitHub (uma vez)
@@ -79,11 +83,11 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 
 ## Open Design
 
-- **Origem da cópia em `opendesign/`:** pacote `open-design-1.1.zip` (pasta `../open-design-1.1/open-design/android/opendesign/`), copiado em 22/11/2026. Nada em `../open-design-1.1/` é editado; quando o design system mudar, copie de novo e reaplique os ajustes abaixo.
-- **Ajustes feitos na cópia** (marcados com `[Projeto Ferramentas]` no código, nenhum muda o visual):
+- **Origem da cópia em `opendesign/`:** `../open-design-1.1/open-design/android/opendesign/`. O `src` vem inteiro por `bash ferramentas/sincronizar_opendesign.sh` (o mesmo script do Assistente de Tabuleiro); o `build.gradle.kts` daqui fica. Componente novo do design system nasce lá (com a marca `[Projeto Ferramentas]` ou `[Assistente Tabuleiro]`) e chega por esse script; não edite `opendesign/src` à mão. Última sincronia: 07/12/2026 (trouxe `rememberOdPreferencias(padrao = …)`, usado para o tema escuro padrão).
+- **Ajustes no `build.gradle.kts` da cópia** (marcados com `[Projeto Ferramentas]`, nenhum muda o visual; o script não mexe neles):
   - `opendesign/build.gradle.kts`: sem o plugin `org.jetbrains.kotlin.android` (o AGP 9 traz o Kotlin embutido e recusa o plugin) e `compileSdk` 37.2 (era 36; o Compose 1.13 pede 37.1+).
   - `opendesign/build.gradle.kts`: o BOM do Compose vem de `libs.androidx.compose.bom` (o mesmo do app; era 2025.08.00). Compilado contra o BOM antigo, o módulo chamava uma assinatura velha do `ModalBottomSheet` e o app fechava com `NoSuchMethodError` ao abrir qualquer `OdFolhaInferior` (botão de informações das ferramentas, v0.2.0).
-  - `Configuracoes.kt` linha 272: `toasts?.mostrar(…, aoAgir = { … })` com argumento nomeado. Sem o nome, a lambda caía no parâmetro `duracaoMs` e não compilava. Cuidado com o mesmo padrão no app: o exemplo da documentação (`mostrar("…", acao = "Desfazer") { … }`) não compila.
+  - Cuidado com `toasts.mostrar(…)`: o exemplo da documentação (`mostrar("…", acao = "Desfazer") { … }`) não compila, porque a lambda cai no parâmetro `duracaoMs`; use `aoAgir = { … }` com nome (como em `Configuracoes.kt`).
 - O pacote está em `../open-design-1.1/open-design/` (o briefing fala em `../open-design/`). O script de ícones acha qualquer `../open-design*/`.
 
 ### Regras de design
@@ -132,6 +136,21 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Categorias:** Lanterna avançada e Gerador de códigos ficam em Utilidades (os ids continuam `camera.*` para não perder favoritos). Utilidades tem as seções Tempo e contagem, Na tela e Ferramentas.
 - **Ícone:** fundo escuro (`od_laranja_sobre`) com a caixa de ferramentas em laranja.
 
-## Situação (v0.4.0)
+## Regras da v0.5.0
 
-Todas as 133 ferramentas têm tela funcional. A v0.4.0 abriu as 133 no emulador Android 15 sem travar; o mapa foi testado com internet, baixando uma região e sem internet (região baixada e mapa-múndi). Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.
+- **Visual:** tema escuro por padrão (`PREFERENCIAS_PADRAO` em `MainActivity`); grade de cartões em duas colunas (`ui/componentes/Cartoes.kt`) como nos apps Jogos e Assistente de Tabuleiro, ícone num quadro com a cor do grupo (`corGrupo`).
+- **Grupos novos:** Calculadoras (Contas, Datas, Dinheiro, Conversões, Cozinha e festa) e Texto (Estilo, Cifras e códigos, Ler e analisar). IMC e calorias ficam em Saúde > Contas. O conversor de unidades mudou para Calculadoras (o id continua `utilidades.conversor`).
+- **Saíram:** frequência cardíaca (câmera e sensor), contador de repetições e pêndulo (estão em `removidasNaoVoltam` do teste). Saúde só fica com o que é conta simples ou sensor que os aparelhos têm.
+- **Conta nova:** lógica em `logica/` (sem Android) com teste em `LogicaTest.kt`; a tela só chama. Explique estimativas com `FtComoCalcula`.
+- **Campos de texto salvos:** `rememberTextoSalvo` (estado local, grava a cada mudança). `rememberAjusteTexto` relê o DataStore e faz o cursor pular.
+- **Internet sob demanda:** índices do Banco Central (API SGS, séries 4389, 432 e 195) só ao tocar em Atualizar; guarda o último valor com a data. Nada busca sozinho.
+- **Banco:** nunca grave `Double.NaN` (o SQLite troca por NULL); use `null`. Foi o que impedia o histórico da bateria em aparelhos sem corrente e a tendência da pressão sempre. Erros da tarefa periódica vão para o log (`TrabalhoPeriodico`).
+- **Histórico em segundo plano:** o WorkManager pode atrasar horas com a economia de bateria; a tela grava ao ligar e enquanto aberta, mostra a última leitura e oferece "Liberar da economia de bateria" (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`). Samsung: "Apps em suspensão profunda".
+- **Câmera nas ferramentas de luz:** fonte escolhida (sensor, traseira, frontal) com a câmera em uso escrita sobre a prévia; EV pela exposição da câmera (`AjustesCamera2.aoResultado`).
+- **Seletor de cor na tela:** `ServicoSeletorCor` (tipo `mediaProjection`, `startForeground` antes de `getMediaProjection`, callback registrado antes da tela virtual). O marcador tem o miolo vazado para a captura ler o pixel de baixo. Testado no emulador Android 15.
+- **Afinador:** `som/Afinador.kt`, abas embaixo (Cromático e Corda a corda); notas em letras (C D E…), instrumentos em `logica/Afinacao`.
+- **Futuro (não fazer ainda):** scanner de documentos com a câmera (correção de perspectiva, várias páginas).
+
+## Situação (v0.5.0)
+
+Todas as 156 ferramentas têm tela funcional. Na v0.5.0, as telas novas e mudadas foram abertas uma a uma no emulador (seletor de cor na tela de ponta a ponta no Android 15; uso de dados, afinador, luxímetro pela câmera e histórico da bateria com a migração do banco no Android 13); a varredura das 156 foi interrompida por falta de memória na máquina, sem travamento registrado até ali, e precisa ser refeita. Antes, a v0.4.0 abriu as 133 no emulador Android 15 sem travar; o mapa foi testado com internet, baixando uma região e sem internet (região baixada e mapa-múndi). Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.

@@ -34,11 +34,16 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Teste de standby: mantém só o processador acordado para ler a corrente no intervalo escolhido. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Pedido só no Histórico da bateria, quando a pessoa toca em "Liberar da economia de bateria". -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Avisos e medições longas. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- Seletor de cor no modo tela: marcador sobre os outros apps (a pessoa libera nas configurações). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Acessos especiais (liberados pela pessoa nas configurações do Android). -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
@@ -116,6 +121,10 @@
                 android:value="Coleta que a pessoa liga em cada ferramenta (GPS, corrente da bateria) para os dados estarem prontos ao abrir o app." />
         </service>
 
+        <service
+            android:name=".servicos.ServicoSeletorCor"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
         <service
             android:name=".servicos.ServicoVelocidade"
             android:exported="false"

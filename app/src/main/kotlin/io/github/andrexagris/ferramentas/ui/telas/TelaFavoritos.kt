@@ -13,9 +13,12 @@ import io.github.andrexagris.ferramentas.catalogo.Ferramenta
 import io.github.andrexagris.ferramentas.ui.EstadoApp
 import io.github.andrexagris.ferramentas.ui.FtIcones
 import io.github.andrexagris.ferramentas.ui.componentes.FtAviso
-import io.github.andrexagris.ferramentas.ui.componentes.FtLinhaFerramenta
+import io.github.andrexagris.ferramentas.ui.componentes.FtBotaoFavorito
+import io.github.andrexagris.ferramentas.ui.componentes.FtCartaoGrade
+import io.github.andrexagris.ferramentas.ui.componentes.FtGrade2
+import io.github.andrexagris.ferramentas.ui.componentes.corGrupo
+import io.github.andrexagris.ferramentas.catalogo.Disponibilidade
 import io.github.andrexagris.opendesign.OdEspacos
-import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdTelaApp
 
@@ -40,13 +43,13 @@ fun TelaFavoritos(estado: EstadoApp, aoAbrirFerramenta: (Ferramenta) -> Unit, ba
                     "Seus favoritos não funcionam neste aparelho e o filtro \"Só o que funciona aqui\" está ligado.",
                     acao = "Mostrar todas", aoAgir = { estado.definirSoDisponiveis(false) },
                 )
-                else -> OdGrupoConfig(null) {
-                    visiveis.forEach { f ->
-                        FtLinhaFerramenta(
-                            f, estado.disponibilidade(f), favorita = true,
-                            aoAbrir = { aoAbrirFerramenta(f) }, aoAlternarFavorito = { estado.alternarFavorito(f.id) }, comContexto = true,
-                        )
-                    }
+                else -> FtGrade2(visiveis) { f, m ->
+                    val indisponivel = estado.disponibilidade(f) as? Disponibilidade.Indisponivel
+                    FtCartaoGrade(
+                        f.icone, corGrupo(f.grupo), f.nome, indisponivel?.motivo ?: "${f.grupo.nome} · ${f.secao}", { aoAbrirFerramenta(f) }, m,
+                        indisponivel = indisponivel != null,
+                        canto = { FtBotaoFavorito(true, { estado.alternarFavorito(f.id) }, f.nome) },
+                    )
                 }
             }
         }

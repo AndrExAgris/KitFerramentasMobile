@@ -47,43 +47,6 @@ import io.github.andrexagris.opendesign.OdTipoChip
 /** "1 ferramenta", "12 ferramentas". */
 fun quantidadeFerramentas(n: Int): String = if (n == 1) "1 ferramenta" else "$n ferramentas"
 
-/**
- * Cartão de um grupo na grade do Início: ícone, nome e quantidade de ferramentas.
- * indisponiveis > 0 acrescenta a contagem em texto (estado nunca só por cor).
- */
-@Composable
-fun FtCartaoGrupo(grupo: Grupo, total: Int, indisponiveis: Int, aoClicar: () -> Unit, modifier: Modifier = Modifier) {
-    val c = OdTema.cores
-    val t = OdTema.tipografia
-    val forma = RoundedCornerShape(OdRaios.painel)
-    val detalhe = quantidadeFerramentas(total) + if (indisponiveis > 0) ", $indisponiveis indisponíve${if (indisponiveis == 1) "l" else "is"}" else ""
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .clip(forma)
-            .background(c.superficie)
-            .border(OdMedidas.bordaFina, c.borda, forma)
-            .clickable(role = Role.Button, onClick = aoClicar)
-            .semantics(mergeDescendants = true) { contentDescription = "${grupo.nome}, $detalhe" }
-            .padding(OdEspacos.e3 * OdTema.densidade.fator),
-        horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(40.dp).background(c.secundaria.fundo, RoundedCornerShape(OdRaios.controle)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(grupo.icone, null, Modifier.size(22.dp), tint = c.secundaria.texto)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(grupo.nome, style = t.uiMedio.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.texto, maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(detalhe, style = t.uiPequeno, color = c.texto2, maxLines = 2)
-        }
-    }
-}
-
 /** Estrela de favorito: traço quando não é favorita, preenchida quando é. O leitor de tela fala a ação. */
 @Composable
 fun FtBotaoFavorito(favorita: Boolean, aoAlternar: () -> Unit, nome: String) {

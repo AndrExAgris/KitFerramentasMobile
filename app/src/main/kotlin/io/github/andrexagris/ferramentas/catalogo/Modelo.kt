@@ -6,22 +6,24 @@ import android.hardware.Sensor
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 
-/** Os 14 grupos da tela Início, com as seções de cada um. */
-enum class Grupo(val id: String, val nome: String, val secoes: List<String>) {
-    Bateria("bateria", "Bateria", listOf("Ao vivo", "Saúde", "Testes", "Histórico")),
-    Internet("internet", "Internet", listOf("Uso de dados", "Wi-Fi", "Diagnóstico")),
-    Sinais("sinais", "Sinais", listOf("Rede celular", "Bluetooth", "Outros rádios")),
-    Nfc("nfc", "NFC", listOf("Ler", "Gravar", "Proteger", "Avançado", "Automação")),
-    Localizacao("localizacao", "Localização", listOf("Mapa", "Posição", "Direção", "Trajeto")),
-    Medicao("medicao", "Medição", listOf("Tela", "Inclinação", "Distância e altura")),
-    Movimento("movimento", "Movimento", listOf("Sensores", "Experimentos")),
-    Ambiente("ambiente", "Ambiente", listOf("Magnetismo", "Luz", "Clima")),
-    Som("som", "Som", listOf("Medir", "Música", "Gerar", "Testes", "Experimentos")),
-    Camera("camera", "Câmera", listOf("Códigos", "Imagem", "Documentos", "Flash")),
-    Saude("saude", "Saúde", listOf("Coração", "Atividade")),
-    Aparelho("aparelho", "Aparelho", listOf("Informações", "Testes", "Desempenho", "Uso e armazenamento")),
-    Estatistica("estatistica", "Estatística", listOf("Probabilidade")),
-    Utilidades("utilidades", "Utilidades", listOf("Tempo e contagem", "Na tela", "Ferramentas"));
+/** Os 16 grupos da tela Início, com as seções de cada um e um resumo curto para o cartão. */
+enum class Grupo(val id: String, val nome: String, val secoes: List<String>, val descricao: String) {
+    Bateria("bateria", "Bateria", listOf("Ao vivo", "Saúde", "Testes", "Histórico"), "Nível, saúde e testes"),
+    Internet("internet", "Internet", listOf("Uso de dados", "Wi-Fi", "Diagnóstico"), "Uso de dados, Wi-Fi e diagnóstico"),
+    Sinais("sinais", "Sinais", listOf("Rede celular", "Bluetooth", "Outros rádios"), "Rede celular e Bluetooth"),
+    Nfc("nfc", "NFC", listOf("Ler", "Gravar", "Proteger", "Avançado", "Automação"), "Ler e gravar tags"),
+    Localizacao("localizacao", "Localização", listOf("Mapa", "Posição", "Direção", "Trajeto"), "Mapa, GPS e bússola"),
+    Medicao("medicao", "Medição", listOf("Tela", "Inclinação", "Distância e altura"), "Régua, nível e altura"),
+    Movimento("movimento", "Movimento", listOf("Sensores"), "Acelerômetro, giroscópio e andares"),
+    Ambiente("ambiente", "Ambiente", listOf("Magnetismo", "Luz", "Clima"), "Luz, metais e clima"),
+    Som("som", "Som", listOf("Medir", "Música", "Gerar", "Testes", "Experimentos"), "Decibéis, afinador e espectro"),
+    Camera("camera", "Câmera", listOf("Códigos", "Imagem", "Documentos", "Flash"), "Códigos, cores e OCR"),
+    Saude("saude", "Saúde", listOf("Atividade", "Contas"), "Passos, IMC e calorias de exercício"),
+    Aparelho("aparelho", "Aparelho", listOf("Informações", "Testes", "Desempenho", "Uso e armazenamento"), "Hardware, testes e apps"),
+    Calculadoras("calculadoras", "Calculadoras", listOf("Contas", "Datas", "Dinheiro", "Conversões", "Cozinha e festa"), "Contas, datas, juros e churrasco"),
+    Texto("texto", "Texto", listOf("Estilo", "Cifras e códigos", "Ler e analisar"), "Letras, cifras, Morse e voz"),
+    Estatistica("estatistica", "Estatística", listOf("Probabilidade"), "Dados, moedas e cartas"),
+    Utilidades("utilidades", "Utilidades", listOf("Tempo e contagem", "Na tela", "Anotações", "Ferramentas"), "Cronômetro, quadro e teleprompter");
 
     companion object {
         fun deId(id: String?): Grupo? = entries.firstOrNull { it.id == id }

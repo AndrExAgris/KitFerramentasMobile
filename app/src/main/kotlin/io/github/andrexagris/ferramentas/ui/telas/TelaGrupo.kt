@@ -13,14 +13,21 @@ import io.github.andrexagris.ferramentas.catalogo.Ferramenta
 import io.github.andrexagris.ferramentas.catalogo.Grupo
 import io.github.andrexagris.ferramentas.ui.EstadoApp
 import io.github.andrexagris.ferramentas.ui.componentes.FtAviso
-import io.github.andrexagris.ferramentas.ui.componentes.FtLinhaFerramenta
+import io.github.andrexagris.ferramentas.ui.componentes.FtBotaoFavorito
+import io.github.andrexagris.ferramentas.ui.componentes.FtCartaoGrade
+import io.github.andrexagris.ferramentas.ui.componentes.FtGrade2
+import io.github.andrexagris.ferramentas.ui.componentes.corGrupo
+import io.github.andrexagris.ferramentas.catalogo.Disponibilidade
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.ferramentas.ui.icone
 import io.github.andrexagris.opendesign.OdEspacos
-import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdTelaApp
 
-/** Ferramentas de um grupo, divididas por seção. */
+/** Ferramentas de um grupo, divididas por seção, em cartões de 2 colunas (como no Minijogos). */
 @Composable
 fun TelaGrupo(
     grupo: Grupo,
@@ -43,13 +50,17 @@ fun TelaGrupo(
                     acao = "Mostrar todas", aoAgir = { estado.definirSoDisponiveis(false) },
                 )
             }
+            val cor = corGrupo(grupo)
             grupo.secoes.forEach { secao ->
                 val daSecao = visiveis.filter { it.secao == secao }
-                if (daSecao.isNotEmpty()) OdGrupoConfig(secao) {
-                    daSecao.forEach { f ->
-                        FtLinhaFerramenta(
-                            f, estado.disponibilidade(f), estado.favorita(f),
-                            aoAbrir = { aoAbrirFerramenta(f) }, aoAlternarFavorito = { estado.alternarFavorito(f.id) },
+                if (daSecao.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+                    Text(secao, style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto2, modifier = Modifier.semantics { heading() })
+                    FtGrade2(daSecao) { f, m ->
+                        val indisponivel = estado.disponibilidade(f) as? Disponibilidade.Indisponivel
+                        FtCartaoGrade(
+                            f.icone, cor, f.nome, indisponivel?.motivo ?: f.descricao, { aoAbrirFerramenta(f) }, m,
+                            indisponivel = indisponivel != null,
+                            canto = { FtBotaoFavorito(estado.favorita(f), { estado.alternarFavorito(f.id) }, f.nome) },
                         )
                     }
                 }

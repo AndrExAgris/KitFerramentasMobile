@@ -65,6 +65,15 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdInstrumento
 import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdSegmentado
+import io.github.andrexagris.ferramentas.dados.rememberAjusteBool
+import io.github.andrexagris.ferramentas.base.exportarCsv
+import io.github.andrexagris.opendesign.OdGrupoConfig
+import io.github.andrexagris.opendesign.OdLinhaAcao
+import io.github.andrexagris.opendesign.OdLinhaConfig
+import io.github.andrexagris.opendesign.OdLinhaInterruptor
+import androidx.compose.runtime.rememberUpdatedState
+import kotlin.math.abs
+import kotlin.math.log2
 import io.github.andrexagris.opendesign.OdSinal
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
@@ -130,11 +139,35 @@ private fun Decibelimetro() {
     }
 }
 
+/** Os maiores picos locais do espectro entre fMin e fMax, separados por pelo menos 1/6 de oitava. */
+private fun picosPrincipais(esp: DoubleArray, tamanho: Int, fMin: Double, fMax: Double, quantos: Int = 5): List<Pair<Double, Double>> {
+    val k0 = (fMin * tamanho / TAXA_AUDIO).toInt().coerceAtLeast(2)
+    val k1 = (fMax * tamanho / TAXA_AUDIO).toInt().coerceAtMost(esp.size - 2)
+    val candidatos = (k0..k1).filter { esp[it] > esp[it - 1] && esp[it] >= esp[it + 1] }.sortedByDescending { esp[it] }
+    val escolhidos = mutableListOf<Pair<Double, Double>>()
+    for (k in candidatos) {
+        // Interpolação parabólica para a frequência ficar entre as raias da FFT.
+        val a = esp[k - 1]; val b = esp[k]; val cc = esp[k + 1]
+        val d = (a - cc) / (2 * (a - 2 * b + cc)).let { if (it == 0.0) 1.0 else it }
+        val f = (k + d.coerceIn(-0.5, 0.5)) * TAXA_AUDIO / tamanho
+        if (escolhidos.none { abs(log2(it.first / f)) < 1.0 / 6 }) escolhidos += f to 20 * log10(b.coerceAtLeast(1e-9))
+        if (escolhidos.size == quantos) break
+    }
+    return escolhidos
+}
+
 @Composable
 private fun Espectro() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val tamanho = 4096
     var esp by remember { mutableStateOf(DoubleArray(tamanho / 2)) }
-    var pico by remember { mutableStateOf(0.0 to 0.0) }
+    var maximos by remember { mutableStateOf<DoubleArray?>(null) }
+    var pausado by remember { mutableStateOf(false) }
+    var segurarMax by rememberAjusteBool("som.espectro.maximos", false)
+    var suavizar by rememberAjusteBool("som.espectro.suavizar", true)
+    var faixa by rememberSaveable { mutableIntStateOf(16000) }
+    val fMin = if (faixa <= 1000) 20.0 else 30.0
+    val fMax = faixa.toDouble()
     val largura = 256
     val altura = 160
     val bitmap = remember { Bitmap.createBitmap(largura, altura, Bitmap.Config.ARGB_8888) }
@@ -142,53 +175,88 @@ private fun Espectro() {
     val c = OdTema.cores
     val corFundo = c.superficie.toArgb()
     val corForte = c.secundaria.cor
+    val corMax = c.graficoResultante
+    val pausadoAgora by rememberUpdatedState(pausado)
+    val estado by rememberUpdatedState(Triple(fMin, fMax, suavizar))
+    val segurar by rememberUpdatedState(segurarMax)
+    LaunchedEffect(faixa) { bitmap.eraseColor(corFundo); maximos = null; versao++ }
     LaunchedEffect(Unit) {
         bitmap.eraseColor(corFundo)
         fluxoMicrofone(tamanho).collect { b ->
-            val e = espectro(b)
+            if (pausadoAgora) return@collect
+            val (f0, f1, suave) = estado
+            val novo = espectro(b)
+            val anterior = esp
+            val e = if (suave && anterior.size == novo.size) DoubleArray(novo.size) { anterior[it] * 0.6 + novo[it] * 0.4 } else novo
             esp = e
-            pico = picoEspectro(e, TAXA_AUDIO, 30.0, 16000.0)
+            if (segurar) maximos = maximos?.let { m -> DoubleArray(e.size) { maxOf(m[it], e[it]) } } ?: e.copyOf()
             // Espectrograma: rola para cima e desenha a linha nova embaixo (escala log de frequência).
             val px = IntArray(largura * altura)
             bitmap.getPixels(px, 0, largura, 0, 0, largura, altura)
             System.arraycopy(px, largura, px, 0, largura * (altura - 1))
             for (x in 0 until largura) {
-                val f = 30.0 * (16000.0 / 30).pow(x / largura.toDouble())
-                val k = (f * tamanho / TAXA_AUDIO).toInt().coerceIn(1, e.size - 1)
-                val v = ((20 * log10(e[k].coerceAtLeast(1e-9)) + 100) / 80).coerceIn(0.0, 1.0).toFloat()
+                val f = f0 * (f1 / f0).pow(x / largura.toDouble())
+                val k = (f * tamanho / TAXA_AUDIO).toInt().coerceIn(1, novo.size - 1)
+                val v = ((20 * log10(novo[k].coerceAtLeast(1e-9)) + 100) / 80).coerceIn(0.0, 1.0).toFloat()
                 px[(altura - 1) * largura + x] = androidx.compose.ui.graphics.lerp(androidx.compose.ui.graphics.Color(corFundo), corForte, v).toArgb()
             }
             bitmap.setPixels(px, 0, largura, 0, 0, largura, altura)
             versao++
         }
     }
+    val picos = remember(esp, fMin, fMax) { picosPrincipais(esp, tamanho, fMin, fMax) }
+    val pico = picos.firstOrNull()
     FtColuna {
-        FtPainel(titulo = "Frequência mais forte") {
-            OdLeitura(num(pico.first, 0), unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque)
-            OdLeitura(notaDe(pico.first).let { "${it.nome}${it.oitava}" }, unidade = "nota mais próxima")
+        FtPainel(titulo = if (pausado) "Frequência mais forte (pausado)" else "Frequência mais forte") {
+            OdLeitura(pico?.let { num(it.first, 0) } ?: "—", unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque)
+            OdLeitura(pico?.let { notaDe(it.first).let { n -> "${n.nome}${n.oitava}" } } ?: "—", unidade = "nota mais próxima")
         }
-        val fracaoFreq = { f: Double -> (log10(f / 30) / log10(16000.0 / 30)).toFloat() }
-        val marcasFreq = listOf(50.0 to "50", 100.0 to "100", 200.0 to "200", 500.0 to "500", 1000.0 to "1k", 2000.0 to "2k", 5000.0 to "5k", 10000.0 to "10k")
+        OdSegmentado(listOf(16000 to "Até 16 kHz", 5000 to "Até 5 kHz", 1000 to "Até 1 kHz"), faixa, { faixa = it })
+        val fracaoFreq = { f: Double -> (log10(f / fMin) / log10(fMax / fMin)).toFloat() }
+        val marcasFreq = listOf(20.0 to "20", 50.0 to "50", 100.0 to "100", 200.0 to "200", 500.0 to "500", 1000.0 to "1k", 2000.0 to "2k", 5000.0 to "5k", 10000.0 to "10k")
+            .filter { it.first in fMin..fMax }
         FtPainel {
             GraficoBase(
                 eixoY = "Nível (dB em relação ao máximo do microfone)", eixoX = "Frequência (Hz, escala logarítmica; k = mil)",
                 yMin = -100.0, yMax = -20.0, marcasY = listOf(-100.0, -80.0, -60.0, -40.0, -20.0), casasY = 0,
                 marcasX = marcasFreq.map { (f, t) -> Marca(fracaoFreq(f), t) },
-                descricao = "Espectro de 30 Hz a 16 kHz com pico em ${pico.first.toInt()} Hz", modifier = Modifier, altura = 160.dp,
+                descricao = "Espectro de ${num(fMin, 0)} Hz a ${num(fMax, 0)} Hz" + (pico?.let { " com pico em ${it.first.toInt()} Hz" } ?: ""), modifier = Modifier, altura = 180.dp,
             ) { area, y ->
-                val p = Path()
-                var primeiro = true
-                var x = 0f
-                while (x <= area.width) {
-                    val f = 30.0 * (16000.0 / 30).pow(x / area.width.toDouble())
-                    val k = (f * tamanho / TAXA_AUDIO).toInt().coerceIn(1, esp.size - 1)
-                    val yy = y((20 * log10(esp[k].coerceAtLeast(1e-9))).coerceIn(-100.0, -20.0))
-                    if (primeiro) p.moveTo(area.left + x, yy) else p.lineTo(area.left + x, yy)
-                    primeiro = false
-                    x += 2f
+                fun curva(dados: DoubleArray): Path {
+                    val p = Path()
+                    var x = 0f
+                    while (x <= area.width) {
+                        val f = fMin * (fMax / fMin).pow(x / area.width.toDouble())
+                        val k = (f * tamanho / TAXA_AUDIO).toInt().coerceIn(1, dados.size - 1)
+                        val yy = y((20 * log10(dados[k].coerceAtLeast(1e-9))).coerceIn(-100.0, -20.0))
+                        if (x == 0f) p.moveTo(area.left + x, yy) else p.lineTo(area.left + x, yy)
+                        x += 2f
+                    }
+                    return p
                 }
-                drawPath(p, corForte, style = Stroke(1.5.dp.toPx()))
                 marcasFreq.forEach { (f, _) -> val xx = area.left + fracaoFreq(f) * area.width; drawLine(c.graficoGrade, Offset(xx, area.top), Offset(xx, area.bottom), 1f) }
+                maximos?.let { drawPath(curva(it), corMax, style = Stroke(1.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 4f)))) }
+                drawPath(curva(esp), corForte, style = Stroke(1.5.dp.toPx()))
+                pico?.let { (f, _) -> val xx = area.left + fracaoFreq(f) * area.width; drawCircle(corForte, 4.dp.toPx(), Offset(xx, y((20 * log10(esp[(f * tamanho / TAXA_AUDIO).toInt().coerceIn(1, esp.size - 1)].coerceAtLeast(1e-9))).coerceIn(-100.0, -20.0)))) }
+            }
+            if (maximos != null) Text("Linha tracejada: o máximo de cada frequência desde que ligou.", style = OdTema.tipografia.uiPequeno, color = c.texto2)
+        }
+        FtBotoes {
+            OdBotao(if (pausado) "Continuar" else "Pausar", { pausado = !pausado }, Modifier.weight(1f), tipo = OdTipoBotao.Primario)
+            OdBotao("Exportar CSV", {
+                exportarCsv(ctx, "espectro", listOf("frequencia_hz", "nivel_db") + (if (maximos != null) listOf("maximo_db") else emptyList()),
+                    (1 until esp.size).map { k -> listOf(k * TAXA_AUDIO.toDouble() / tamanho, 20 * log10(esp[k].coerceAtLeast(1e-9))) + (maximos?.let { listOf(20 * log10(it[k].coerceAtLeast(1e-9))) } ?: emptyList()) })
+            }, Modifier.weight(1f))
+        }
+        OdGrupoConfig(null) {
+            OdLinhaInterruptor("Guardar os máximos", segurarMax, { segurarMax = it; if (!it) maximos = null }, "Desenha o pico de cada frequência ao longo do tempo")
+            if (segurarMax) OdLinhaAcao("Zerar os máximos", { maximos = null })
+            OdLinhaInterruptor("Suavizar", suavizar, { suavizar = it }, "Média entre leituras seguidas: a curva treme menos")
+        }
+        if (picos.isNotEmpty()) OdGrupoConfig("Picos mais fortes") {
+            picos.forEachIndexed { i, (f, db) ->
+                val n = notaDe(f)
+                OdLinhaConfig("${i + 1}. ${num(f, 0)} Hz", descricao = "${n.nome}${n.oitava} (${if (n.cents >= 0) "+" else "−"}${num(abs(n.cents), 0)} cents) · ${num(db, 0)} dB")
             }
         }
         FtPainel(titulo = "Espectrograma") {
@@ -204,6 +272,7 @@ private fun Espectro() {
             }
             Text("Frequência (Hz, escala logarítmica; k = mil)", style = OdTema.tipografia.uiPequeno, color = c.texto2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
+        FtNota("O microfone do celular corta abaixo de uns 50 Hz e acima de uns 15 kHz, e cada aparelho realça faixas diferentes: compare formas e picos, não os valores absolutos.")
     }
 }
 
@@ -238,38 +307,6 @@ private fun CronometroAcustico() {
         FtDeslizante("Sensibilidade (limiar)", limiar, { limiar = it }, -50f..-5f, "${limiar.toInt()} dBFS")
         FtBotaoMedir(armado, { armado = it; if (it) { inicio = null; resultado = null } }, iniciar = "Armar cronômetro", parar = "Cancelar")
         FtNota("O cronômetro começa no primeiro som forte (palma, apito) e para no segundo. Precisão de cerca de 12 ms.")
-    }
-}
-
-@Composable
-private fun Afinador() {
-    var la4 by rememberAjusteFloat("som.afinador.la4", 440f)
-    var freq by remember { mutableStateOf<Double?>(null) }
-    var suave by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(la4) {
-        fluxoMicrofone(4096).collect { b ->
-            val f = if (rms(b) > 0.005) yin(b) else null
-            freq = f
-            suave = if (f == null) null else suave?.let { s -> if (kotlin.math.abs(1200 * kotlin.math.ln(f / s) / kotlin.math.ln(2.0)) < 50) s * 0.6 + f * 0.4 else f } ?: f
-        }
-    }
-    val nota = suave?.let { notaDe(it, la4.toDouble()) }
-    val cents = nota?.cents?.toFloat() ?: 0f
-    val dentro = nota != null && kotlin.math.abs(cents) <= 5f
-    FtColuna {
-        OdInstrumento(
-            when { nota == null -> "Toque uma nota"; dentro -> "Afinado"; cents < 0 -> "Abaixo: aperte a corda"; else -> "Acima: afrouxe a corda" }, dentro,
-            leitura = {
-                OdLeitura(nota?.let { "${it.nome}${it.oitava}" } ?: "—", tamanho = OdTamanhoLeitura.Destaque, cor = if (dentro) OdTema.cores.escalaDentro else OdTema.cores.texto)
-                OdLeitura(odFormatar(cents.toDouble(), 0, OdSinal.Sempre), unidade = "cents", largura = 3)
-            },
-        ) {
-            OdEscalaLinear(cents.coerceIn(-50f, 50f), -50f, 50f, referencia = 0f, passoMenor = 5f, passoMaior = 25f, vibrarAoEntrar = true,
-                faixas = if (nota == null) emptyList() else listOf(OdFaixa(-15f, -5f, OdTipoFaixa.Atencao), OdFaixa(-5f, 5f, OdTipoFaixa.Ok), OdFaixa(5f, 15f, OdTipoFaixa.Atencao)))
-        }
-        FtInfos(null, listOf("Frequência" to suave?.let { "${num(it, 1)} Hz" }, "Frequência da nota" to nota?.let { "${num(it.alvo, 1)} Hz" }))
-        FtDeslizante("Lá de referência", la4, { la4 = it.toInt().toFloat() }, 430f..450f, "${la4.toInt()} Hz", passos = 19)
-        FtNota("Violão em afinação padrão: Mi2, Lá2, Ré3, Sol3, Si3, Mi4 (da corda mais grossa para a mais fina).")
     }
 }
 

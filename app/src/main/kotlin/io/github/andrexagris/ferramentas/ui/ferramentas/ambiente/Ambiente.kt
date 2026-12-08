@@ -3,6 +3,13 @@ package io.github.andrexagris.ferramentas.ui.ferramentas.ambiente
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.util.Range
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import io.github.andrexagris.ferramentas.base.temPermissao
+import io.github.andrexagris.ferramentas.ui.FtIcones
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -118,18 +125,103 @@ private fun DetectorMetais() {
     }
 }
 
+// ---------------------------------------------------------------- Luz: sensor ou câmera
+
+private enum class FonteLuz(val rotulo: String, val emUso: String) {
+    Sensor("Sensor", "Sensor de luz (perto da câmera frontal)"),
+    Traseira("Traseira", "Câmera traseira em uso"),
+    Frontal("Frontal", "Câmera frontal em uso"),
+}
+
+/** Escolha entre o sensor de luz e as câmeras; a câmera só é escolhida depois da permissão. */
+@Composable
+private fun EscolhaFonteLuz(fonte: FonteLuz, aoMudar: (FonteLuz) -> Unit) {
+    val c = LocalContext.current
+    val toasts = io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts.current
+    val comCamera = io.github.andrexagris.ferramentas.base.rememberComPermissao(io.github.andrexagris.ferramentas.catalogo.Permissao.Camera)
+    OdSegmentado(FonteLuz.entries.map { it to it.rotulo }, fonte, { f ->
+        if (f == FonteLuz.Sensor) aoMudar(f)
+        else comCamera {
+            if (c.temPermissao(io.github.andrexagris.ferramentas.catalogo.Permissao.Camera)) aoMudar(f)
+            else toasts.mostrar("Sem acesso à câmera. Permita nas configurações do app.")
+        }
+    })
+}
+
+/** Últimos valores de exposição que a câmera escolheu sozinha (vêm de outra thread). */
+private class Exposicao { @Volatile var tempoS = 0.0; @Volatile var iso = 0; @Volatile var abertura = 0.0 }
+
+/**
+ * Prévia da câmera com a câmera em uso escrita por cima. Mede como o fotômetro de uma câmera (luz refletida):
+ * EV100 = log2(N²/t) − log2(ISO/100) + log2(brilho linear do centro / 18%).
+ */
+@androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
+@Composable
+private fun VistaLuzCamera(fonte: FonteLuz, aoMedir: (Double) -> Unit) {
+    val exp = remember { Exposicao() }
+    val atual by rememberUpdatedState(aoMedir)
+    val principal = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    val ajustes = remember {
+        io.github.andrexagris.ferramentas.base.AjustesCamera2(aoResultado = { r ->
+            r.get(android.hardware.camera2.CaptureResult.SENSOR_EXPOSURE_TIME)?.let { exp.tempoS = it / 1e9 }
+            r.get(android.hardware.camera2.CaptureResult.SENSOR_SENSITIVITY)?.let { exp.iso = it }
+            r.get(android.hardware.camera2.CaptureResult.LENS_APERTURE)?.let { exp.abertura = it.toDouble() }
+        })
+    }
+    val cores = OdTema.cores
+    Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(androidx.compose.foundation.shape.RoundedCornerShape(io.github.andrexagris.opendesign.OdRaios.painel))) {
+        androidx.compose.runtime.key(fonte) {
+            VistaCamera(Modifier.fillMaxSize(), traseira = fonte == FonteLuz.Traseira, ajustes = ajustes) { img ->
+                val t = exp.tempoS; val iso = exp.iso
+                if (t <= 0 || iso <= 0) return@VistaCamera
+                val y = io.github.andrexagris.ferramentas.base.brilhoCentral(img, 0.5f).coerceIn(1.0, 254.0)
+                val linear = (y / 255.0).pow(2.2)
+                val n = if (exp.abertura > 0) exp.abertura else 2.0
+                val ev = log2(n * n / t) - log2(iso / 100.0) + log2(linear / 0.18)
+                principal.post { atual(ev) }
+            }
+        }
+        androidx.compose.foundation.layout.Row(
+            Modifier.align(Alignment.TopStart).padding(io.github.andrexagris.opendesign.OdEspacos.e2)
+                .background(cores.superficie.copy(alpha = 0.9f), androidx.compose.foundation.shape.RoundedCornerShape(io.github.andrexagris.opendesign.OdRaios.total))
+                .padding(horizontal = io.github.andrexagris.opendesign.OdEspacos.e3, vertical = io.github.andrexagris.opendesign.OdEspacos.e1),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(io.github.andrexagris.opendesign.OdEspacos.e2),
+        ) {
+            androidx.compose.material3.Icon(if (fonte == FonteLuz.Frontal) FtIcones.CameraSelfie else FtIcones.Camera, null, tint = cores.primaria.cor)
+            androidx.compose.material3.Text(fonte.emUso, style = OdTema.tipografia.uiMedio, color = cores.texto)
+        }
+    }
+}
+
+/** Fonte de luz salva por ferramenta e a função para trocar. */
+@Composable
+private fun rememberFonteLuz(chave: String): Pair<FonteLuz, (FonteLuz) -> Unit> {
+    var nome by io.github.andrexagris.ferramentas.dados.rememberAjusteTexto(chave, FonteLuz.Sensor.name)
+    val fonte = FonteLuz.entries.firstOrNull { it.name == nome } ?: FonteLuz.Sensor
+    return fonte to { f: FonteLuz -> nome = f.name }
+}
+
 @Composable
 private fun Luximetro() {
     val c = LocalContext.current
     val l by rememberSensor(Sensor.TYPE_LIGHT)
+    val (fonte, mudarFonte) = rememberFonteLuz("ambiente.luximetro.fonte")
+    var evCamera by remember(fonte) { mutableStateOf<Double?>(null) }
     var fator by rememberAjusteFloat("ambiente.luximetro.fator", 1f)
-    val mm = remember { MinMax() }
-    val serie = remember { Serie(120) }
-    val lux = (l?.get(0) ?: 0f) * fator
-    LaunchedEffect(l) { l?.let { mm.add(lux); serie.add(lux) } }
+    val mm = remember(fonte) { MinMax() }
+    val serie = remember(fonte) { Serie(120) }
+    val bruto = if (fonte == FonteLuz.Sensor) l?.get(0) else evCamera?.let { (2.5 * 2.0.pow(it)).toFloat() }
+    val lux = (bruto ?: 0f) * fator
+    LaunchedEffect(l, evCamera) { if (bruto != null) { mm.add(lux); serie.add(lux) } }
     val referencia = when { lux < 50 -> "Penumbra"; lux < 200 -> "Ambiente doméstico"; lux < 500 -> "Bom para ler"; lux < 1000 -> "Escritório bem iluminado"; lux < 10000 -> "Dia nublado ou sombra"; else -> "Sol direto" }
     FtColuna {
-        FtPainel(titulo = referencia) { OdLeitura(odFormatar(lux.toDouble(), 0), unidade = "lux", tamanho = OdTamanhoLeitura.Destaque) }
+        EscolhaFonteLuz(fonte, mudarFonte)
+        if (fonte != FonteLuz.Sensor) VistaLuzCamera(fonte) { ev -> evCamera = evCamera?.let { it * 0.8 + ev * 0.2 } ?: ev }
+        FtPainel(titulo = if (fonte == FonteLuz.Sensor) referencia else "$referencia (estimativa)") {
+            OdLeitura(if (bruto == null) "—" else odFormatar(lux.toDouble(), 0), unidade = "lux", tamanho = OdTamanhoLeitura.Destaque)
+            androidx.compose.material3.Text(fonte.emUso, style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
+        }
         FtGraficoAoVivo(listOf(serie.linha("Iluminância")), "Iluminância (lux)", minimo = 0f)
         FtInfos(null, listOf("Mínimo" to mm.min.value.takeIf { !it.isNaN() }?.let { "${num(it, 0)} lux" }, "Máximo" to mm.max.value.takeIf { !it.isNaN() }?.let { "${num(it, 0)} lux" }))
         FtDeslizante("Calibração", fator, { fator = it }, 0.5f..2f, "× ${num(fator, 2)}")
@@ -137,33 +229,44 @@ private fun Luximetro() {
             OdBotao("Zerar mín./máx.", { mm.zerar() }, Modifier.weight(1f))
             OdBotao("Exportar CSV", { exportarCsv(c, "lux", listOf("indice", "lux"), serie.pontos.mapIndexed { i, v -> listOf(i, v) }) }, Modifier.weight(1f))
         }
-        FtNota("O sensor fica perto da câmera frontal. Compare com um luxímetro de verdade e ajuste a calibração. Referências: 300 lux para trabalhar, 500 para ler.")
+        FtNota(
+            if (fonte == FonteLuz.Sensor) "O sensor fica perto da câmera frontal. Compare com um luxímetro de verdade e ajuste a calibração. Referências: 300 lux para trabalhar, 500 para ler."
+            else "Pela câmera, o valor é uma estimativa a partir da luz que a cena reflete, supondo uma cena de tom médio: superfícies claras dão leituras altas, escuras dão baixas. O sensor de luz mede melhor a luz que chega ao lugar."
+        )
     }
 }
 
 @Composable
 private fun Fotometro() {
     val l by rememberSensor(Sensor.TYPE_LIGHT)
+    val (fonte, mudarFonte) = rememberFonteLuz("ambiente.fotometro.fonte")
+    var evCamera by remember(fonte) { mutableStateOf<Double?>(null) }
     var iso by rememberSaveable { mutableStateOf(100) }
     val lux = l?.get(0) ?: 0f
-    val ev100 = if (lux > 0) log2(lux / 2.5) else 0.0
-    val ev = ev100 + log2(iso / 100.0)
+    val ev100: Double? = if (fonte == FonteLuz.Sensor) (if (lux > 0) log2(lux / 2.5) else 0.0) else evCamera
+    val ev = ev100?.let { it + log2(iso / 100.0) }
     val velocidades = listOf(1.0 / 8000, 1.0 / 4000, 1.0 / 2000, 1.0 / 1000, 1.0 / 500, 1.0 / 250, 1.0 / 125, 1.0 / 60, 1.0 / 30, 1.0 / 15, 1.0 / 8, 1.0 / 4, 0.5, 1.0, 2.0, 4.0, 8.0, 15.0, 30.0)
     fun texto(t: Double) = if (t >= 1) "${t.toInt()} s" else "1/${(1 / t).toInt()}"
     FtColuna {
+        EscolhaFonteLuz(fonte, mudarFonte)
+        if (fonte != FonteLuz.Sensor) VistaLuzCamera(fonte) { e -> evCamera = evCamera?.let { it * 0.8 + e * 0.2 } ?: e }
         FtPainel(titulo = "Exposição") {
-            OdLeitura(num(ev, 1), unidade = "EV (ISO $iso)", tamanho = OdTamanhoLeitura.Destaque)
-            OdLeitura(odFormatar(lux.toDouble(), 0), unidade = "lux")
+            OdLeitura(ev?.let { num(it, 1) } ?: "—", unidade = "EV (ISO $iso)", tamanho = OdTamanhoLeitura.Destaque)
+            if (fonte == FonteLuz.Sensor) OdLeitura(odFormatar(lux.toDouble(), 0), unidade = "lux")
+            androidx.compose.material3.Text(fonte.emUso, style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
         }
         OdSegmentado(listOf(100 to "100", 200 to "200", 400 to "400", 800 to "800", 1600 to "1600"), iso, { iso = it })
-        OdGrupoConfig("Abertura e velocidade") {
+        if (ev != null) OdGrupoConfig("Abertura e velocidade") {
             listOf(1.4, 2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0).forEach { n ->
                 val t = n * n / 2.0.pow(ev)
                 val perto = velocidades.minBy { abs(ln(it) - ln(t)) }
                 OdLinhaConfig("f/${num(n, 1)}") { androidx.compose.material3.Text(texto(perto), style = io.github.andrexagris.opendesign.OdTema.tipografia.ui.copy(fontFeatureSettings = "tnum")) }
             }
         }
-        FtNota("Mede a luz que chega ao celular (luz incidente): aponte o sensor, perto da câmera frontal, do assunto para a câmera.")
+        FtNota(
+            if (fonte == FonteLuz.Sensor) "Mede a luz que chega ao celular (luz incidente): aponte o sensor, perto da câmera frontal, do assunto para a câmera."
+            else "Mede a luz que o centro da cena reflete, como o fotômetro de uma câmera: aponte para o assunto. Cenas muito claras (neve, praia) pedem +1 a +2 EV; muito escuras, −1 a −2."
+        )
     }
 }
 
@@ -190,12 +293,12 @@ private fun TendenciaTempo() {
     val amostras by produceState(emptyList<Amostra>()) { BancoDados.de(c).amostras().observar(Series.PRESSAO, System.currentTimeMillis() - 48L * 3600 * 1000).collect { value = it } }
     val ultima = amostras.lastOrNull()
     val ha3h = amostras.lastOrNull { it.tempo <= System.currentTimeMillis() - 3 * 3600 * 1000 }
-    val delta = if (ultima != null && ha3h != null) ultima.v1 - ha3h.v1 else null
+    val delta = if (ultima != null && ha3h != null) (ultima.v1 ?: Double.NaN) - (ha3h.v1 ?: Double.NaN) else null
     val previsao = when { delta == null -> "Precisa de 3 horas de histórico"; delta > 1.6 -> "Tempo melhorando"; delta < -1.6 -> "Tempo piorando: chance de chuva"; else -> "Tempo estável" }
     FtColuna {
         OdGrupoConfig(null) { OdLinhaInterruptor("Registrar a pressão", ativo, { ativo = it; TrabalhoPeriodico.agendar(c) }, "Uma leitura a cada 15 minutos") }
         FtPainel(titulo = previsao) { OdLeitura(delta?.let { odFormatar(it, 1, io.github.andrexagris.opendesign.OdSinal.Sempre) } ?: "—", unidade = "hPa em 3 h", tamanho = OdTamanhoLeitura.Destaque) }
-        FtGraficoHistorico(listOf(FtLinha("Pressão", OdTema.cores.graficoResultante, amostras.map { it.tempo to it.v1.toFloat() }, true)), "Pressão (hPa)", inicio = System.currentTimeMillis() - 48L * 3600 * 1000, fim = System.currentTimeMillis())
+        FtGraficoHistorico(listOf(FtLinha("Pressão", OdTema.cores.graficoResultante, amostras.mapNotNull { a -> a.v1?.let { a.tempo to it.toFloat() } }, true)), "Pressão (hPa)", inicio = System.currentTimeMillis() - 48L * 3600 * 1000, fim = System.currentTimeMillis())
         FtNota("Pressão caindo mais de 1,6 hPa em 3 horas costuma indicar frente fria ou chuva; subindo, tempo firme.")
     }
 }
