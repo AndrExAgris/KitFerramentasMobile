@@ -60,7 +60,7 @@ data class OdDestino(
 fun OdBarraInferior(destinos: List<OdDestino>, atual: String, aoEscolher: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = OdTema.cores
     Column(modifier.fillMaxWidth().background(c.superficie)) {
-        HorizontalDivider(thickness = OdMedidas.bordaFina, color = c.borda)
+        HorizontalDivider(thickness = OdMedidas.divisor, color = c.borda)
         Row(
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)
                 .height(OdMedidas.alturaNavInferior).padding(horizontal = 8.dp).selectableGroup(),
@@ -97,7 +97,7 @@ private fun androidx.compose.foundation.layout.RowScope.ItemBarra(d: OdDestino, 
             BadgedBox(badge = { if (d.contador != null) OdContador(d.contador) }) {
                 Icon(
                     if (selecionado) d.iconeAtivo ?: d.icone else d.icone, null,
-                    Modifier.size(22.dp), tint = if (selecionado) c.primaria.texto else c.texto2,
+                    Modifier.size(22.dp), tint = if (selecionado) c.primaria.fundoTexto else c.texto2,
                 )
             }
         }

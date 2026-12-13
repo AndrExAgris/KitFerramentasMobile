@@ -82,7 +82,7 @@ import kotlinx.coroutines.delay
 /*
  * Cores e fontes do letreiro: são o conteúdo que a pessoa escolhe mostrar (como as cores puras do teste de
  * tela), não a interface do app. Por isso não vêm do tema: um letreiro precisa de preto, branco, amarelo e
- * vermelho de verdade, que não mudam com o tema claro ou escuro.
+ * vermelho de verdade, que não mudam com a cor de destaque nem com o modo OLED.
  */
 private val CORES_LETREIRO = listOf(
     "Preto" to Color(0xFF000000), "Branco" to Color(0xFFFFFFFF), "Amarelo" to Color(0xFFFFD600), "Vermelho" to Color(0xFFE53935),

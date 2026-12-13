@@ -27,8 +27,8 @@ import io.github.andrexagris.ferramentas.servicos.ServicoColeta
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** Aparência padrão: tema escuro, como nos outros apps (a pessoa troca em Mais > Aparência). */
-val PREFERENCIAS_PADRAO = io.github.andrexagris.opendesign.OdPreferencias(modo = io.github.andrexagris.opendesign.OdModo.Escuro)
+/** Aparência padrão do Open Design (a pessoa troca em Mais > Aparência). */
+val PREFERENCIAS_PADRAO = io.github.andrexagris.opendesign.OdPreferencias()
 
 /** Única Activity do app. O fundo vai atrás das barras do sistema; o OdTelaApp cuida das áreas seguras. */
 class MainActivity : ComponentActivity() {

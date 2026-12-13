@@ -61,7 +61,7 @@ fun OdDialogo(
             Column(
                 Modifier.widthIn(max = 440.dp).fillMaxWidth()
                     .odSombra(OdTema.sombras.dialogo, forma)
-                    .background(c.superficieElevada, forma).border(OdMedidas.bordaFina, c.borda, forma)
+                    .background(c.superficieElevada, forma).border(OdMedidas.divisor, c.bordaSobreposta, forma)
                     .padding(if (estreito) OdEspacos.e5 - 4.dp else OdEspacos.e5)
                     .semantics { paneTitle = titulo },
             ) {
@@ -71,8 +71,8 @@ fun OdDialogo(
                     }
                     Box(Modifier.size(OdEspacos.e3))
                 }
-                Text(titulo, style = OdTema.tipografia.uiTitulo, color = c.texto, modifier = Modifier.semantics { heading() })
-                if (texto != null) Text(texto, style = OdTema.tipografia.ui, color = c.texto2, modifier = Modifier.padding(top = OdEspacos.e2))
+                Text(titulo, style = OdTema.tipografia.titleLg, color = c.texto, modifier = Modifier.semantics { heading() })
+                if (texto != null) Text(texto, style = OdTema.tipografia.bodyMdParagrafo, color = c.texto2, modifier = Modifier.padding(top = OdEspacos.e2))
                 if (conteudo != null) Column(Modifier.padding(top = OdEspacos.e3), content = conteudo)
                 val tipo = if (destrutivo) OdTipoBotao.DestrutivoForte else OdTipoBotao.Primario
                 val iconeConfirmar = if (destrutivo) OdIcones.Lixeira else null

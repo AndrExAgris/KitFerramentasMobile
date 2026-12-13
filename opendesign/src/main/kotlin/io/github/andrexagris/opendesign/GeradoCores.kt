@@ -1,51 +1,90 @@
-// Gerado por ferramentas/gerar_compose.py a partir de tokens-resolvidos.json. Não edite à mão.
+// Gerado por android/ferramentas/gerar_compose.py a partir de tokens/tokens.css e componentes/open-design.css. Não edite à mão.
 package io.github.andrexagris.opendesign
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-/** Uma família de cor: preenchimento, versão para texto (4,5:1), fundo tingido e texto sobre o preenchimento. */
+/**
+ * Uma família de cor (2.3 a 2.5 da especificação): ação (preenchimento, com hover e pressionado), acento (texto e ícone),
+ * container (seleção, chip, cartão de categoria) com o texto dele, e o texto sobre a ação.
+ */
 @Immutable
-data class OdFamilia(val cor: Color, val texto: Color, val fundo: Color, val sobre: Color)
+data class OdFamilia(
+    val cor: Color,
+    val texto: Color,
+    val fundo: Color,
+    val sobre: Color,
+    val fundoTexto: Color,
+    val hover: Color,
+    val pressionado: Color,
+)
 
-/** As 10 cores de destaque que a pessoa pode escolher como principal ou secundária. */
+/** As 12 famílias de cor de destaque, que a pessoa escolhe na Aparência. id igual ao da Web (data-familia). */
 enum class OdCor(val id: String, val nome: String) {
-    Laranja("laranja", "Laranja"),
-    Teal("teal", "Teal"),
-    Roxo("roxo", "Roxo"),
-    Indigo("indigo", "Índigo"),
-    Malva("malva", "Malva"),
-    Lima("lima", "Lima"),
-    Fucsia("fucsia", "Fúcsia"),
-    Oliva("oliva", "Oliva"),
-    Bronze("bronze", "Bronze"),
-    Grafite("grafite", "Grafite");
+    Laranja("orange", "Laranja"),
+    VerdePetroleo("teal", "Verde-petróleo"),
+    Violeta("violet", "Violeta"),
+    Ameixa("plum", "Ameixa"),
+    Esmeralda("emerald", "Esmeralda"),
+    Samambaia("fern", "Samambaia"),
+    Cobre("copper", "Cobre"),
+    Dourado("gold", "Dourado"),
+    Aco("steel", "Aço"),
+    Grafite("graphite", "Grafite"),
+    Vinho("wine", "Vinho"),
+    AzulAbissal("abyssal", "Azul abissal");
 
     companion object {
         fun deId(id: String?): OdCor? = entries.firstOrNull { it.id == id }
     }
 }
 
-/** Todas as cores de um modo (escuro ou claro), já com a principal e a secundária escolhidas. */
+/** Todas as cores do tema, já com a família escolhida e a superfície (padrão ou OLED). */
 @Immutable
 data class OdCores(
-    val claro: Boolean,
+    val oled: Boolean,
+    /** Fundo do app (surface.base). */
     val fundo: Color,
+    /** Cartão, painel, grupo e barra (surface.container). */
     val superficie: Color,
+    /** Dentro de um container: trilho, chip, cabeçalho (surface.container-high). */
+    val superficieAlta: Color,
+    /** Menu, diálogo, folha, snackbar, dica (surface.elevated). */
     val superficieElevada: Color,
+    /** Apelido de superficieAlta, mantido para os componentes. */
     val superficieSutil: Color,
+    /** Bloco de código (= superficieAlta). */
     val superficieCodigo: Color,
+    /** Fundo de controle desabilitado. */
+    val superficieDesabilitada: Color,
+    /** Divisor e contorno decorativo (border.subtle). */
     val borda: Color,
+    /** Separação visível (border.default). */
+    val bordaPadrao: Color,
+    /** Limite de controle, 3:1 (border.control). */
     val bordaControle: Color,
+    /** Hover de controle (border.emphasis). */
+    val bordaEnfatizada: Color,
+    /** Contorno de 1 dp do que flutua. */
+    val bordaSobreposta: Color,
+    /** Texto principal (text.primary). */
     val texto: Color,
+    /** Texto de apoio (text.secondary). */
     val texto2: Color,
+    /** Metadados e placeholder (text.tertiary). */
+    val texto3: Color,
+    /** Desabilitado: 38% do texto. */
     val textoDesabilitado: Color,
+    /** Camada de hover. */
     val sobreposicaoHover: Color,
+    /** Camada de pressionado. */
     val sobreposicaoPressionado: Color,
+    /** Véu dos modais (56%). */
     val sobreposicaoModal: Color,
     val vidro: Color,
     val vidroBorda: Color,
     val vidroTexto: Color,
+    /** Anel de foco: branco, independente da família. */
     val foco: Color,
     val graficoX: Color,
     val graficoY: Color,
@@ -62,140 +101,153 @@ data class OdCores(
     val escalaMarcaMenor: Color,
     val escalaPonteiro: Color,
     val escalaDentro: Color,
+    val tintaEscura: Color,
+    val tintaClara: Color,
+    val quadroIcone: Color,
+    /** Referência das escalas de instrumento: o acento da família. */
     val escalaReferencia: Color,
     val primaria: OdFamilia,
+    /** Família secundária fixa (Verde-petróleo), para o segundo destaque de uma tela. */
     val secundaria: OdFamilia,
     val sucesso: OdFamilia,
     val erro: OdFamilia,
     val aviso: OdFamilia,
     val info: OdFamilia,
-    /** As 10 famílias de destaque, na ordem de [OdCor] (amostras das configurações, séries de gráfico). */
+    /** As 12 famílias, na ordem de [OdCor] (amostras da Aparência, cores de categoria). */
     val familias: List<OdFamilia>,
+    /** Paleta categórica de gráficos (10.1): 7 cores, a última é o cinza de "Outros". */
+    val graficoCategorica: List<Color>,
+    val graficoSequencial: List<Color>,
+    val graficoDivergente: List<Color>,
+    val graficoTermica: List<Color>,
 )
 
-private val familiasEscuro = listOf(
-    OdFamilia(Color(0xFFFC6C12), Color(0xFFFF915E), Color(0xFF823B15), Color(0xFF1B2329)), // laranja,
-    OdFamilia(Color(0xFF36D2BA), Color(0xFF2BCCB4), Color(0xFF066054), Color(0xFF1B2329)), // teal,
-    OdFamilia(Color(0xFF8758C1), Color(0xFFBD92F9), Color(0xFF5D447E), Color(0xFFFFFFFF)), // roxo,
-    OdFamilia(Color(0xFF5D6CD8), Color(0xFF91A3FF), Color(0xFF424D89), Color(0xFFFFFFFF)), // indigo,
-    OdFamilia(Color(0xFFCF8FAA), Color(0xFFDE9CB8), Color(0xFF694755), Color(0xFF1B2329)), // malva,
-    OdFamilia(Color(0xFFA8E051), Color(0xFF9AC757), Color(0xFF415D0D), Color(0xFF1B2329)), // lima,
-    OdFamilia(Color(0xFFC23EB3), Color(0xFFE486D5), Color(0xFF75386C), Color(0xFFFFFFFF)), // fucsia,
-    OdFamilia(Color(0xFFA7AC41), Color(0xFFB0B64B), Color(0xFF54571E), Color(0xFF1B2329)), // oliva,
-    OdFamilia(Color(0xFFD48C4D), Color(0xFFE69D5E), Color(0xFF6F4928), Color(0xFF1B2329)), // bronze,
-    OdFamilia(Color(0xFF8B9AAB), Color(0xFF9FAEBF), Color(0xFF4C535C), Color(0xFF1B2329)), // grafite,
+private val familias = listOf(
+    OdFamilia(cor = Color(0xFFE85D02), texto = Color(0xFFFF996B), fundo = Color(0xFF823B15), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFFEDFD1), hover = Color(0xFFE15A01), pressionado = Color(0xFFD55202)), // orange
+    OdFamilia(cor = Color(0xFF01A796), texto = Color(0xFF35D2BD), fundo = Color(0xFF215E55), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFBDEFE6), hover = Color(0xFF03A291), pressionado = Color(0xFF059888)), // teal
+    OdFamilia(cor = Color(0xFF8462C6), texto = Color(0xFFC1A5FF), fundo = Color(0xFF564671), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFEDE0FF), hover = Color(0xFF805DC1), pressionado = Color(0xFF7754B7)), // violet
+    OdFamilia(cor = Color(0xFFAC579A), texto = Color(0xFFEE94DA), fundo = Color(0xFF6A4060), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFFEDBF5), hover = Color(0xFFA75395), pressionado = Color(0xFF9D4A8C)), // plum
+    OdFamilia(cor = Color(0xFF18865B), texto = Color(0xFF6ECEA0), fundo = Color(0xFF265740), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFC7EED9), hover = Color(0xFF0E8157), pressionado = Color(0xFF00784F)), // emerald
+    OdFamilia(cor = Color(0xFF657D50), texto = Color(0xFFA9C095), fundo = Color(0xFF435234), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFDAEBCA), hover = Color(0xFF61794C), pressionado = Color(0xFF587043)), // fern
+    OdFamilia(cor = Color(0xFFAC604C), texto = Color(0xFFF19F8A), fundo = Color(0xFF77493C), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFFFDED5), hover = Color(0xFFA75C48), pressionado = Color(0xFF9D533F)), // copper
+    OdFamilia(cor = Color(0xFFAC821F), texto = Color(0xFFDAB250), fundo = Color(0xFF69542D), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFF7E3C3), hover = Color(0xFFA77D18), pressionado = Color(0xFF9E7401)), // gold
+    OdFamilia(cor = Color(0xFF5E7793), texto = Color(0xFF9EBBD9), fundo = Color(0xFF475668), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFD5E7FF), hover = Color(0xFF5A738E), pressionado = Color(0xFF516A85)), // steel
+    OdFamilia(cor = Color(0xFF6B7681), texto = Color(0xFFADB9C5), fundo = Color(0xFF444A4F), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFDDE6F0), hover = Color(0xFF67727D), pressionado = Color(0xFF5E6974)), // graphite
+    OdFamilia(cor = Color(0xFFBE5169), texto = Color(0xFFE58A9F), fundo = Color(0xFF7D444E), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFFFDDE1), hover = Color(0xFFB94C65), pressionado = Color(0xFFAF435C)), // wine
+    OdFamilia(cor = Color(0xFF3E7AA8), texto = Color(0xFF79B4DA), fundo = Color(0xFF245173), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFD3E8FE), hover = Color(0xFF3976A3), pressionado = Color(0xFF306D9A)), // abyssal
 )
-private val sucessoEscuro = OdFamilia(Color(0xFF48C063), Color(0xFF61C674), Color(0xFF314239), Color(0xFF1B2329))
-private val erroEscuro = OdFamilia(Color(0xFFF74E62), Color(0xFFFE898F), Color(0xFF493538), Color(0xFF1B2329))
-private val avisoEscuro = OdFamilia(Color(0xFFFFCC60), Color(0xFFEEB737), Color(0xFF4B463C), Color(0xFF1B2329))
-private val infoEscuro = OdFamilia(Color(0xFF40A2EF), Color(0xFF59B4FE), Color(0xFF303E4B), Color(0xFF1B2329))
 
-private val familiasClaro = listOf(
-    OdFamilia(Color(0xFFFE864C), Color(0xFFB04907), Color(0xFFFEE5DA), Color(0xFF1B2329)), // laranja,
-    OdFamilia(Color(0xFF3BE1C7), Color(0xFF077869), Color(0xFFC6F7EC), Color(0xFF1B2329)), // teal,
-    OdFamilia(Color(0xFF8F5ECC), Color(0xFF784DAE), Color(0xFFEFE6FE), Color(0xFFFFFFFF)), // roxo,
-    OdFamilia(Color(0xFF5C6BDC), Color(0xFF4D5BBA), Color(0xFFE5EAFE), Color(0xFFFFFFFF)), // indigo,
-    OdFamilia(Color(0xFFDC98B5), Color(0xFF935872), Color(0xFFFFE2ED), Color(0xFF1B2329)), // malva,
-    OdFamilia(Color(0xFFADE753), Color(0xFF517502), Color(0xFFE0F3CC), Color(0xFF1B2329)), // lima,
-    OdFamilia(Color(0xFFEE64DC), Color(0xFF9E4692), Color(0xFFFFE1F8), Color(0xFF1B2329)), // fucsia,
-    OdFamilia(Color(0xFFB0B645), Color(0xFF6B6F03), Color(0xFFEBEFC8), Color(0xFF1B2329)), // oliva,
-    OdFamilia(Color(0xFFE09452), Color(0xFF9B570E), Color(0xFFFFE6D3), Color(0xFF1B2329)), // bronze,
-    OdFamilia(Color(0xFF95A5B7), Color(0xFF5D6A7A), Color(0xFFE6ECF3), Color(0xFF1B2329)), // grafite,
-)
-private val sucessoClaro = OdFamilia(Color(0xFF3DBE5D), Color(0xFF007A2E), Color(0xFFE3F4E7), Color(0xFF1B2329))
-private val erroClaro = OdFamilia(Color(0xFFE0284A), Color(0xFFAE3B47), Color(0xFFFCE2E3), Color(0xFFFFFFFF))
-private val avisoClaro = OdFamilia(Color(0xFFFBBC09), Color(0xFF836105), Color(0xFFFBE9C3), Color(0xFF1B2329))
-private val infoClaro = OdFamilia(Color(0xFF1A92E4), Color(0xFF006BAC), Color(0xFFDFEEFB), Color(0xFF1B2329))
+private val graficoCategorica = listOf(Color(0xFFEE7733), Color(0xFF007DC5), Color(0xFF33BBEE), Color(0xFFEE3377), Color(0xFFDF3813), Color(0xFF009988), Color(0xFFBBBBBB))
+private val graficoSequencial = listOf(Color(0xFF481D6F), Color(0xFF414487), Color(0xFF306A8E), Color(0xFF21918C), Color(0xFF32B67A), Color(0xFF86D549), Color(0xFFE5E419))
+private val graficoDivergente = listOf(Color(0xFF457ABA), Color(0xFF578CB8), Color(0xFF8FB9CF), Color(0xFFC4C9C5), Color(0xFFE5B477), Color(0xFFDF8051), Color(0xFFC0574E))
+private val graficoTermica = listOf(Color(0xFF4178C2), Color(0xFF4D9AC6), Color(0xFF69B9B1), Color(0xFFA7C96B), Color(0xFFE6C35C), Color(0xFFE88A45), Color(0xFFD94F45))
 
-/** Monta as cores de um modo com a principal e a secundária escolhidas. Tokens que apontam para a principal
- *  (foco, referência das escalas) acompanham a troca. */
-fun odCores(claro: Boolean, primaria: OdCor = OdCor.Laranja, secundaria: OdCor = OdCor.Teal, primariaPersonalizada: OdFamilia? = null): OdCores {
-    val fams = if (claro) familiasClaro else familiasEscuro
-    val p = primariaPersonalizada ?: fams[primaria.ordinal]
-    val s = fams[secundaria.ordinal]
-    return if (claro) OdCores(
-        claro = true,
-        fundo = Color(0xFFEDF0F2),
-        superficie = Color(0xFFFAFCFD),
-        superficieElevada = Color(0xFFFFFFFF),
-        superficieSutil = Color(0xFFEAEEF2),
-        superficieCodigo = Color(0xFFF1F4F6),
-        borda = Color(0xFFD8DEE3),
-        bordaControle = Color(0xFF7E888F),
-        texto = Color(0xFF1B2329),
-        texto2 = Color(0xFF626D75),
-        textoDesabilitado = Color(0xFF9EA6AB),
-        sobreposicaoHover = Color(0x0D10181F),
-        sobreposicaoPressionado = Color(0x1A10181F),
-        sobreposicaoModal = Color(0x6610181F),
-        vidro = Color(0x9EFAFCFD),
-        vidroBorda = Color(0x99FFFFFF),
-        vidroTexto = Color(0xFF10181F),
-        foco = p.texto,
-        graficoX = Color(0xFFB7191C),
-        graficoY = Color(0xFF589E20),
-        graficoZ = Color(0xFF1F6DD8),
-        graficoResultante = Color(0xFF1B2329),
-        graficoGrade = Color(0xFFD8DEE3),
-        graficoEixo = Color(0xFF7E888F),
-        graficoRotulo = Color(0xFF626D75),
-        escalaFaixaOk = Color(0xFFC8EACE),
-        escalaFaixaAtencao = Color(0xFFFCDEA1),
-        escalaFaixaPerigo = Color(0xFFFBCCCD),
-        escalaTrilho = Color(0xFFD8DEE3),
-        escalaMarca = Color(0xFF626D75),
-        escalaMarcaMenor = Color(0xFF7E888F),
-        escalaPonteiro = Color(0xFF1B2329),
-        escalaDentro = Color(0xFF007A2E),
-        escalaReferencia = p.texto,
-        primaria = p,
-        secundaria = s,
-        sucesso = sucessoClaro,
-        erro = erroClaro,
-        aviso = avisoClaro,
-        info = infoClaro,
-        familias = fams,
-    ) else OdCores(
-        claro = false,
-        fundo = Color(0xFF181A1D),
-        superficie = Color(0xFF292C30),
-        superficieElevada = Color(0xFF373B40),
-        superficieSutil = Color(0xFF303438),
-        superficieCodigo = Color(0xFF111315),
-        borda = Color(0xFF44484D),
-        bordaControle = Color(0xFF888D92),
-        texto = Color(0xFFEDEFF1),
-        texto2 = Color(0xFFA9ADB2),
-        textoDesabilitado = Color(0xFF66696E),
-        sobreposicaoHover = Color(0x12FFFFFF),
-        sobreposicaoPressionado = Color(0x21FFFFFF),
-        sobreposicaoModal = Color(0xA6000000),
+/** Monta as cores com a família escolhida. oled = true troca as superfícies pela escala OLED (3.2). */
+fun odCores(familia: OdCor = OdCor.Laranja, oled: Boolean = false, familiaPersonalizada: OdFamilia? = null): OdCores {
+    val p = familiaPersonalizada ?: familias[familia.ordinal]
+    return if (oled) OdCores(
+        oled = true,
+        fundo = Color(0xFF000000),
+        superficie = Color(0xFF151515),
+        superficieAlta = Color(0xFF1F1F1F),
+        superficieElevada = Color(0xFF2E2E2E),
+        superficieSutil = Color(0xFF1F1F1F),
+        superficieCodigo = Color(0xFF1F1F1F),
+        superficieDesabilitada = Color(0x1FF4F4F4),
+        borda = Color(0xFF3B3B3B),
+        bordaPadrao = Color(0xFF525252),
+        bordaControle = Color(0xFF7A7A7A),
+        bordaEnfatizada = Color(0xFF9E9E9E),
+        bordaSobreposta = Color(0x29FFFFFF),
+        texto = Color(0xFFF4F4F4),
+        texto2 = Color(0xFFC7C7C7),
+        texto3 = Color(0xFFADADAD),
+        textoDesabilitado = Color(0x61F4F4F4),
+        sobreposicaoHover = Color(0x14FFFFFF),
+        sobreposicaoPressionado = Color(0x1FFFFFFF),
+        sobreposicaoModal = Color(0x8F000000),
         vidro = Color(0x8C292C30),
         vidroBorda = Color(0x1FFFFFFF),
         vidroTexto = Color(0xFFFFFFFF),
-        foco = p.texto,
-        graficoX = Color(0xFFE64343),
-        graficoY = Color(0xFFA8E051),
-        graficoZ = Color(0xFF498BEB),
-        graficoResultante = Color(0xFFEDEFF1),
-        graficoGrade = Color(0xFF44484D),
-        graficoEixo = Color(0xFF888D92),
-        graficoRotulo = Color(0xFFA9ADB2),
+        foco = Color(0xFFFFFFFF),
+        graficoX = Color(0xFFDF3813),
+        graficoY = Color(0xFF009988),
+        graficoZ = Color(0xFF007DC5),
+        graficoResultante = Color(0xFFF4F4F4),
+        graficoGrade = Color(0xFF3B3B3B),
+        graficoEixo = Color(0xFF7A7A7A),
+        graficoRotulo = Color(0xFFC7C7C7),
         escalaFaixaOk = Color(0xFF385B43),
         escalaFaixaAtencao = Color(0xFF635843),
         escalaFaixaPerigo = Color(0xFF683C40),
-        escalaTrilho = Color(0xFF44484D),
-        escalaMarca = Color(0xFFA9ADB2),
-        escalaMarcaMenor = Color(0xFF888D92),
-        escalaPonteiro = Color(0xFFEDEFF1),
-        escalaDentro = Color(0xFF61C674),
+        escalaTrilho = Color(0xFF3B3B3B),
+        escalaMarca = Color(0xFFC7C7C7),
+        escalaMarcaMenor = Color(0xFF7A7A7A),
+        escalaPonteiro = Color(0xFFF4F4F4),
+        escalaDentro = Color(0xFF5AD477),
+        tintaEscura = Color(0xFF14181C),
+        tintaClara = Color(0xFFFFFFFF),
+        quadroIcone = Color(0xFF1F1F1F),
         escalaReferencia = p.texto,
         primaria = p,
-        secundaria = s,
-        sucesso = sucessoEscuro,
-        erro = erroEscuro,
-        aviso = avisoEscuro,
-        info = infoEscuro,
-        familias = fams,
+        secundaria = familias[OdCor.VerdePetroleo.ordinal],
+        sucesso = OdFamilia(cor = Color(0xFF5AD477), texto = Color(0xFF5AD477), fundo = Color(0xFF222F24), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF5AD477), pressionado = Color(0xFF5AD477)),
+        erro = OdFamilia(cor = Color(0xFFFF6478), texto = Color(0xFFFF6478), fundo = Color(0xFF362223), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFF6478), pressionado = Color(0xFFFF6478)),
+        aviso = OdFamilia(cor = Color(0xFFFFD45A), texto = Color(0xFFFFD45A), fundo = Color(0xFF342F22), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFFD45A), pressionado = Color(0xFFFFD45A)),
+        info = OdFamilia(cor = Color(0xFF55B2FF), texto = Color(0xFF55B2FF), fundo = Color(0xFF202B34), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF55B2FF), pressionado = Color(0xFF55B2FF)),
+        familias = familias,
+        graficoCategorica = graficoCategorica, graficoSequencial = graficoSequencial, graficoDivergente = graficoDivergente, graficoTermica = graficoTermica,
+    ) else OdCores(
+        oled = false,
+        fundo = Color(0xFF181818),
+        superficie = Color(0xFF2A2A2A),
+        superficieAlta = Color(0xFF343434),
+        superficieElevada = Color(0xFF404040),
+        superficieSutil = Color(0xFF343434),
+        superficieCodigo = Color(0xFF343434),
+        superficieDesabilitada = Color(0x1FF4F4F4),
+        borda = Color(0xFF3B3B3B),
+        bordaPadrao = Color(0xFF525252),
+        bordaControle = Color(0xFF7A7A7A),
+        bordaEnfatizada = Color(0xFF9E9E9E),
+        bordaSobreposta = Color(0x1FFFFFFF),
+        texto = Color(0xFFF4F4F4),
+        texto2 = Color(0xFFC7C7C7),
+        texto3 = Color(0xFFADADAD),
+        textoDesabilitado = Color(0x61F4F4F4),
+        sobreposicaoHover = Color(0x14FFFFFF),
+        sobreposicaoPressionado = Color(0x1FFFFFFF),
+        sobreposicaoModal = Color(0x8F000000),
+        vidro = Color(0x8C292C30),
+        vidroBorda = Color(0x1FFFFFFF),
+        vidroTexto = Color(0xFFFFFFFF),
+        foco = Color(0xFFFFFFFF),
+        graficoX = Color(0xFFDF3813),
+        graficoY = Color(0xFF009988),
+        graficoZ = Color(0xFF007DC5),
+        graficoResultante = Color(0xFFF4F4F4),
+        graficoGrade = Color(0xFF3B3B3B),
+        graficoEixo = Color(0xFF7A7A7A),
+        graficoRotulo = Color(0xFFC7C7C7),
+        escalaFaixaOk = Color(0xFF385B43),
+        escalaFaixaAtencao = Color(0xFF635843),
+        escalaFaixaPerigo = Color(0xFF683C40),
+        escalaTrilho = Color(0xFF3B3B3B),
+        escalaMarca = Color(0xFFC7C7C7),
+        escalaMarcaMenor = Color(0xFF7A7A7A),
+        escalaPonteiro = Color(0xFFF4F4F4),
+        escalaDentro = Color(0xFF5AD477),
+        tintaEscura = Color(0xFF14181C),
+        tintaClara = Color(0xFFFFFFFF),
+        quadroIcone = Color(0xFF343434),
+        escalaReferencia = p.texto,
+        primaria = p,
+        secundaria = familias[OdCor.VerdePetroleo.ordinal],
+        sucesso = OdFamilia(cor = Color(0xFF5AD477), texto = Color(0xFF5AD477), fundo = Color(0xFF344236), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF5AD477), pressionado = Color(0xFF5AD477)),
+        erro = OdFamilia(cor = Color(0xFFFF6478), texto = Color(0xFFFF6478), fundo = Color(0xFF4A3536), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFF6478), pressionado = Color(0xFFFF6478)),
+        aviso = OdFamilia(cor = Color(0xFFFFD45A), texto = Color(0xFFFFD45A), fundo = Color(0xFF474235), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFFD45A), pressionado = Color(0xFFFFD45A)),
+        info = OdFamilia(cor = Color(0xFF55B2FF), texto = Color(0xFF55B2FF), fundo = Color(0xFF333E48), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF55B2FF), pressionado = Color(0xFF55B2FF)),
+        familias = familias,
+        graficoCategorica = graficoCategorica, graficoSequencial = graficoSequencial, graficoDivergente = graficoDivergente, graficoTermica = graficoTermica,
     )
 }

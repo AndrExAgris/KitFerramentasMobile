@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema da janela (antes do Compose). O visual do app vem do OpenDesignTema. -->
-    <style name="Theme.Ferramentas" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Tema da janela (antes do Compose), escuro como o Open Design. O visual do app vem do OpenDesignTema. -->
+    <style name="Theme.Ferramentas" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/od_fundo</item>
         <item name="android:windowSplashScreenBackground">@color/od_fundo</item>
     </style>

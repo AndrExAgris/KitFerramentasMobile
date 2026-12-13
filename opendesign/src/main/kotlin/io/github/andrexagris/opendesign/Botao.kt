@@ -35,15 +35,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** Importância do botão. Risco é outro eixo: Destrutivo (contornado) ou DestrutivoForte (preenchido, só para o que não se desfaz). */
-enum class OdTipoBotao { Primario, Secundario, Terciario, Destrutivo, DestrutivoForte }
+/**
+ * Importância do botão (8.1). Secundário é tonal (container da família); Contornado é a alternativa ao secundário.
+ * Risco é outro eixo: Destrutivo (contornado em erro) ou DestrutivoForte (preenchido, só para o que não se desfaz).
+ */
+enum class OdTipoBotao { Primario, Secundario, Contornado, Terciario, Destrutivo, DestrutivoForte }
 
-private data class VisualBotao(val fundo: Color, val conteudo: Color, val borda: Color, val relevo: Boolean)
+private data class VisualBotao(
+    val fundo: Color, val conteudo: Color, val borda: Color,
+    val hover: Color? = null, val pressionado: Color? = null,
+)
 
 /**
- * Botão do Open Design: relevo leve em repouso (sombra-relevo), camada de 8% na cor do texto no hover e no
- * pressionado, e a sombra some ao pressionar. Desenho de altura-controle (36 na densidade equilibrada) e área
- * de toque de 48 dp.
+ * Botão do Open Design (8.1): sem relevo. O primário troca de cor no hover e no pressionado; os outros recebem a
+ * camada de estado (8% e 12%). Com a profundidade ao toque, encolhe 2% enquanto pressionado. Altura de
+ * altura-controle (40 dp na densidade padrão) e área de toque de 48 dp.
  */
 @Composable
 fun OdBotao(
@@ -57,12 +63,13 @@ fun OdBotao(
 ) {
     val c = OdTema.cores
     val v = when {
-        !habilitado -> VisualBotao(if (tipo == OdTipoBotao.Terciario) Color.Transparent else c.superficieSutil, c.textoDesabilitado, Color.Transparent, false)
-        tipo == OdTipoBotao.Primario -> VisualBotao(c.primaria.cor, c.primaria.sobre, Color.Transparent, true)
-        tipo == OdTipoBotao.Secundario -> VisualBotao(c.superficieSutil, c.texto, c.bordaControle, true)
-        tipo == OdTipoBotao.Terciario -> VisualBotao(Color.Transparent, c.texto, Color.Transparent, false)
-        tipo == OdTipoBotao.Destrutivo -> VisualBotao(Color.Transparent, c.erro.texto, c.erro.cor, false)
-        else -> VisualBotao(c.erro.cor, c.erro.sobre, Color.Transparent, true)
+        !habilitado -> VisualBotao(if (tipo == OdTipoBotao.Terciario) Color.Transparent else c.superficieDesabilitada, c.textoDesabilitado, Color.Transparent)
+        tipo == OdTipoBotao.Primario -> VisualBotao(c.primaria.cor, c.primaria.sobre, Color.Transparent, c.primaria.hover, c.primaria.pressionado)
+        tipo == OdTipoBotao.Secundario -> VisualBotao(c.primaria.fundo, c.primaria.fundoTexto, Color.Transparent)
+        tipo == OdTipoBotao.Contornado -> VisualBotao(Color.Transparent, c.texto, c.bordaControle)
+        tipo == OdTipoBotao.Terciario -> VisualBotao(Color.Transparent, c.primaria.texto, Color.Transparent)
+        tipo == OdTipoBotao.Destrutivo -> VisualBotao(Color.Transparent, c.erro.texto, c.erro.cor)
+        else -> VisualBotao(c.erro.cor, c.erro.sobre, Color.Transparent)
     }
     val forte = tipo == OdTipoBotao.Primario || tipo == OdTipoBotao.DestrutivoForte
     BaseBotao(aoClicar, modifier, v, habilitado && !carregando, Role.Button, null) {
@@ -78,11 +85,11 @@ fun OdBotao(
     }
 }
 
-/** Botão só com ícone (terciário). descricao é obrigatória: é o que o leitor de tela fala. */
+/** Botão só com ícone, sem preenchimento (8.1): branco em repouso. descricao é obrigatória: é o que o leitor de tela fala. */
 @Composable
 fun OdBotaoIcone(icone: ImageVector, descricao: String, aoClicar: () -> Unit, modifier: Modifier = Modifier, habilitado: Boolean = true) {
     val c = OdTema.cores
-    val v = VisualBotao(Color.Transparent, if (habilitado) c.texto else c.textoDesabilitado, Color.Transparent, false)
+    val v = VisualBotao(Color.Transparent, if (habilitado) c.texto else c.textoDesabilitado, Color.Transparent)
     BaseBotao(aoClicar, modifier, v, habilitado, Role.Button, descricao, quadrado = true) {
         Icon(icone, null, Modifier.size(20.dp))
     }
@@ -107,13 +114,13 @@ private fun BaseBotao(
     Box(
         modifier
             .minimumInteractiveComponentSize()
-            .then(if (v.relevo) Modifier.odRelevo(forma, pressionado, habilitado) else Modifier)
+            .odProfundidade(interacao)
             .clip(forma)
-            .background(v.fundo)
+            .background(if (habilitado && pressionado && v.pressionado != null) v.pressionado else if (habilitado && hover && v.hover != null) v.hover else v.fundo)
             .then(if (v.borda != Color.Transparent) Modifier.border(OdMedidas.bordaFina, v.borda, forma) else Modifier)
             .drawWithContent {
                 drawContent()
-                if (habilitado && (pressionado || hover)) drawRect(v.conteudo.copy(alpha = if (pressionado) OdOpacidades.pressionado else OdOpacidades.hover))
+                if (habilitado && v.hover == null && (pressionado || hover)) drawRect(v.conteudo.copy(alpha = if (pressionado) OdOpacidades.pressionado else OdOpacidades.hover))
             }
             .clickable(interactionSource = interacao, indication = null, enabled = habilitado, role = papel, onClick = aoClicar)
             .then(if (descricao != null) Modifier.semantics { contentDescription = descricao } else Modifier)

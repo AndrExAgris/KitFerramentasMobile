@@ -116,7 +116,7 @@ fun OdCartaoLeitura(
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.painel)
     Column(
-        modifier.background(c.superficie, forma).border(OdMedidas.bordaFina, c.borda, forma).padding(OdEspacos.e4 * OdTema.densidade.fator),
+        modifier.background(c.superficie, forma).padding(OdEspacos.e4 * OdTema.densidade.fator),
         verticalArrangement = Arrangement.spacedBy(OdEspacos.e1),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

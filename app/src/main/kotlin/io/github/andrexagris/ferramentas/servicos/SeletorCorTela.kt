@@ -121,7 +121,7 @@ class ServicoSeletorCor : Service() {
     /** Marcador (anel com o miolo vazado, para a captura ver o pixel de baixo) e etiqueta com amostra e HEX. */
     @SuppressLint("ClickableViewAccessibility", "SetTextI18n")
     private fun mostrarSobreposicao() {
-        val cores = odCores(claro = false)
+        val cores = odCores()
         val tipo = OdTipografia()
         val lado = dp(56f).toInt()
         val anelCor = cores.primaria.cor.toArgb()

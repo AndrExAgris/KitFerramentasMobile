@@ -137,7 +137,7 @@ internal fun QuadroBranco() {
     var cor by remember { mutableStateOf(0) }
     var grosso by rememberAjusteBool("utilidades.quadro.grosso", false)
     var borracha by remember { mutableStateOf(false) }
-    val escuro = remember { odCores(claro = false) }
+    val escuro = remember { odCores() }
     val paleta = listOf(escuro.texto to "Branco", escuro.erro.cor to "Vermelho", escuro.aviso.cor to "Amarelo", escuro.sucesso.cor to "Verde", escuro.info.cor to "Azul")
     val atual = remember { mutableStateListOf<Float>() }
     var limpar by remember { mutableStateOf(false) }
@@ -239,7 +239,7 @@ internal fun Teleprompter() {
         return
     }
     ManterTelaLigada()
-    val escuro = remember { odCores(claro = false) }
+    val escuro = remember { odCores() }
     val rolagem = rememberScrollState()
     val escopo = rememberCoroutineScope()
     var pausado by remember { mutableStateOf(false) }

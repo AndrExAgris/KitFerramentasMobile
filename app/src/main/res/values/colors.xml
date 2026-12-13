@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Só para a janela antes do Compose desenhar e para o ícone do app.
-     Valores de ../open-design/android/tokens-resolvidos.json (modo claro); o app usa OdTema.cores. -->
+     Valores do Open Design 2.0 (tokens/tokens.css do repositório OpenDesign); o app usa OdTema.cores. -->
 <resources>
-    <color name="od_fundo">#EDF0F2</color>
-    <color name="od_laranja">#FC6C12</color>
-    <color name="od_laranja_sobre">#1B2329</color>
+    <!-- surface.base -->
+    <color name="od_fundo">#181818</color>
+    <!-- primitive.color.orange.accent: o laranja de texto e ícone sobre fundo escuro -->
+    <color name="od_laranja">#FF996B</color>
+    <!-- fundo do ícone do app: surface.base -->
+    <color name="od_laranja_sobre">#181818</color>
 </resources>

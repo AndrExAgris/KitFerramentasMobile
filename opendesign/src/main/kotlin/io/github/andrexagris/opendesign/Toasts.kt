@@ -133,15 +133,15 @@ private fun ItemToast(t: OdToast, estado: OdToasts) {
                 )
                 .hoverable(interacao)
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) { val e = awaitPointerEvent(PointerEventPass.Initial); tocando = e.changes.any { it.pressed } } } }
-                .odSombra(OdTema.sombras.menu, forma)
-                .background(c.superficieElevada, forma).border(OdMedidas.bordaFina, c.borda, forma)
+                .odSombra(OdTema.sombras.dialogo, forma)
+                .background(c.superficieElevada, forma).border(OdMedidas.divisor, c.bordaSobreposta, forma)
                 .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
                 .semantics { liveRegion = if (t.tipo == OdTipoToast.Erro) LiveRegionMode.Assertive else LiveRegionMode.Polite },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2),
         ) {
             Icon(icone, null, Modifier.size(18.dp), tint = cor)
-            Text(t.texto, style = OdTema.tipografia.ui, color = c.texto, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
+            Text(t.texto, style = OdTema.tipografia.bodyMdParagrafo, color = c.texto, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
             if (t.acao != null) OdBotao(t.acao, { t.aoAgir?.invoke(); estado.fechar(t) }, tipo = OdTipoBotao.Terciario)
             OdBotaoIcone(OdIcones.Fechar, "Fechar", { estado.fechar(t) })
         }

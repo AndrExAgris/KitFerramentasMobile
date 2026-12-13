@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.Ferramentas" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/od_fundo</item>
-        <item name="android:windowSplashScreenBackground">@color/od_fundo</item>
-    </style>
-</resources>

@@ -9,13 +9,14 @@ import androidx.compose.ui.platform.LocalContext
 
 /**
  * Guarda as preferências de aparência em SharedPreferences (sem dependências extras).
- * Mesmas chaves e valores da versão web (tema, primaria, secundaria, densidade, movimento).
+ * Mesmas chaves e valores da Web (componentes/open-design.js): familia, superficie, toque, movimento, densidade.
  *
  *     var prefs by rememberOdPreferencias()
  *     OpenDesignTema(prefs) { OdTelaConfiguracoes(prefs, aoMudar = { prefs = it }) }
+ *
+ * padrao: valores usados enquanto a pessoa não escolheu nada (por exemplo, outra família como padrão do app).
  */
 @Composable
-// [Assistente Tabuleiro] padrao: valores usados enquanto a pessoa não escolheu nada (ex.: tema escuro por padrão).
 fun rememberOdPreferencias(chave: String = "open-design", padrao: OdPreferencias = OdPreferencias()): MutableState<OdPreferencias> {
     val contexto = LocalContext.current.applicationContext
     return remember(chave, padrao) { EstadoPreferencias(contexto, chave, padrao) }
@@ -26,12 +27,11 @@ private class EstadoPreferencias(contexto: Context, chave: String, private val p
     private val estado = mutableStateOf(ler())
 
     private fun ler() = OdPreferencias(
-        modo = OdModo.deId(sp.getString("tema", null)) ?: padrao.modo,
-        primaria = OdCor.deId(sp.getString("primaria", null)) ?: padrao.primaria,
-        secundaria = OdCor.deId(sp.getString("secundaria", null)) ?: padrao.secundaria,
+        familia = OdCor.deId(sp.getString("familia", null)) ?: padrao.familia,
+        oled = sp.getString("superficie", null)?.let { it == "oled" } ?: padrao.oled,
+        profundidadeAoToque = sp.getString("toque", null)?.let { it != "fixo" } ?: padrao.profundidadeAoToque,
+        movimento = OdNivelMovimento.deId(sp.getString("movimento", null)) ?: padrao.movimento,
         densidade = OdDensidade.deId(sp.getString("densidade", null)) ?: padrao.densidade,
-        reduzirAnimacoes = sp.getString("movimento", null)?.let { it == "reduzido" } ?: padrao.reduzirAnimacoes,
-        corDoSistema = sp.getBoolean("cor-do-sistema", padrao.corDoSistema),
     )
 
     override var value: OdPreferencias
@@ -39,12 +39,11 @@ private class EstadoPreferencias(contexto: Context, chave: String, private val p
         set(v) {
             estado.value = v
             sp.edit()
-                .putString("tema", v.modo.id)
-                .putString("primaria", v.primaria.id)
-                .putString("secundaria", v.secundaria.id)
+                .putString("familia", v.familia.id)
+                .putString("superficie", if (v.oled) "oled" else "padrao")
+                .putString("toque", if (v.profundidadeAoToque) "afunda" else "fixo")
+                .apply { if (v.movimento == null) remove("movimento") else putString("movimento", v.movimento.id) }
                 .putString("densidade", v.densidade.id)
-                .putString("movimento", if (v.reduzirAnimacoes) "reduzido" else "normal")
-                .putBoolean("cor-do-sistema", v.corDoSistema)
                 .apply()
         }
 

@@ -285,7 +285,7 @@ private fun TelaMorse() {
     Column(Modifier.fillMaxSize()) {
         // Modo tela: a área pisca em branco (a cor de texto do tema escuro) enquanto transmite.
         if (transmitindo && tela) {
-            val claroTela = remember { io.github.andrexagris.opendesign.odCores(claro = false) }
+            val claroTela = remember { io.github.andrexagris.opendesign.odCores() }
             Box(
                 Modifier.fillMaxWidth().weight(1f).background(if (aceso) claroTela.texto else claroTela.fundo).clickable(role = Role.Button, onClickLabel = "Parar") { transmitindo = false }
                     .semantics { contentDescription = if (aceso) "Sinal ligado" else "Sinal desligado" },

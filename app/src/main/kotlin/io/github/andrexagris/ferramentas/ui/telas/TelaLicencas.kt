@@ -28,8 +28,9 @@ data class Licenca(val nome: String, val detalhe: String, val arquivo: String)
 val licencaDoApp = Licenca("Ferramentas", "GNU GPL 3.0. Você pode usar, estudar, modificar e redistribuir.", "GPL-3.0.txt")
 
 val licencasDeTerceiros = listOf(
-    Licenca("Geist", "Fonte da interface. SIL Open Font License 1.1", "Geist-OFL.txt"),
-    Licenca("Literata", "Fonte editorial. SIL Open Font License 1.1", "Literata-OFL.txt"),
+    Licenca("Open Design 2.0", "Design system do app (github.com/AndrExAgris/OpenDesign). GNU GPL 3.0", "GPL-3.0.txt"),
+    Licenca("Inter", "Fonte da interface. SIL Open Font License 1.1", "Inter-OFL.txt"),
+    Licenca("Source Serif 4", "Fonte editorial. SIL Open Font License 1.1", "SourceSerif4-OFL.txt"),
     Licenca("JetBrains Mono", "Fonte de código e leituras. SIL Open Font License 1.1", "JetBrainsMono-OFL.txt"),
     Licenca("Tabler Icons 3.50.0", "Ícones. Licença MIT", "TablerIcons-MIT.txt"),
     Licenca("Android Jetpack e Kotlin", "Compose, Navigation, DataStore, Room, WorkManager, CameraX, Glance e Kotlin. Apache 2.0", "Apache-2.0.txt"),

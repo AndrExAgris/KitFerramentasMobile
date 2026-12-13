@@ -1,6 +1,6 @@
 # KitFerramentasMobile
 
-Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/code/KitFerramentasMobile` (antes `ProjetoFerramentas`/`ProjetoFerramenta`). O app se chama **Ferramentas** (`io.github.andrexagris.ferramentas`). O `BRIEFING.md` é histórico e ainda usa o nome antigo da pasta, "Projeto Ferramentas"; as marcas `[Projeto Ferramentas]` na cópia do Open Design ficam como estão.
+Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/code/KitFerramentasMobile` (antes `ProjetoFerramentas`/`ProjetoFerramenta`). O app se chama **Ferramentas** (`io.github.andrexagris.ferramentas`). O `BRIEFING.md` é histórico e ainda usa o nome antigo da pasta, "Projeto Ferramentas", e a organização antiga do Open Design.
 
 
 App Android nativo (Kotlin + Jetpack Compose) com 156 ferramentas: as que usam sensores, rádios e APIs do celular e, desde a v0.5.0, calculadoras e ferramentas de texto. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
@@ -53,7 +53,7 @@ app/src/main/kotlin/io/github/andrexagris/ferramentas/
   ui/ferramentas/<grupo>/      as telas das ferramentas de cada grupo
   ui/telas/                    Início, Grupo, Favoritos, Buscar, Ferramenta, Licenças
 app/src/main/assets/           licencas/ (textos exibidos no app), tessdata/por.traineddata (OCR), mapa/paises.geojson (Natural Earth)
-opendesign/                    cópia do módulo Compose do Open Design (src sincronizado por ferramentas/sincronizar_opendesign.sh)
+opendesign/                    cópia do módulo Compose do Open Design 2.0 (origem em opendesign/OPEN-DESIGN.md; não editar)
 ferramentas/gerar_icones.py    gera ui/FtIcones.kt
 ferramentas/simplificar_mapa.py gera assets/mapa/paises.geojson a partir do Natural Earth
 ferramentas/criar_chave.sh     cria a chave de assinatura e os segredos do GitHub (uma vez)
@@ -83,23 +83,21 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 
 ## Open Design
 
-- **Origem da cópia em `opendesign/`:** `../open-design-1.1/open-design/android/opendesign/`. O `src` vem inteiro por `bash ferramentas/sincronizar_opendesign.sh` (o mesmo script do Assistente de Tabuleiro); o `build.gradle.kts` daqui fica. Componente novo do design system nasce lá (com a marca `[Projeto Ferramentas]` ou `[Assistente Tabuleiro]`) e chega por esse script; não edite `opendesign/src` à mão. Última sincronia: 07/12/2026 (trouxe `rememberOdPreferencias(padrao = …)`, usado para o tema escuro padrão).
-- **Ajustes no `build.gradle.kts` da cópia** (marcados com `[Projeto Ferramentas]`, nenhum muda o visual; o script não mexe neles):
-  - `opendesign/build.gradle.kts`: sem o plugin `org.jetbrains.kotlin.android` (o AGP 9 traz o Kotlin embutido e recusa o plugin) e `compileSdk` 37.2 (era 36; o Compose 1.13 pede 37.1+).
-  - `opendesign/build.gradle.kts`: o BOM do Compose vem de `libs.androidx.compose.bom` (o mesmo do app; era 2025.08.00). Compilado contra o BOM antigo, o módulo chamava uma assinatura velha do `ModalBottomSheet` e o app fechava com `NoSuchMethodError` ao abrir qualquer `OdFolhaInferior` (botão de informações das ferramentas, v0.2.0).
-  - Cuidado com `toasts.mostrar(…)`: o exemplo da documentação (`mostrar("…", acao = "Desfazer") { … }`) não compila, porque a lambda cai no parâmetro `duracaoMs`; use `aoAgir = { … }` com nome (como em `Configuracoes.kt`).
-- O pacote está em `../open-design-1.1/open-design/` (o briefing fala em `../open-design/`). O script de ícones acha qualquer `../open-design*/`.
+- **Origem:** o design system vem do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign) (clone local em `../OpenDesign`). `opendesign/` é uma cópia do módulo Compose de lá, feita pelo instalador; `opendesign/OPEN-DESIGN.md` registra a tag, o commit e o hash de cada arquivo.
+- **Não edite `opendesign/`.** Componente que falta ou ajuste do design system: faça no OpenDesign (gere o Kotlin com `android/ferramentas/gerar_compose.py`, faça commit e uma tag nova) e atualize a cópia na raiz do OpenDesign com `python3 ferramentas/instalar.py android ../KitFerramentasMobile/opendesign`. O instalador para se algum arquivo da cópia tiver sido editado aqui.
+- **Migração para a 2.0 (13/12/2026):** famílias com nomes novos (`OdCor.Laranja`, `VerdePetroleo`, `Violeta`, `Ameixa`, `Esmeralda`, `Samambaia`, `Cobre`, `Dourado`, `Aco`, `Grafite`, `Vinho`, `AzulAbissal`); só tema escuro, com modo OLED opcional; sem cor do sistema nem cor secundária na Aparência; `OdPreferencias(familia, oled, profundidadeAoToque, movimento, densidade)`. Os cartões de `ui/componentes/Cartoes.kt` repassam para `OdCartaoAtalho`, `OdQuadroIcone` e `OdAtalho`.
+- Cuidado com `toasts.mostrar(…)`: com ação, passe `aoAgir = { … }` com nome (a lambda solta cai no parâmetro `duracaoMs`).
 
 ### Regras de design
 
-- Nenhuma cor, tamanho ou fonte escrita à mão: sempre `OdTema.cores`, `OdTema.tipografia`, `OdTema.densidade`, `OdTema.sombras` e as medidas `OdEspacos`, `OdRaios`, `OdMedidas`. Exceção única: `res/values*/colors.xml`, só para a janela antes do Compose e o ícone do app, com valores de `tokens-resolvidos.json`.
+- Nenhuma cor, tamanho ou fonte escrita à mão: sempre `OdTema.cores`, `OdTema.tipografia`, `OdTema.densidade`, `OdTema.sombras` e as medidas `OdEspacos`, `OdRaios`, `OdMedidas`. Exceção única: `res/values/colors.xml`, só para a janela antes do Compose e o ícone do app, com valores de `tokens/tokens.css` do OpenDesign.
 - Use os componentes `Od*` (barra inferior, `OdTelaApp`, `OdGrade`, `OdCartaoLeitura`/`OdLeitura`/`odFormatar`, `OdEstadoRecurso`/`OdChipEstado`/`OdPontoAoVivo`, `OdGraficoTempoReal`, escalas e instrumentos, `OdTelaConfiguracoes`/`OdGrupoConfig`, `OdDialogo(destrutivo = true)`, `OdFolhaInferior`, `OdSegmentado`, `OdInterruptor`, `OdBotao`, `rememberOdToasts`). O que não existir: componente no app com prefixo `Ft`, só com tokens.
 - Ícones: só Tabler, traço por padrão (preenchido só no item ativo). Use `FtIcones.NomeEmPascalCase` (ex.: `FtIcones.BatteryCharging` = `battery-charging`, `FtIcones.StarFilled` = versão preenchida de `star`) e rode `python3 ferramentas/gerar_icones.py`. Os de `OdIcones` já existem.
-- Cores dinâmicas do Android desligadas; "Sistema" só como opção de cor principal (já no `OdConteudoAparencia`). Tema claro, escuro ou sistema só em Configurações > Aparência.
-- `primaria` para ação principal e navegação ativa; `secundaria` para categorias e etiquetas (ex.: ícone dos grupos).
+- Cores dinâmicas do Android desligadas. A Aparência (cor de destaque, OLED, profundidade ao toque, animações, densidade) é o `OdConteudoAparencia`, em Configurações.
+- `primaria` (a família de destaque) para ação principal e navegação ativa; cada grupo tem a sua família (`corGrupo`), usada no quadro do ícone.
 - Estado nunca só por cor: sempre ícone e texto. Área de toque de pelo menos 48 dp.
 - Escrita: botões dizem o que acontece ("Iniciar teste", "Gravar na tag"), maiúscula só no início da frase, toasts curtos no passado ("Medição salva."), erros dizem como resolver, sem emoji. Títulos de diálogo em pergunta que nomeia o objeto.
-- Testar em modo claro e escuro, com fonte grande e com TalkBack.
+- Testar com e sem modo OLED, com fonte grande e com TalkBack.
 
 ## Código
 
@@ -134,11 +132,11 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Abrir outra ferramenta:** `LocalAbrirFerramenta.current("id")` (ex.: Coordenadas → Mapa offline, gravando antes `CHAVE_ALVO_MAPA`).
 - **Início:** campo de busca (leva à aba Buscar com o teclado aberto), "Usadas recentemente" (`PreferenciasApp.recentes`, registrado pela `TelaFerramenta`), favoritas e grupos em cartões compactos.
 - **Categorias:** Lanterna avançada e Gerador de códigos ficam em Utilidades (os ids continuam `camera.*` para não perder favoritos). Utilidades tem as seções Tempo e contagem, Na tela e Ferramentas.
-- **Ícone:** fundo escuro (`od_laranja_sobre`) com a caixa de ferramentas em laranja.
+- **Ícone:** fundo escuro (`od_laranja_sobre` = surface.base) com a caixa de ferramentas no laranja de acento.
 
 ## Regras da v0.5.0
 
-- **Visual:** tema escuro por padrão (`PREFERENCIAS_PADRAO` em `MainActivity`); grade de cartões em duas colunas (`ui/componentes/Cartoes.kt`) como nos apps Jogos e Assistente de Tabuleiro, ícone num quadro com a cor do grupo (`corGrupo`).
+- **Visual:** grade de cartões em duas colunas (`ui/componentes/Cartoes.kt`) como nos apps Jogos e Assistente de Tabuleiro, ícone num quadro com a cor do grupo (`corGrupo`).
 - **Grupos novos:** Calculadoras (Contas, Datas, Dinheiro, Conversões, Cozinha e festa) e Texto (Estilo, Cifras e códigos, Ler e analisar). IMC e calorias ficam em Saúde > Contas. O conversor de unidades mudou para Calculadoras (o id continua `utilidades.conversor`).
 - **Saíram:** frequência cardíaca (câmera e sensor), contador de repetições e pêndulo (estão em `removidasNaoVoltam` do teste). Saúde só fica com o que é conta simples ou sensor que os aparelhos têm.
 - **Conta nova:** lógica em `logica/` (sem Android) com teste em `LogicaTest.kt`; a tela só chama. Explique estimativas com `FtComoCalcula`.

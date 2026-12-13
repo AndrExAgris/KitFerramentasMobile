@@ -72,16 +72,16 @@ fun FtColuna(modifier: Modifier = Modifier, rolar: Boolean = true, conteudo: @Co
     )
 }
 
-/** Painel com borda, para agrupar uma leitura grande, um gráfico ou um instrumento. */
+/** Painel (superfície container, sem contorno, como o painel do Open Design 2.0) para agrupar uma leitura grande, um gráfico ou um instrumento. */
 @Composable
 fun FtPainel(modifier: Modifier = Modifier, titulo: String? = null, conteudo: @Composable ColumnScope.() -> Unit) {
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.painel)
     Column(
-        modifier.fillMaxWidth().background(c.superficie, forma).border(OdMedidas.bordaFina, c.borda, forma).padding(OdEspacos.e4),
+        modifier.fillMaxWidth().background(c.superficie, forma).padding(OdEspacos.e4),
         verticalArrangement = Arrangement.spacedBy(OdEspacos.e3),
     ) {
-        if (titulo != null) Text(titulo, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = c.texto2)
+        if (titulo != null) Text(titulo, style = OdTema.tipografia.labelLg, color = c.texto2)
         conteudo()
     }
 }

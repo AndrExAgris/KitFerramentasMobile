@@ -2,7 +2,13 @@
 // No projeto do app: copie a pasta opendesign/ para a raiz, acrescente include(":opendesign") no
 // settings.gradle.kts e implementation(project(":opendesign")) nas dependências do app.
 // As versões dos plugins vêm do projeto do app (plugins { … apply false } na raiz).
-// [Projeto Ferramentas] Sem org.jetbrains.kotlin.android: o AGP 9 já traz o Kotlin embutido.
+//
+// Mesma configuração dos apps que usam o Open Design.
+// - Sem org.jetbrains.kotlin.android: o AGP 9 já traz o Kotlin embutido. Num projeto com AGP 8, volte a
+//   declarar id("org.jetbrains.kotlin.android") aqui.
+// - O BOM do Compose vem do catálogo de versões do app (libs.androidx.compose.bom). Compilado contra um BOM
+//   mais velho que o do app, o módulo chamava uma assinatura antiga do ModalBottomSheet e o app fechava com
+//   NoSuchMethodError ao abrir o OdFolhaInferior.
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -10,7 +16,7 @@ plugins {
 
 android {
     namespace = "io.github.andrexagris.opendesign"
-    compileSdk { version = release(37) { minorApiLevel = 2 } } // [Projeto Ferramentas] era 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         minSdk = 26
@@ -26,10 +32,7 @@ kotlin { jvmToolchain(17) }
 
 dependencies {
     // Mínimo: Compose 1.9 (BOM 2025.08.00), que trouxe Modifier.dropShadow e innerShadow, usados no relevo.
-    // Se o app já usa um BOM mais novo, o Gradle fica com o mais novo.
-    // [Projeto Ferramentas] Compila com o mesmo BOM do app (libs.versions.toml). Com o 2025.08.00 o módulo era
-    // compilado contra uma assinatura antiga do ModalBottomSheet e o app, que roda com o BOM novo, fechava com
-    // NoSuchMethodError ao abrir o OdFolhaInferior (botão de informações das ferramentas).
+    // O app precisa ter androidx-compose-bom em gradle/libs.versions.toml.
     val bom = platform(libs.androidx.compose.bom)
     api(bom)
     api("androidx.compose.ui:ui")

@@ -71,12 +71,12 @@ fun OdBarraSuperior(titulo: String, aoVoltar: (() -> Unit)? = null, acoes: @Comp
                 Spacer(Modifier.width(4.dp))
             }
             Text(
-                titulo, style = OdTema.tipografia.uiTitulo, color = c.texto, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                titulo, style = OdTema.tipografia.titleLg, color = c.texto, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             acoes()
         }
-        HorizontalDivider(thickness = OdMedidas.bordaFina, color = c.borda)
+        HorizontalDivider(thickness = OdMedidas.divisor, color = c.borda)
     }
 }
 

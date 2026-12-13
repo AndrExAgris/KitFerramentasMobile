@@ -34,10 +34,10 @@ import io.github.andrexagris.ferramentas.base.num
 import io.github.andrexagris.opendesign.OdRaios
 import io.github.andrexagris.opendesign.odCores
 
-/** Cores dos widgets: as mesmas do Open Design, claro e escuro conforme o sistema. */
+/** Cores dos widgets: as do Open Design (tema escuro, família padrão) nos dois modos do sistema. */
 private object CoresWidget {
-    private val claro = odCores(claro = true)
-    private val escuro = odCores(claro = false)
+    private val claro = odCores()
+    private val escuro = odCores()
     val fundo = ColorProvider(claro.superficie, escuro.superficie)
     val texto = ColorProvider(claro.texto, escuro.texto)
     val texto2 = ColorProvider(claro.texto2, escuro.texto2)

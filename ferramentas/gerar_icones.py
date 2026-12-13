@@ -7,8 +7,8 @@ e roda o gerador do próprio Open Design (android/ferramentas/gerar_icones.py), 
 Os ícones que o Open Design já tem em OdIcones ficam de fora.
 
 Uso (na raiz do repositório):
-  python3 ferramentas/gerar_icones.py                      # acha o Open Design em ../open-design*/
-  python3 ferramentas/gerar_icones.py --od ../open-design  # caminho explícito
+  python3 ferramentas/gerar_icones.py                     # usa o repositório OpenDesign em ../OpenDesign
+  python3 ferramentas/gerar_icones.py --od ../OpenDesign  # caminho explícito
 Para um ícone novo: use FtIcones.NomeEmPascalCase no código e rode este script.
 """
 import argparse
@@ -25,11 +25,11 @@ PACOTE = "io.github.andrexagris.ferramentas.ui"
 
 
 def achar_open_design(explicito):
-    candidatos = [Path(explicito)] if explicito else sorted(RAIZ.parent.glob("open-design*/")) + sorted(RAIZ.parent.glob("open-design*/open-design/"))
+    candidatos = [Path(explicito)] if explicito else [RAIZ.parent / "OpenDesign"]
     for c in candidatos:
         if (c / "android/ferramentas/gerar_icones.py").is_file():
             return c.resolve()
-    sys.exit("Não achei o Open Design. Passe --od com a pasta que contém android/ferramentas/gerar_icones.py.")
+    sys.exit("Não achei o Open Design. Clone github.com/AndrExAgris/OpenDesign ao lado deste repositório ou passe --od com a pasta dele.")
 
 
 def nome_tabler(nome):
