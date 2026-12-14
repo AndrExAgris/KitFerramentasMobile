@@ -93,23 +93,24 @@ fun OdCartaoAtalho(
     estilo: OdEstiloAtalho = OdEstiloAtalho.Suave,
     indisponivel: Boolean = false,
     canto: (@Composable () -> Unit)? = null,
+    navega: Boolean = true,
 ) {
     val c = OdTema.cores
     val f = odFamiliaCategoria(cor)
     val forma = RoundedCornerShape(OdRaios.painel)
     val suave = estilo == OdEstiloAtalho.Suave
     val fundo = when { indisponivel -> c.superficieDesabilitada; suave -> f.fundo; else -> c.superficie }
-    val interacao = remember { MutableInteractionSource() }
-    val pressionado by interacao.collectIsPressedAsState()
+    val toque = rememberOdToque()
+    val pressionado = toque.pressionado
     val camada = if (suave) f.fundoTexto else c.texto
     Box(
         modifier.then(if (suave) Modifier.aspectRatio(1f) else Modifier.fillMaxHeight())
-            .odProfundidade(interacao).clip(forma).background(fundo)
+            .odProfundidade(pressionado).clip(forma).background(fundo)
             .drawWithContent {
                 drawContent()
                 if (pressionado) drawRect(camada.copy(alpha = OdOpacidades.pressionado))
             }
-            .clickable(interactionSource = interacao, indication = null, role = Role.Button, onClick = aoClicar)
+            .odToque(toque, aoClicar, navega)
             .semantics(mergeDescendants = true) {
                 contentDescription = listOfNotNull(nome, texto?.takeIf { !suave }).joinToString(". ")
                 if (indisponivel) stateDescription = "Indisponível"
@@ -157,9 +158,9 @@ fun <T> OdGradeAtalhos(itens: List<T>, modifier: Modifier = Modifier, colunas: I
 
 /** Atalho pequeno (usadas por último, favoritas): quadro do ícone e o nome em duas linhas embaixo. Quatro por linha. */
 @Composable
-fun OdAtalho(icone: ImageVector, cor: Color, nome: String, aoClicar: () -> Unit, modifier: Modifier = Modifier, tamanho: Dp = 56.dp) {
+fun OdAtalho(icone: ImageVector, cor: Color, nome: String, aoClicar: () -> Unit, modifier: Modifier = Modifier, tamanho: Dp = 56.dp, navega: Boolean = true) {
     Column(
-        modifier.clip(RoundedCornerShape(OdRaios.painel)).clickable(role = Role.Button, onClick = aoClicar)
+        modifier.clip(RoundedCornerShape(OdRaios.painel)).odClicavel(aoClicar, navega, linha = false)
             .semantics(mergeDescendants = true) { contentDescription = "Abrir $nome" }
             .padding(vertical = OdEspacos.e2, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),

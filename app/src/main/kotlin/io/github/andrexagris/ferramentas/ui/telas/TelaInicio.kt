@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import io.github.andrexagris.opendesign.odClicavel
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -133,7 +134,7 @@ private fun CampoBuscaFalso(aoBuscar: () -> Unit) {
     val forma = RoundedCornerShape(OdRaios.controle)
     Row(
         Modifier.fillMaxWidth().heightIn(min = OdMedidas.alvoToque + 8.dp).clip(forma).background(c.superficie).border(OdMedidas.bordaFina, c.bordaControle, forma)
-            .clickable(role = Role.Button, onClickLabel = "Buscar ferramenta", onClick = aoBuscar).padding(horizontal = OdEspacos.e4),
+            .odClicavel(aoBuscar, navega = true, rotulo = "Buscar ferramenta", linha = false).padding(horizontal = OdEspacos.e4),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3),
     ) {
         Icon(FtIcones.Search, null, Modifier.size(20.dp), tint = c.texto2)

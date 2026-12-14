@@ -165,6 +165,11 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Barra inferior:** `ABAS_DA_BARRA` em `ui/App.kt`.
 - **Teste:** as 141 abertas no emulador Android 15 sem travar; leitor rápido com PDF, posição guardada e toque na caixa.
 
+## Regras da v0.9.0
+
+- **Toque antes de navegar** (Open Design 6.3, v2.0.4): todo botão, cartão ou linha que leva a outra tela (subtela, folha, diálogo, outra ferramenta, outro app) usa `navega = true` (`OdBotao`, `OdBotaoIcone`) ou `Modifier.odClicavel(aoClicar, navega = true)` no lugar de `Modifier.clickable`. `OdCartaoAtalho`, `OdAtalho` e `OdLinhaValor` já navegam por padrão. Ação que fica na mesma tela continua imediata.
+- **Leitor rápido:** pausas só na pontuação (`PAUSA_PEQUENA` 0,5 e `PAUSA_MAIOR` 1,0 do tempo de uma palavra, em `logica/LeitorRapido.kt`); quebra de linha vale como espaço; palavra partida com hífen no fim da linha é juntada em `palavras()`. A tela da ferramenta é a configuração; a leitura é um `Dialog` em tela cheia (`TelaLeitura`). A palavra usa `PalavraCentral` (centralizada, quebra em vez de cortar).
+
 ## Situação (v0.5.0; na v0.8.0 o catálogo caiu para 141, ver acima)
 
 Todas as 156 ferramentas têm tela funcional. Na v0.5.0, as telas novas e mudadas foram abertas uma a uma no emulador (seletor de cor na tela de ponta a ponta no Android 15; uso de dados, afinador, luxímetro pela câmera e histórico da bateria com a migração do banco no Android 13); a varredura das 156 foi interrompida por falta de memória na máquina, sem travamento registrado até ali, e precisa ser refeita. Antes, a v0.4.0 abriu as 133 no emulador Android 15 sem travar; o mapa foi testado com internet, baixando uma região e sem internet (região baixada e mapa-múndi). Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.

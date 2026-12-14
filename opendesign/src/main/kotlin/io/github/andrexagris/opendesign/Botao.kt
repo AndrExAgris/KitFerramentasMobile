@@ -60,6 +60,7 @@ fun OdBotao(
     icone: ImageVector? = null,
     habilitado: Boolean = true,
     carregando: Boolean = false,
+    navega: Boolean = false,
 ) {
     val c = OdTema.cores
     val v = when {
@@ -72,7 +73,7 @@ fun OdBotao(
         else -> VisualBotao(c.erro.cor, c.erro.sobre, Color.Transparent)
     }
     val forte = tipo == OdTipoBotao.Primario || tipo == OdTipoBotao.DestrutivoForte
-    BaseBotao(aoClicar, modifier, v, habilitado && !carregando, Role.Button, null) {
+    BaseBotao(aoClicar, modifier, v, habilitado && !carregando, Role.Button, null, navega = navega) {
         Row(
             Modifier.padding(horizontal = OdEspacos.e3 * OdTema.densidade.fator + 2.dp).alpha(if (carregando) 0f else 1f),
             horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2),
@@ -87,10 +88,10 @@ fun OdBotao(
 
 /** Botão só com ícone, sem preenchimento (8.1): branco em repouso. descricao é obrigatória: é o que o leitor de tela fala. */
 @Composable
-fun OdBotaoIcone(icone: ImageVector, descricao: String, aoClicar: () -> Unit, modifier: Modifier = Modifier, habilitado: Boolean = true) {
+fun OdBotaoIcone(icone: ImageVector, descricao: String, aoClicar: () -> Unit, modifier: Modifier = Modifier, habilitado: Boolean = true, navega: Boolean = false) {
     val c = OdTema.cores
     val v = VisualBotao(Color.Transparent, if (habilitado) c.texto else c.textoDesabilitado, Color.Transparent)
-    BaseBotao(aoClicar, modifier, v, habilitado, Role.Button, descricao, quadrado = true) {
+    BaseBotao(aoClicar, modifier, v, habilitado, Role.Button, descricao, quadrado = true, navega = navega) {
         Icon(icone, null, Modifier.size(20.dp))
     }
 }
@@ -104,17 +105,18 @@ private fun BaseBotao(
     papel: Role,
     descricao: String?,
     quadrado: Boolean = false,
+    navega: Boolean = false,
     conteudo: @Composable () -> Unit,
 ) {
     val forma = RoundedCornerShape(OdRaios.controle)
-    val interacao = remember { MutableInteractionSource() }
-    val pressionado by interacao.collectIsPressedAsState()
-    val hover by interacao.collectIsHoveredAsState()
+    val toque = rememberOdToque()
+    val pressionado = toque.pressionado
+    val hover by toque.interacao.collectIsHoveredAsState()
     val altura = OdTema.densidade.alturaControle
     Box(
         modifier
             .minimumInteractiveComponentSize()
-            .odProfundidade(interacao)
+            .odProfundidade(habilitado && pressionado)
             .clip(forma)
             .background(if (habilitado && pressionado && v.pressionado != null) v.pressionado else if (habilitado && hover && v.hover != null) v.hover else v.fundo)
             .then(if (v.borda != Color.Transparent) Modifier.border(OdMedidas.bordaFina, v.borda, forma) else Modifier)
@@ -122,7 +124,7 @@ private fun BaseBotao(
                 drawContent()
                 if (habilitado && v.hover == null && (pressionado || hover)) drawRect(v.conteudo.copy(alpha = if (pressionado) OdOpacidades.pressionado else OdOpacidades.hover))
             }
-            .clickable(interactionSource = interacao, indication = null, enabled = habilitado, role = papel, onClick = aoClicar)
+            .odToque(toque, aoClicar, navega, habilitado, papel)
             .then(if (descricao != null) Modifier.semantics { contentDescription = descricao } else Modifier)
             .heightIn(min = altura)
             .then(if (quadrado) Modifier.size(altura) else Modifier),

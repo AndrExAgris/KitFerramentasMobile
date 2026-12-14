@@ -67,7 +67,7 @@ fun OdBarraSuperior(titulo: String, aoVoltar: (() -> Unit)? = null, acoes: @Comp
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (aoVoltar != null) {
-                OdBotaoIcone(OdIcones.Voltar, "Voltar", aoVoltar)
+                OdBotaoIcone(OdIcones.Voltar, "Voltar", aoVoltar, navega = true)
                 Spacer(Modifier.width(4.dp))
             }
             Text(

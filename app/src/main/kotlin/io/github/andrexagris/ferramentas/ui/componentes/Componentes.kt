@@ -3,6 +3,7 @@ package io.github.andrexagris.ferramentas.ui.componentes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import io.github.andrexagris.opendesign.odClicavel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,7 +81,7 @@ fun FtLinhaFerramenta(
     OdLinhaConfig(
         titulo = ferramenta.nome,
         modifier = Modifier
-            .clickable(role = Role.Button, onClick = aoAbrir)
+            .odClicavel(aoAbrir, navega = true)
             .semantics { if (indisponivel != null) stateDescription = "Indisponível" },
         descricao = descricao,
         icone = ferramenta.icone,

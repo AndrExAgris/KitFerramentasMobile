@@ -51,7 +51,7 @@ fun TelaFerramenta(ferramenta: Ferramenta, estado: EstadoApp, aoVoltar: () -> Un
     OdTelaApp(
         f.nome, aoVoltar = aoVoltar, toasts = toasts,
         acoes = {
-            OdBotaoIcone(OdIcones.Info, "Sobre a ferramenta", { detalhes = true })
+            OdBotaoIcone(OdIcones.Info, "Sobre a ferramenta", { detalhes = true }, navega = true)
             FtBotaoFavorito(estado.favorita(f), { estado.alternarFavorito(f.id) }, f.nome)
         },
     ) { padding ->

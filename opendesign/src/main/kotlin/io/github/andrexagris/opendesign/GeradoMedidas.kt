@@ -84,6 +84,8 @@ object OdMovimento {
     const val duracaoToastComAcao: Int = 10000
     const val duracaoToque: Int = 100
     const val atrasoCarregando: Int = 150
+    /** Toque que leva a outra tela: o pressionado fica visível por pelo menos isto, contado do toque (6.3). */
+    const val atrasoNavegacao: Int = 100
     val curva = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
     val curvaEntrada = CubicBezierEasing(0.0f, 0.0f, 0.0f, 1.0f)
     val curvaSaida = CubicBezierEasing(0.3f, 0.0f, 1.0f, 1.0f)

@@ -133,6 +133,14 @@ fun Modifier.odProfundidade(interacao: InteractionSource, linha: Boolean = false
     if (escala == 1f) Modifier else Modifier.graphicsLayer { scaleX = escala; scaleY = escala }
 }
 
+/** Profundidade ao toque a partir de um pressionado já calculado (OdToque.pressionado). */
+@Composable
+fun Modifier.odProfundidade(pressionado: Boolean, linha: Boolean = false): Modifier {
+    val alvo = if (OdTema.profundidadeAoToque && pressionado) (if (linha) OdOpacidades.escalaPressionadoLinha else OdOpacidades.escalaPressionado) else 1f
+    val escala = animateFloatAsState(alvo, tween(OdMovimento.duracaoToque, easing = OdMovimento.curva), label = "profundidade")
+    return graphicsLayer { scaleX = escala.value; scaleY = escala.value }
+}
+
 private fun animacoesDoSistemaDesligadas(contexto: Context): Boolean = try {
     Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 } catch (e: Exception) {

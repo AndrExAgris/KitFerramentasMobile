@@ -232,7 +232,7 @@ fun ProverToastsDeTeste(conteudo: @Composable () -> Unit) {
 @Composable
 fun FtComoCalcula(titulo: String, texto: String, rotulo: String = "Como é a conta") {
     var aberta by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    OdBotao(rotulo, { aberta = true }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario, icone = OdIcones.Info)
+    OdBotao(rotulo, { aberta = true }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario, icone = OdIcones.Info, navega = true)
     if (aberta) io.github.andrexagris.opendesign.OdFolhaInferior({ aberta = false }, titulo = titulo) {
         Text(
             texto, style = OdTema.tipografia.ui, color = OdTema.cores.texto,

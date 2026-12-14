@@ -154,7 +154,7 @@ private fun LeitorCodigos() {
         FtColuna {
             FtBotoes {
                 OdBotao("Ler de uma imagem", { escolherImagem.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f), icone = FtIcones.Photo)
-                OdBotao("Gerar código", { abrir("camera.gerador") }, Modifier.weight(1f), icone = FtIcones.Qrcode)
+                OdBotao("Gerar código", { abrir("camera.gerador") }, Modifier.weight(1f), icone = FtIcones.Qrcode, navega = true)
             }
             OdGrupoConfig(null) { OdLinhaInterruptor("Lanterna", lanterna, { lanterna = it; controle.lanterna(it) }) }
             lidos.firstOrNull()?.let { (formato, texto, zx) ->
@@ -162,7 +162,7 @@ private fun LeitorCodigos() {
                     Text(texto, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
                     FtBotoes {
                         OdBotao("Copiar", { copiarTexto(c, texto); toasts.mostrar("Copiado.") }, Modifier.weight(1f))
-                        if (texto.startsWith("http://") || texto.startsWith("https://")) OdBotao("Abrir link", { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(texto))) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario)
+                        if (texto.startsWith("http://") || texto.startsWith("https://")) OdBotao("Abrir link", { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(texto))) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, navega = true)
                         else OdBotao("Compartilhar", { compartilharTexto(c, texto) }, Modifier.weight(1f))
                     }
                     io.github.andrexagris.ferramentas.base.FormatoGerado.entries.firstOrNull { it.zxing == zx }?.let { fg ->
@@ -172,7 +172,7 @@ private fun LeitorCodigos() {
                                 io.github.andrexagris.ferramentas.dados.Ajustes.definirTexto(c, CHAVE_GERADOR_FORMATO, fg.name)
                                 abrir("camera.gerador")
                             }
-                        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario)
+                        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario, navega = true)
                     }
                 }
             }
@@ -209,7 +209,7 @@ private fun GeradorCodigos() {
                 OdBotao("Compartilhar imagem", { compartilharImagem(c, "codigo.png", bmp) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
             }
         }
-        OdBotao("Ler um código", { abrir("camera.leitor") }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario, icone = FtIcones.Scan)
+        OdBotao("Ler um código", { abrir("camera.leitor") }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario, icone = FtIcones.Scan, navega = true)
     }
     if (escolhendo) io.github.andrexagris.opendesign.OdFolhaInferior({ escolhendo = false }, titulo = "Formato") {
         Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = io.github.andrexagris.opendesign.OdEspacos.e4).padding(bottom = io.github.andrexagris.opendesign.OdEspacos.e6)) {
@@ -538,7 +538,7 @@ private fun LanternaAvancada() {
         else FtNota("Este aparelho não permite ajustar a intensidade do flash.")
         FtCampo(mensagem, { mensagem = it }, "Mensagem em código Morse")
         FtBotaoMedir(transmitindo, { transmitindo = it }, iniciar = "Transmitir em Morse", parar = "Parar transmissão")
-        OdBotao("Abrir o Código Morse (tela, som e vibração)", { abrir("texto.morse") }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario)
+        OdBotao("Abrir o Código Morse (tela, som e vibração)", { abrir("texto.morse") }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Terciario, navega = true)
         FtNota("Também há o bloco \"Lanterna\" no painel rápido e um widget de lanterna para a tela inicial.")
     }
 }

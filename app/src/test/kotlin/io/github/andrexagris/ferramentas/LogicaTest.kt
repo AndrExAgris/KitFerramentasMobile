@@ -297,11 +297,40 @@ class LeitorRapidoTest {
         assertEquals(2, L.indiceNaPosicao(p, 11)) // a quebra de linha conta para a palavra seguinte
     }
 
-    @Test fun pausasNaPontuacao() {
+    @Test fun pausasSoNaPontuacaoEProporcionais() {
         assertEquals(200, L.duracaoMs("casa", 300))
         assertEquals(300, L.duracaoMs("casa,", 300))
-        assertEquals(440, L.duracaoMs("casa.", 300))
-        assertTrue(L.duracaoMs("inconstitucionalmente", 300) > 200)
+        assertEquals(300, L.duracaoMs("casa:", 300))
+        assertEquals(300, L.duracaoMs("casa;", 300))
+        assertEquals(400, L.duracaoMs("casa.", 300))
+        assertEquals(400, L.duracaoMs("casa?\"", 300))
+        assertEquals(400, L.duracaoMs("casa…", 300))
+        assertEquals(200, L.duracaoMs("inconstitucionalmente", 300)) // palavra comprida não pausa
+        assertEquals(200, L.duracaoMs("casa.", 600)) // a 600 ppm a pausa maior também cai pela metade
+    }
+
+    @Test fun quebraDeLinhaEParagrafoNaoPausam() {
+        val t = "Uma frase. Outra\nfrase, ainda.\n\nNovo parágrafo. Mais uma. Fim."
+        val p = L.palavras(t)
+        assertEquals(listOf("Uma", "frase.", "Outra", "frase,", "ainda.", "Novo", "parágrafo.", "Mais", "uma.", "Fim."), p.map { it.texto })
+        assertEquals(5, p.count { L.fimDeFrase(it.texto) }) // uma pausa por ponto, nenhuma a mais pelo parágrafo
+        assertEquals(L.duracaoMs("Outra", 300), 200L) // "Outra" antes da quebra de linha não pausa
+    }
+
+    @Test fun juntaPalavraPartidaNoFimDaLinha() {
+        val t = "a leitu-\nra rápida e o guarda-chuva\nDepois inter-  \r\n  nacional"
+        val p = L.palavras(t)
+        assertEquals(listOf("a", "leitura", "rápida", "e", "o", "guarda-chuva", "Depois", "internacional"), p.map { it.texto })
+        assertEquals(2, p[1].inicio)
+        assertEquals(t.indexOf("ra rápida") + 2, p[1].fim)
+        assertEquals(listOf("hífen-", "Maiúscula"), L.palavras("hífen-\nMaiúscula").map { it.texto }) // sem minúscula, não junta
+    }
+
+    @Test fun avancaParaAProximaFrase() {
+        val p = L.palavras("Uma frase. Outra frase aqui. Fim.")
+        assertEquals(2, L.proximaFrase(p, 0))
+        assertEquals(5, L.proximaFrase(p, 2))
+        assertEquals(5, L.proximaFrase(p, 5))
     }
 
     @Test fun focoUmPoucoAntesDoMeio() {

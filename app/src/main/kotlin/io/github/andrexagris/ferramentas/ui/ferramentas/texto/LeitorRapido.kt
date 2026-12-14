@@ -5,6 +5,17 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,9 +82,9 @@ import kotlinx.coroutines.withContext
 
 /*
  * Leitor rápido (RSVP): uma palavra por vez, no centro, na velocidade escolhida (100 a 1.000 palavras por minuto).
- * O texto vem colado, de um .txt ou de um PDF (só PDFs com texto; digitalizados precisam do OCR antes).
- * Embaixo, a caixa com o trecho em volta mostra o progresso (o lido fica apagado, a palavra atual marcada);
- * tocar numa palavra da caixa começa dali.
+ * Esta tela é a de configuração: texto (colado, .txt ou PDF com texto), velocidade e tamanho da letra, com a palavra
+ * atual como prévia, e a caixa de progresso (tocar numa palavra começa dali). O play abre a tela de leitura própria,
+ * de fundo escuro, com a palavra grande no centro e os controles embaixo.
  */
 
 /** Palavras mostradas na caixa de progresso de cada lado da atual (o texto inteiro seria pesado a cada palavra). */
@@ -90,6 +101,7 @@ internal fun LeitorRapidoTela() {
     var tamanho by rememberAjusteFloat("texto.leitor-rapido.tamanho", 40f)
     var posicao by rememberAjusteFloat("texto.leitor-rapido.posicao", 0f) // índice da palavra, guardado entre aberturas
     var lendo by remember { mutableStateOf(false) }
+    var naLeitura by remember { mutableStateOf(false) }
     var carregando by remember { mutableStateOf(false) }
     val palavras = remember(texto) { LeitorRapido.palavras(texto) }
     var i by remember { mutableIntStateOf(0) }
@@ -99,7 +111,7 @@ internal fun LeitorRapidoTela() {
         if (!restaurado && posicao > 0f && palavras.isNotEmpty()) { i = posicao.toInt(); restaurado = true }
         i = i.coerceIn(0, (palavras.size - 1).coerceAtLeast(0))
     }
-    fun irPara(k: Int) { restaurado = true; i = k; posicao = k.toFloat() }
+    fun irPara(k: Int) { restaurado = true; i = k.coerceIn(0, (palavras.size - 1).coerceAtLeast(0)); posicao = i.toFloat() }
     val ppmAtual by rememberUpdatedState(ppm.toInt())
 
     val abrir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -126,20 +138,35 @@ internal fun LeitorRapidoTela() {
     }
     if (lendo) ManterTelaLigada()
 
+    fun comecar() {
+        if (i >= palavras.lastIndex) irPara(0)
+        restaurado = true
+        naLeitura = true
+        lendo = true
+    }
+
+    if (naLeitura && palavras.isNotEmpty()) {
+        TelaLeitura(
+            palavras = palavras, i = i.coerceIn(0, palavras.lastIndex), tamanho = tamanho, ppm = ppm.toInt(), lendo = lendo,
+            aoAlternar = { if (!lendo && i >= palavras.lastIndex) irPara(0); restaurado = true; lendo = !lendo },
+            aoVoltar = { irPara(LeitorRapido.inicioDaFrase(palavras, i)) },
+            aoAvancar = { irPara(LeitorRapido.proximaFrase(palavras, i)) },
+            aoMudarPpm = { ppm = it.coerceIn(100f, 1000f) },
+            aoFechar = { lendo = false; naLeitura = false },
+        )
+    }
+
     FtColuna {
         if (palavras.isEmpty()) {
             FtCampo(texto, { texto = it }, "Texto", linhas = 6)
-            Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                OdBotao("Colar", { area.getText()?.text?.let { texto = it; irPara(0) } }, Modifier.weight(1f), icone = FtIcones.Clipboard)
-                OdBotao("Abrir arquivo", { abrir.launch(arrayOf("text/plain", "application/pdf")) }, Modifier.weight(1f), icone = FtIcones.FileText, carregando = carregando)
-            }
+            BotoesTexto(carregando, { area.getText()?.text?.let { texto = it; irPara(0) } }, { abrir.launch(arrayOf("text/plain", "application/pdf")) })
             return@FtColuna
         }
         val p = palavras[i.coerceIn(0, palavras.lastIndex)]
-        // A palavra, com a letra de foco na cor de destaque, sempre no mesmo ponto da tela.
-        FtPainel {
+        // Prévia: a palavra em que a leitura começa, no tamanho escolhido.
+        FtPainel(titulo = "Prévia") {
             Box(Modifier.fillMaxWidth().heightIn(min = (tamanho * 2.6f).dp), contentAlignment = Alignment.Center) {
-                PalavraFocada(p.texto, tamanho)
+                PalavraCentral(p.texto, tamanho, OdTema.cores.texto)
             }
             LinearProgressIndicator(progress = { (i + 1f) / palavras.size }, modifier = Modifier.fillMaxWidth(), color = OdTema.cores.primaria.cor, trackColor = OdTema.cores.superficieDesabilitada)
             Text(
@@ -147,43 +174,112 @@ internal fun LeitorRapidoTela() {
                 style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2,
             )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), verticalAlignment = Alignment.CenterVertically) {
             OdBotaoIcone(FtIcones.PlayerTrackPrev, "Voltar ao início", { irPara(0) })
-            OdBotaoIcone(FtIcones.PlayerSkipBack, "Voltar uma frase", { irPara(LeitorRapido.inicioDaFrase(palavras, i)) })
-            OdBotao(if (lendo) "Pausar" else if (i > 0 && i < palavras.lastIndex) "Continuar" else "Ler", {
-                if (!lendo && i >= palavras.lastIndex) irPara(0)
-                restaurado = true
-                lendo = !lendo
-            }, tipo = OdTipoBotao.Primario, icone = if (lendo) OdIcones.Pausar else OdIcones.Iniciar)
-            OdBotaoIcone(FtIcones.Minus, "Mais devagar", { ppm = (ppm - 25f).coerceAtLeast(100f) })
-            OdBotaoIcone(FtIcones.Plus, "Mais rápido", { ppm = (ppm + 25f).coerceAtMost(1000f) })
+            OdBotao(
+                if (i > 0 && i < palavras.lastIndex) "Continuar a leitura" else "Ler", { comecar() }, Modifier.weight(1f),
+                tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar, navega = true,
+            )
         }
         FtDeslizante("Velocidade", ppm, { ppm = (it / 25f).toInt() * 25f }, 100f..1000f, "${ppm.toInt()} palavras por minuto")
         FtDeslizante("Tamanho da letra", tamanho, { tamanho = it.toInt().toFloat() }, 24f..72f, "${tamanho.toInt()}")
         CaixaProgresso(palavras, i) { k -> irPara(k) }
         FtNota("Toque numa palavra da caixa para começar dali. A posição fica guardada para a próxima vez.")
-        if (!lendo) {
-            FtCampo(texto, { texto = it }, "Texto", linhas = 4)
-            Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-                OdBotao("Colar", { area.getText()?.text?.let { texto = it; irPara(0) } }, Modifier.weight(1f), icone = FtIcones.Clipboard)
-                OdBotao("Abrir arquivo", { abrir.launch(arrayOf("text/plain", "application/pdf")) }, Modifier.weight(1f), icone = FtIcones.FileText, carregando = carregando)
+        FtCampo(texto, { texto = it }, "Texto", linhas = 4)
+        BotoesTexto(carregando, { area.getText()?.text?.let { texto = it; irPara(0) } }, { abrir.launch(arrayOf("text/plain", "application/pdf")) })
+    }
+}
+
+@Composable
+private fun BotoesTexto(carregando: Boolean, aoColar: () -> Unit, aoAbrir: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+        OdBotao("Colar", aoColar, Modifier.weight(1f), icone = FtIcones.Clipboard)
+        OdBotao("Abrir arquivo", aoAbrir, Modifier.weight(1f), icone = FtIcones.FileText, carregando = carregando, navega = true)
+    }
+}
+
+/**
+ * Tela de leitura: tela cheia, fundo escuro, a palavra grande exatamente no centro. Embaixo, o progresso, voltar uma
+ * frase, ler/pausar, avançar uma frase e a velocidade. Tocar na palavra também pausa e continua. Voltar fecha.
+ */
+@Composable
+private fun TelaLeitura(
+    palavras: List<LeitorRapido.Palavra>,
+    i: Int,
+    tamanho: Float,
+    ppm: Int,
+    lendo: Boolean,
+    aoAlternar: () -> Unit,
+    aoVoltar: () -> Unit,
+    aoAvancar: () -> Unit,
+    aoMudarPpm: (Float) -> Unit,
+    aoFechar: () -> Unit,
+) {
+    Dialog(onDismissRequest = aoFechar, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val cores = OdTema.cores
+        Column(
+            Modifier.fillMaxSize().background(cores.fundo).windowInsetsPadding(WindowInsets.systemBars)
+                .padding(horizontal = OdEspacos.e4, vertical = OdEspacos.e2),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Palavra ${i + 1} de ${palavras.size} · faltam ${formatarDuracao(LeitorRapido.restanteMs(palavras, i, ppm))}",
+                    Modifier.weight(1f), style = OdTema.tipografia.uiPequeno, color = cores.texto2,
+                )
+                OdBotaoIcone(OdIcones.Fechar, "Fechar a leitura", aoFechar, navega = true)
+            }
+            Box(
+                Modifier.weight(1f).fillMaxWidth()
+                    .clickable(interactionSource = null, indication = null, onClickLabel = if (lendo) "Pausar" else "Ler", onClick = aoAlternar),
+                contentAlignment = Alignment.Center,
+            ) {
+                PalavraCentral(palavras[i].texto, tamanho, cores.texto)
+            }
+            LinearProgressIndicator(progress = { (i + 1f) / palavras.size }, modifier = Modifier.fillMaxWidth(), color = cores.primaria.cor, trackColor = cores.superficieDesabilitada)
+            Row(
+                Modifier.fillMaxWidth().padding(top = OdEspacos.e3),
+                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OdBotaoIcone(FtIcones.PlayerSkipBack, "Voltar uma frase", aoVoltar)
+                OdBotao(if (lendo) "Pausar" else "Ler", aoAlternar, tipo = OdTipoBotao.Primario, icone = if (lendo) OdIcones.Pausar else OdIcones.Iniciar)
+                OdBotaoIcone(FtIcones.PlayerSkipForward, "Avançar uma frase", aoAvancar)
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = OdEspacos.e2),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OdBotaoIcone(FtIcones.Minus, "Mais devagar", { aoMudarPpm(ppm - 25f) })
+                Text("$ppm palavras por minuto", Modifier.padding(horizontal = OdEspacos.e3), style = OdTema.tipografia.ui, color = cores.texto)
+                OdBotaoIcone(FtIcones.Plus, "Mais rápido", { aoMudarPpm(ppm + 25f) })
             }
         }
     }
 }
 
-/** A palavra com a letra de foco alinhada ao centro da tela (o resto se distribui dos dois lados). */
+/**
+ * A palavra exatamente centralizada (na horizontal e, com a altura de linha aparada, na vertical), com a letra de foco
+ * na cor de destaque. Palavra que não cabe na largura quebra e continua na linha de baixo: nunca é cortada.
+ */
 @Composable
-private fun PalavraFocada(palavra: String, tamanho: Float) {
+private fun PalavraCentral(palavra: String, tamanho: Float, cor: androidx.compose.ui.graphics.Color) {
     val k = LeitorRapido.foco(palavra)
-    val estilo = OdTema.tipografia.ui.copy(fontSize = tamanho.sp, lineHeight = (tamanho * 1.2f).sp, fontWeight = FontWeight.SemiBold)
-    val cor = OdTema.cores.texto
     val destaque = OdTema.cores.primaria.texto
-    Row(Modifier.fillMaxWidth().semantics { contentDescription = palavra; liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
-        Text(palavra.take(k), Modifier.weight(1f), style = estilo.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End), color = cor, maxLines = 1, softWrap = false)
-        Text(palavra.substring(k, (k + 1).coerceAtMost(palavra.length)), style = estilo, color = destaque, maxLines = 1)
-        Text(palavra.drop(k + 1), Modifier.weight(1f), style = estilo, color = cor, maxLines = 1, softWrap = false)
+    val texto = remember(palavra, destaque) {
+        buildAnnotatedString {
+            append(palavra.take(k))
+            withStyle(SpanStyle(color = destaque)) { append(palavra.substring(k, (k + 1).coerceAtMost(palavra.length))) }
+            append(palavra.drop(k + 1))
+        }
     }
+    val estilo = OdTema.tipografia.ui.copy(
+        fontSize = tamanho.sp, lineHeight = (tamanho * 1.2f).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+        lineBreak = LineBreak.Simple, hyphens = Hyphens.None,
+    )
+    Text(
+        texto, Modifier.semantics { contentDescription = palavra; liveRegion = LiveRegionMode.Polite },
+        style = estilo, color = cor, softWrap = true,
+    )
 }
 
 /** Trecho em volta da palavra atual: o que já foi lido fica apagado, a atual marcada. Toque numa palavra para ir até ela. */
@@ -247,9 +343,7 @@ private fun lerArquivo(c: Context, uri: Uri): String {
             com.tom_roush.pdfbox.pdmodel.PDDocument.load(ent).use { doc ->
                 com.tom_roush.pdfbox.text.PDFTextStripper().getText(doc)
             }
-        }
-            // Junta palavras partidas no fim da linha ("pala-\nvra").
-            .replace(Regex("(\\p{L})-\\r?\\n(\\p{Ll})"), "$1$2")
+        } // as palavras partidas no fim da linha são juntadas em LeitorRapido.palavras
     } else {
         c.contentResolver.openInputStream(uri).use { it!!.readBytes() }.toString(Charsets.UTF_8)
     }

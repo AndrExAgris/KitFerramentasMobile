@@ -129,7 +129,7 @@ fun OdFolhaInferior(aoFechar: () -> Unit, titulo: String? = null, descricao: Str
 fun OdItemFolha(texto: String, icone: ImageVector? = null, aoClicar: () -> Unit) {
     val c = OdTema.cores
     Row(
-        Modifier.fillMaxWidth().heightIn(min = OdMedidas.alvoToque).clickable(role = Role.Button, onClick = aoClicar).padding(horizontal = OdEspacos.e3),
+        Modifier.fillMaxWidth().heightIn(min = OdMedidas.alvoToque).odClicavel(aoClicar).padding(horizontal = OdEspacos.e3),
         horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icone != null) Icon(icone, null, Modifier.size(20.dp), tint = c.texto2)

@@ -136,6 +136,7 @@ object FtIcones {
     val Photo: ImageVector by lazy { tabler("photo", false, "M15 8h.01", "M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12", "M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5", "M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3") }
     val PlayCard: ImageVector by lazy { tabler("play-card", false, "M19 5v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2", "M8 6h.01", "M16 18h.01", "M12 16l-3 -4l3 -4l3 4l-3 4") }
     val PlayerSkipBack: ImageVector by lazy { tabler("player-skip-back", false, "M20 5v14l-12 -7l12 -7", "M4 5l0 14") }
+    val PlayerSkipForward: ImageVector by lazy { tabler("player-skip-forward", false, "M4 5v14l12 -7l-12 -7", "M20 5l0 14") }
     val PlayerTrackPrev: ImageVector by lazy { tabler("player-track-prev", false, "M21 5v14l-8 -7l8 -7", "M10 5v14l-8 -7l8 -7") }
     val PlugConnected: ImageVector by lazy { tabler("plug-connected", false, "M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5", "M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5", "M3 21l2.5 -2.5", "M18.5 5.5l2.5 -2.5", "M10 11l-2 2", "M13 14l-2 2") }
     val Plus: ImageVector by lazy { tabler("plus", false, "M12 5l0 14", "M5 12l14 0") }

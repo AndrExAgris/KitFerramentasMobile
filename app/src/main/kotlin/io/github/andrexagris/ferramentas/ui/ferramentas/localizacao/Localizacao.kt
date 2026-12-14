@@ -200,7 +200,7 @@ private fun Coordenadas() {
                 io.github.andrexagris.ferramentas.dados.Ajustes.definirTexto(ctx, CHAVE_ALVO_MAPA, "${l.latitude}, ${l.longitude}")
                 abrir("localizacao.mapa")
             }
-        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = FtIcones.Map)
+        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = FtIcones.Map, navega = true)
         FtBotoes {
             OdBotao("Copiar", { copiarTexto(ctx, "${l.latitude}, ${l.longitude}"); toasts.mostrar("Coordenadas copiadas.") }, Modifier.weight(1f))
             OdBotao("Compartilhar", { io.github.andrexagris.ferramentas.base.compartilharTexto(ctx, "https://www.openstreetmap.org/?mlat=${l.latitude}&mlon=${l.longitude}#map=17/${l.latitude}/${l.longitude}") }, Modifier.weight(1f))
