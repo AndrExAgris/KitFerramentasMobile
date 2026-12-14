@@ -5,6 +5,18 @@ Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/code/KitFerramen
 
 App Android nativo (Kotlin + Jetpack Compose) com 141 ferramentas: as que usam sensores, rádios e APIs do celular e, desde a v0.5.0, calculadoras e ferramentas de texto. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
 
+## Antes de qualquer tarefa: versão do Open Design
+
+O projeto usa o Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign), clone em `../OpenDesign`) na versão gravada em `OPEN-DESIGN-VERSAO`, na raiz (hoje `2.0.4`). Regra permanente, no início de **qualquer** tarefa neste projeto, antes do que foi pedido:
+
+1. Atualize o clone (`git -C ../OpenDesign pull --ff-only`, se houver rede) e compare `OPEN-DESIGN-VERSAO` com `../OpenDesign/VERSION` (versionamento semântico).
+2. Se a do projeto for mais antiga, leia o `../OpenDesign/CHANGELOG.md` de todas as versões depois dela e atualize:
+   - reinstale a cópia, na raiz do OpenDesign: `python3 ferramentas/instalar.py android ../KitFerramentasMobile/opendesign`
+   - faça o que a seção "Nos projetos" de cada versão pede, da mais antiga para a mais nova;
+   - confira: `./gradlew assembleDebug testDebugUnitTest lintDebug`;
+   - grave a versão nova em `OPEN-DESIGN-VERSAO`.
+3. Só depois siga com a tarefa pedida, e conte na resposta que o Open Design foi atualizado (de qual para qual versão).
+
 ## Resumo do briefing
 
 - **Aparelhos-alvo:** Galaxy S20 FE (Android 13, `minSdk` 33) e Galaxy A24 (Android 15+). Os dois têm que funcionar. APIs do Android 14+ atrás de checagem de versão.
