@@ -3,13 +3,13 @@
 Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/code/KitFerramentasMobile` (antes `ProjetoFerramentas`/`ProjetoFerramenta`). O app se chama **Ferramentas** (`io.github.andrexagris.ferramentas`). O `BRIEFING.md` é histórico e ainda usa o nome antigo da pasta, "Projeto Ferramentas", e a organização antiga do Open Design.
 
 
-App Android nativo (Kotlin + Jetpack Compose) com 156 ferramentas: as que usam sensores, rádios e APIs do celular e, desde a v0.5.0, calculadoras e ferramentas de texto. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
+App Android nativo (Kotlin + Jetpack Compose) com 141 ferramentas: as que usam sensores, rádios e APIs do celular e, desde a v0.5.0, calculadoras e ferramentas de texto. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
 
 ## Resumo do briefing
 
 - **Aparelhos-alvo:** Galaxy S20 FE (Android 13, `minSdk` 33) e Galaxy A24 (Android 15+). Os dois têm que funcionar. APIs do Android 14+ atrás de checagem de versão.
 - **Ferramentas para aparelhos futuros** (barômetro, UWB, infravermelho, profundidade) entram no catálogo e aparecem em cinza com o motivo.
-- **Navegação:** uma Activity, Navigation Compose. Barra inferior com Início (grade dos 16 grupos), Favoritos, Buscar e Mais (Configurações: Aparência primeiro, depois as opções do app, Sobre no fim). Caminho: Início → grupo → lista por seção → ferramenta, com Voltar funcionando em cada passo.
+- **Navegação:** uma Activity, Navigation Compose. Barra inferior com Favoritos, Ferramentas (a grade dos grupos, rota `inicio`) e Mais (Configurações: Aparência primeiro, depois as opções do app, Sobre no fim). Desde a v0.8.0 a aba Buscar saiu da barra e abre pelo campo da tela Ferramentas. Caminho: Início → grupo → lista por seção → ferramenta, com Voltar funcionando em cada passo.
 - **Dados:** DataStore para preferências, Room para históricos, exportação em CSV.
 - **Segundo plano:** foreground service para medições longas, WorkManager para tarefas periódicas (mínimo 15 min).
 - **Concorrência:** coroutines e Flow; cada sensor exposto como `Flow`.
@@ -24,7 +24,7 @@ App Android nativo (Kotlin + Jetpack Compose) com 156 ferramentas: as que usam s
 app/src/main/kotlin/io/github/andrexagris/ferramentas/
   MainActivity.kt              enableEdgeToEdge + OpenDesignTema; teclas físicas para as ferramentas
   FerramentasApp.kt            canais de notificação, lanterna, agenda a tarefa periódica se preciso
-  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (156), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
+  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (141), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
   base/                        infraestrutura comum das ferramentas:
     Sensores.kt                  fluxoSensor/rememberSensor (sensores como Flow), Serie (com instante de cada ponto), MinMax, orientação
     Permissoes.kt                PortaPermissoes (explica antes de pedir), rememberComPermissao (opcionais)
@@ -71,7 +71,7 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 ## Teste
 
 - `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo do CI).
-- No build de debug, `adb shell am start -n io.github.andrexagris.ferramentas.debug/io.github.andrexagris.ferramentas.MainActivity --es ferramenta <id>` abre uma ferramenta direto. Dá para percorrer as 133 assim (conceda permissões com `pm grant` e `appops set`; use `</dev/null` nos `adb` dentro de laços).
+- No build de debug, `adb shell am start -n io.github.andrexagris.ferramentas.debug/io.github.andrexagris.ferramentas.MainActivity --es ferramenta <id>` abre uma ferramenta direto. Dá para percorrer todas assim (conceda permissões com `pm grant` e `appops set`; use `</dev/null` nos `adb` dentro de laços).
 - v0.1.0 testada em emulador Android 13 e Android 15 (as 128 telas sem travar; serviços, VPN, áudio, OCR, exportação e teclas de volume exercitados). A v0.2.0 não rodou em emulador; a v0.3.0 abriu as 132 no emulador Android 15 sem travar.
 
 ## Releases (Obtainium)
@@ -157,6 +157,14 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Som de referência:** `Sons.nota(freq)` (fundamental e harmônicos que decaem). Enquanto toca, o afinador ignora o microfone.
 - **Categorias:** Média, mediana e moda e Sorteador estão em Estatística (ids `calc.estatistica` e `utilidades.sorteador` mantidos).
 
-## Situação (v0.5.0)
+## Regras da v0.8.0 (rodada de 13/12/2026; decisões em `~/code/PERGUNTAS.md`)
+
+- **Saíram 16 ferramentas** (todas em `removidasNaoVoltam`): tempo restante e histórico da bateria, franquia, distância ao roteador, Wi-Fi RTT, sub-rede, certificado, sonar, contas do dia a dia, câmera térmica, termômetro ambiente, higrômetro e os 4 testes do Aparelho. A tarefa periódica ficou com pressão, apps novos e hosts.
+- **Mudaram de grupo:** conversor, medidas de cozinha e churrasco foram para Utilidades (seções Conversões e Cozinha e festa); teleprompter foi para Texto (Leitura na tela). Ids mantidos.
+- **Leitor rápido** (`texto.leitor-rapido`): lógica em `logica/LeitorRapido.kt` (palavras com posição, tempo por palavra com pausa na pontuação, letra de foco, volta de frase), tela em `ui/ferramentas/texto/LeitorRapido.kt`. PDF pelo PdfBox-Android (`com.tom-roush:pdfbox-android`, Apache 2.0); a posição guardada só é aplicada uma vez, depois que o DataStore responde.
+- **Barra inferior:** `ABAS_DA_BARRA` em `ui/App.kt`.
+- **Teste:** as 141 abertas no emulador Android 15 sem travar; leitor rápido com PDF, posição guardada e toque na caixa.
+
+## Situação (v0.5.0; na v0.8.0 o catálogo caiu para 141, ver acima)
 
 Todas as 156 ferramentas têm tela funcional. Na v0.5.0, as telas novas e mudadas foram abertas uma a uma no emulador (seletor de cor na tela de ponta a ponta no Android 15; uso de dados, afinador, luxímetro pela câmera e histórico da bateria com a migração do banco no Android 13); a varredura das 156 foi interrompida por falta de memória na máquina, sem travamento registrado até ali, e precisa ser refeita. Antes, a v0.4.0 abriu as 133 no emulador Android 15 sem travar; o mapa foi testado com internet, baixando uma região e sem internet (região baixada e mapa-múndi). Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.

@@ -12,21 +12,24 @@ import org.junit.Test
 
 class CatalogoTest {
     @Test
-    fun temAs156Ferramentas() {
+    fun temAs141Ferramentas() {
         // 128 do README, menos alarmes de bateria, cintilação e distância pela câmera (v0.2.0),
         // mais dados, moedas, compra de cartas, texto gigante e sorteador (v0.2.0),
         // mais teste de saúde da bateria e próxima carta (v0.3.0).
         // + mapa offline (v0.4.0) = 133; v0.5.0: − pêndulo, contador de repetições e as duas de frequência cardíaca,
         // + 13 calculadoras, IMC, calorias de exercício, 9 de texto, bloco de notas, quadro branco e teleprompter.
-        assertEquals(156, Catalogo.ferramentas.size)
+        // v0.8.0: − 16 a pedido do André (tempo restante e histórico da bateria, franquia, distância ao roteador, Wi-Fi RTT,
+        // sub-rede, certificado, sonar, contas do dia a dia, câmera térmica, termômetro e higrômetro, os 4 testes do Aparelho)
+        // + leitor rápido.
+        assertEquals(141, Catalogo.ferramentas.size)
     }
 
     @Test
     fun quantidadePorGrupoIgualAoReadme() {
         val esperado = mapOf(
-            Grupo.Bateria to 12, Grupo.Internet to 25, Grupo.Sinais to 7, Grupo.Nfc to 13, Grupo.Localizacao to 10,
-            Grupo.Medicao to 9, Grupo.Movimento to 5, Grupo.Ambiente to 8, Grupo.Som to 10, Grupo.Camera to 7,
-            Grupo.Saude to 3, Grupo.Aparelho to 11, Grupo.Calculadoras to 13, Grupo.Texto to 9, Grupo.Estatistica to 6, Grupo.Utilidades to 8,
+            Grupo.Bateria to 10, Grupo.Internet to 20, Grupo.Sinais to 7, Grupo.Nfc to 13, Grupo.Localizacao to 10,
+            Grupo.Medicao to 9, Grupo.Movimento to 5, Grupo.Ambiente to 6, Grupo.Som to 9, Grupo.Camera to 6,
+            Grupo.Saude to 3, Grupo.Aparelho to 7, Grupo.Calculadoras to 9, Grupo.Texto to 11, Grupo.Estatistica to 6, Grupo.Utilidades to 10,
         )
         Grupo.entries.forEach { assertEquals(it.nome, esperado[it], Catalogo.doGrupo(it).size) }
     }
@@ -50,6 +53,9 @@ class CatalogoTest {
         listOf(
             "bateria.alarmes", "ambiente.flicker", "medicao.distancia-camera",
             "saude.frequencia-camera", "saude.frequencia-sensor", "movimento.pendulo", "saude.repeticoes", "calc.rendimento",
+            "bateria.tempo-restante", "bateria.historico", "internet.franquia", "internet.distancia-roteador", "internet.wifi-rtt",
+            "internet.sub-rede", "internet.site", "som.sonar", "calc.dia-a-dia", "camera.termica", "ambiente.termometro",
+            "ambiente.higrometro", "aparelho.tela", "aparelho.toque", "aparelho.vibracao", "aparelho.botoes",
         ).forEach { assertTrue(it, Catalogo.porId(it) == null) }
     }
 
@@ -70,7 +76,7 @@ class CatalogoTest {
     @Test
     fun buscaPeloGrupoEPoeQuemBateNoNomePrimeiro() {
         assertTrue(buscar("bateria").map { it.grupo }.containsAll(listOf(Grupo.Bateria)))
-        assertEquals(12, buscar("bateria").count { it.grupo == Grupo.Bateria })
+        assertEquals(10, buscar("bateria").count { it.grupo == Grupo.Bateria })
         val r = buscar("wifi")
         assertTrue(r.first().nome.contains("Wi-Fi") || normalizarBusca(r.first().nome).contains("wifi"))
     }

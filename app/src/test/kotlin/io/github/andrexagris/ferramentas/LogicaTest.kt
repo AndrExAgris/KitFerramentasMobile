@@ -285,3 +285,34 @@ class DespesasTest {
         assertEquals("R$ 1.234,56", d.reais(123456))
     }
 }
+
+class LeitorRapidoTest {
+    private val L = io.github.andrexagris.ferramentas.logica.LeitorRapido
+
+    @Test fun divideGuardandoAPosicao() {
+        val p = L.palavras("Olá, mundo!\nTudo bem?")
+        assertEquals(listOf("Olá,", "mundo!", "Tudo", "bem?"), p.map { it.texto })
+        assertEquals(12, p[2].inicio)
+        assertEquals(2, L.indiceNaPosicao(p, 12))
+        assertEquals(2, L.indiceNaPosicao(p, 11)) // a quebra de linha conta para a palavra seguinte
+    }
+
+    @Test fun pausasNaPontuacao() {
+        assertEquals(200, L.duracaoMs("casa", 300))
+        assertEquals(300, L.duracaoMs("casa,", 300))
+        assertEquals(440, L.duracaoMs("casa.", 300))
+        assertTrue(L.duracaoMs("inconstitucionalmente", 300) > 200)
+    }
+
+    @Test fun focoUmPoucoAntesDoMeio() {
+        assertEquals(0, L.foco("a"))
+        assertEquals(1, L.foco("casa"))
+        assertEquals(2, L.foco("(casa")) // pula o parêntese
+        assertEquals(2, L.foco("palavras"))
+    }
+
+    @Test fun voltaAoComecoDaFrase() {
+        val p = L.palavras("Uma frase. Outra frase aqui mesmo.")
+        assertEquals(2, L.inicioDaFrase(p, 5))
+    }
+}

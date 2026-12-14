@@ -88,8 +88,6 @@ fun telasAmbiente(): Map<String, TelaDeFerramenta> = mapOf(
     "ambiente.fotometro" com { Fotometro() },
     "ambiente.barometro" com { Barometro() },
     "ambiente.tendencia" com { TendenciaTempo() },
-    "ambiente.termometro" com { SensorSimples(Sensor.TYPE_AMBIENT_TEMPERATURE, "Temperatura", "°C", -10f, 50f, 1) },
-    "ambiente.higrometro" com { Higrometro() },
 )
 
 @Composable
@@ -311,22 +309,6 @@ private fun SensorSimples(tipo: Int, titulo: String, unidade: String, min: Float
     FtColuna {
         FtPainel(titulo = titulo) { OdLeitura(l?.let { odFormatar(it[0].toDouble(), casas) } ?: "—", unidade = unidade, tamanho = OdTamanhoLeitura.Destaque) }
         FtGraficoAoVivo(listOf(serie.linha(titulo)), "$titulo ($unidade)", minimo = min, maximo = max)
-    }
-}
-
-@Composable
-private fun Higrometro() {
-    val u by rememberSensor(Sensor.TYPE_RELATIVE_HUMIDITY)
-    val t by rememberSensor(Sensor.TYPE_AMBIENT_TEMPERATURE)
-    var tempTexto by rememberSaveable { mutableStateOf("25") }
-    val ur = u?.get(0)
-    val temp = t?.get(0)?.toDouble() ?: tempTexto.numero()
-    // Ponto de orvalho pela fórmula de Magnus.
-    val orvalho = if (ur != null && temp != null && ur > 0) { val g = ln(ur / 100.0) + 17.62 * temp / (243.12 + temp); 243.12 * g / (17.62 - g) } else null
-    FtColuna {
-        FtPainel(titulo = "Umidade relativa") { OdLeitura(ur?.let { odFormatar(it.toDouble(), 0) } ?: "—", unidade = "%", tamanho = OdTamanhoLeitura.Destaque) }
-        if (t == null) FtCampo(tempTexto, { tempTexto = it }, "Temperatura do ar", numerico = true, sufixo = "°C")
-        FtInfos(null, listOf("Ponto de orvalho" to orvalho?.let { "${num(it, 1)} °C" }, "Conforto" to ur?.let { when { it < 30 -> "Seco"; it > 70 -> "Úmido"; else -> "Confortável" } }))
     }
 }
 

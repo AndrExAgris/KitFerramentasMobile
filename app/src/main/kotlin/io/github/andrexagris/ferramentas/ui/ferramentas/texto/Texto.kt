@@ -97,6 +97,7 @@ fun telasTexto(): Map<String, TelaDeFerramenta> = mapOf(
     "texto.regex" com { TestadorRegex() },
     "texto.contador" com { ContarTransformar() },
     "texto.voz" com { LeituraEmVoz() },
+    "texto.leitor-rapido" com { LeitorRapidoTela() },
 )
 
 /** Toque copia: o texto todo da linha vai para a área de transferência. */

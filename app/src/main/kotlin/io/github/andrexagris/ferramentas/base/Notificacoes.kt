@@ -49,7 +49,6 @@ fun Context.notificar(id: Int, titulo: String, texto: String, canal: String = Ca
 }
 
 object IdsNotificacao {
-    const val FRANQUIA = 110
     const val APP_NOVO = 120
     const val HOST = 130
     const val SERVICO_MEDICAO = 200

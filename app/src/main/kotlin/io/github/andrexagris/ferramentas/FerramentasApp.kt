@@ -37,9 +37,8 @@ class FerramentasApp : Application() {
         Lanterna.observar(this)
         // A tarefa periódica só é agendada se alguma ferramenta que depende dela estiver ligada.
         escopo.launch {
-            val algumaLigada = listOf(ChavesPeriodicas.HISTORICO_BATERIA, ChavesPeriodicas.HISTORICO_PRESSAO, ChavesPeriodicas.APP_NOVO, ChavesPeriodicas.HOSTS)
-                .any { Ajustes.bool(this@FerramentasApp, it, false) } ||
-                listOf(ChavesPeriodicas.FRANQUIA_GB).any { Ajustes.float(this@FerramentasApp, it, 0f) > 0f }
+            val algumaLigada = listOf(ChavesPeriodicas.HISTORICO_PRESSAO, ChavesPeriodicas.APP_NOVO, ChavesPeriodicas.HOSTS)
+                .any { Ajustes.bool(this@FerramentasApp, it, false) }
             if (algumaLigada) TrabalhoPeriodico.agendar(this@FerramentasApp)
         }
     }

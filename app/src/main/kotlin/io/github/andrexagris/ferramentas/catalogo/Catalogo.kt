@@ -23,8 +23,6 @@ object Catalogo {
             f("bateria.painel", "Painel ao vivo", "Nível, carregando ou descarregando, fonte, temperatura e voltagem", "Ao vivo", FtIcones.BatteryCharging, OsDois, Facil, "ACTION_BATTERY_CHANGED")
             f("bateria.corrente", "Corrente e potência", "Corrente e potência instantâneas, em mA e W", "Ao vivo", FtIcones.Bolt, OsDois, Facil, "BATTERY_PROPERTY_CURRENT_NOW",
                 "Sinal e unidade (µA ou mA) variam por fabricante: autodetectar", listOf(Requisito.CorrenteBateria))
-            f("bateria.tempo-restante", "Tempo restante", "Até encher ou esvaziar", "Ao vivo", FtIcones.Hourglass, OsDois, Facil, "computeChargeTimeRemaining + cálculo próprio",
-                "Oscila com o uso", listOf(Requisito.CorrenteBateria))
             f("bateria.tecnologia", "Tecnologia e saúde básica", null, "Saúde", FtIcones.Battery2, OsDois, Facil, "EXTRA_TECHNOLOGY, EXTRA_HEALTH",
                 "O sistema só diz \"Li-ion\"; Li-Po e capacidade de fábrica vêm de uma tabela interna por modelo")
             f("bateria.capacidade", "Capacidade estimada", "mAh atuais contra os de fábrica", "Saúde", OdIcones.Medidor, OsDois, Media, "Corrente somada durante uma carga + CHARGE_COUNTER",
@@ -40,8 +38,6 @@ object Catalogo {
                 "Você escolhe a duração (ex.: 10 min) e apaga a tela. Mede consumo, não saúde", permissoes = listOf(Permissao.Notificacoes))
             f("bateria.carregador", "Teste de carregador e cabo", null, "Testes", FtIcones.PlugConnected, OsDois, Facil, "CURRENT_NOW + voltagem",
                 "Comparar na mesma faixa de nível", listOf(Requisito.CorrenteBateria))
-            f("bateria.historico", "Histórico e gráficos", "Nível, temperatura e corrente ao longo do tempo", "Histórico", FtIcones.ChartLine, OsDois, Media, "Serviço + Room",
-                "Intervalos que não gastem bateria")
             f("bateria.por-app", "Consumo por app", null, "Histórico", FtIcones.Apps, OsDoisLimitado, Dificil, "UsageStatsManager",
                 "Sem API pública; aproximado pelo tempo em primeiro plano", permissoes = listOf(Permissao.UsoDoApp))
         }
@@ -52,8 +48,6 @@ object Catalogo {
                 "Números iguais aos do sistema, em blocos de tempo", permissoes = listOf(Permissao.UsoDoApp))
             f("internet.velocidade-barra", "Velocidade ao vivo na barra", null, "Uso de dados", FtIcones.ArrowsDownUp, OsDois, Facil, "TrafficStats",
                 permissoes = listOf(Permissao.Notificacoes))
-            f("internet.franquia", "Franquia e alertas", "Dia de reset do plano e aviso ao chegar no limite", "Uso de dados", FtIcones.ChartBar, OsDois, Facil, "NetworkStatsManager",
-                permissoes = listOf(Permissao.UsoDoApp, Permissao.Notificacoes))
             f("internet.conexoes", "Conexões por app em tempo real", null, "Uso de dados", FtIcones.Network, OsDois, Dificil, "VpnService local, sem servidor",
                 "Não roda junto com outra VPN. Base: PCAPdroid", permissoes = listOf(Permissao.Vpn))
             f("internet.app-novo", "Aviso de app novo usando rede", null, "Uso de dados", OdIcones.Notificacoes, OsDois, Media, "NetworkStatsManager periódico",
@@ -64,10 +58,7 @@ object Catalogo {
                 "Limite de 4 varreduras a cada 2 min", listOf(Req.Wifi), wifiScan)
             f("internet.melhor-canal", "Melhor canal", null, "Wi-Fi", FtIcones.TargetArrow, OsDois, Facil, "Dados da varredura", requisitos = listOf(Req.Wifi), permissoes = wifiScan)
             f("internet.ponto-cego", "Caça ao ponto cego", "Sinal do Wi-Fi enquanto você anda", "Wi-Fi", FtIcones.MapPinSearch, OsDois, Facil, "RSSI", requisitos = listOf(Req.Wifi))
-            f("internet.distancia-roteador", "Distância até o roteador pelo sinal", null, "Wi-Fi", FtIcones.Router, OsDoisLimitado, Facil, "RSSI", "Bem impreciso", listOf(Req.Wifi))
             f("internet.wifi-qr", "Compartilhar Wi-Fi por QR", null, "Wi-Fi", FtIcones.Qrcode, OsDois, Facil, "ZXing", "Você digita a senha")
-            f("internet.wifi-rtt", "Distância precisa por Wi-Fi RTT", null, "Wi-Fi", FtIcones.Ruler2, Verificar, Media, "WifiRttManager",
-                "Precisa de suporte no celular e no roteador", listOf(Req.WifiRtt), wifiScan)
             f("internet.lan", "Scanner de dispositivos na LAN", null, "Diagnóstico", FtIcones.DevicesSearch, OsDoisLimitado, Media, "Ping sweep, mDNS, NetBIOS, SSDP",
                 "Sem tabela ARP desde o Android 10: o MAC raramente aparece", permissoes = listOf(Permissao.RedeLocal))
             f("internet.ping", "Ping", "Latência, perda e jitter", "Diagnóstico", FtIcones.ActivityHeartbeat, OsDois, Facil, "ping do sistema / InetAddress")
@@ -79,8 +70,6 @@ object Catalogo {
             f("internet.velocidade", "Teste de velocidade", null, "Diagnóstico", FtIcones.BrandSpeedtest, OsDois, Media, "Servidores de teste da Cloudflare", internet = true)
             f("internet.wake-on-lan", "Wake-on-LAN", null, "Diagnóstico", FtIcones.Power, OsDois, Facil, "UDP broadcast", permissoes = listOf(Permissao.RedeLocal))
             f("internet.servicos", "Descoberta de serviços", "Impressoras, TVs e outros aparelhos da rede", "Diagnóstico", FtIcones.Printer, OsDois, Media, "NsdManager, SSDP", permissoes = listOf(Permissao.RedeLocal))
-            f("internet.sub-rede", "Calculadora de sub-rede", null, "Diagnóstico", FtIcones.Calculator, OsDois, Facil, "Cálculo puro")
-            f("internet.site", "Checagem de site e certificado", null, "Diagnóstico", FtIcones.Certificate, OsDois, Facil, "HttpsURLConnection", internet = true)
             f("internet.monitor-hosts", "Monitor de disponibilidade de hosts", null, "Diagnóstico", FtIcones.ServerCog, OsDois, Media, "WorkManager",
                 "Verifica no mínimo a cada 15 min", permissoes = listOf(Permissao.Notificacoes))
         }
@@ -177,8 +166,6 @@ object Catalogo {
             f("ambiente.fotometro", "Fotômetro", "Abertura, velocidade e ISO", "Luz", FtIcones.Aperture, OsDois, Facil, "Sensor de luz ou câmera", requisitos = listOf(Req.Luz))
             f("ambiente.barometro", "Barômetro", null, "Clima", FtIcones.Gauge, AparelhoFuturo, Facil, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
             f("ambiente.tendencia", "Tendência do tempo pela pressão", null, "Clima", FtIcones.CloudRain, AparelhoFuturo, Media, "TYPE_PRESSURE + histórico", requisitos = listOf(Req.Pressao))
-            f("ambiente.termometro", "Termômetro ambiente", null, "Clima", FtIcones.Temperature, AparelhoFuturo, Facil, "TYPE_AMBIENT_TEMPERATURE", "Raro hoje", listOf(Req.TemperaturaAmbiente))
-            f("ambiente.higrometro", "Higrômetro e ponto de orvalho", null, "Clima", FtIcones.Droplet, AparelhoFuturo, Facil, "TYPE_RELATIVE_HUMIDITY", "Raro hoje", listOf(Req.Umidade))
         }
 
         grupo(Grupo.Som) {
@@ -194,7 +181,6 @@ object Catalogo {
             f("som.tom", "Gerador de tom e varredura", null, "Gerar", FtIcones.WaveSquare, OsDois, Facil, "AudioTrack")
             f("som.ruido", "Gerador de ruído", "Branco, rosa e marrom", "Gerar", FtIcones.Volume, OsDois, Facil, "AudioTrack")
             f("som.alto-falantes", "Teste de alto-falantes", null, "Testes", FtIcones.Speakerphone, OsDoisLimitado, Facil, "AudioTrack", "O A24 é mono")
-            f("som.sonar", "Sonar por eco", null, "Experimentos", FtIcones.Radar2, OsDoisLimitado, Dificil, "Alto-falante + microfone", "Experimental", mic, permMic)
         }
 
         grupo(Grupo.Camera) {
@@ -204,8 +190,6 @@ object Catalogo {
             f("camera.cores", "Seletor de cores", "Pela câmera ou por cima de qualquer app: HEX, RGB e nome da cor", "Imagem", FtIcones.ColorPicker, OsDois, Facil,
                 "CameraX; MediaProjection + sobreposição no modo tela", "O modo tela pede para mostrar sobre outros apps e para capturar a tela", cam, permCam)
             f("camera.lupa", "Lupa", null, "Imagem", FtIcones.ZoomIn, OsDois, Facil, "CameraX", requisitos = cam, permissoes = permCam)
-            f("camera.termica", "Câmera térmica", null, "Imagem", FtIcones.Flame, AparelhoFuturo, Dificil, "SDK do fabricante", "Sem API padrão no Android",
-                listOf(Requisito.SemApiPadrao("Este aparelho não tem câmera térmica.")))
             f("camera.documentos", "Scanner de documentos (PDF)", null, "Documentos", FtIcones.FileTypePdf, OsDois, Media, "OpenCV", requisitos = cam, permissoes = permCam)
             f("camera.ocr", "OCR", "Reconhecer texto em fotos", "Documentos", FtIcones.TextRecognition, OsDois, Media, "Tesseract", requisitos = cam, permissoes = permCam)
             f("camera.estroboscopio", "Estroboscópio e tacômetro", null, "Flash", FtIcones.Bolt, OsDoisLimitado, Media, "CameraManager.setTorchMode", requisitos = listOf(Req.Flash))
@@ -222,10 +206,6 @@ object Catalogo {
         grupo(Grupo.Aparelho) {
             f("aparelho.hardware", "Informações do hardware", null, "Informações", FtIcones.Cpu, OsDois, Facil, "Build, ActivityManager", "Base: CPU Info")
             f("aparelho.sensores", "Lista e teste de sensores", null, "Informações", FtIcones.ListDetails, OsDois, Facil, "SensorManager")
-            f("aparelho.tela", "Teste de tela", "Pixels, cores e burn-in", "Testes", FtIcones.DeviceMobile, OsDois, Facil, "Tela cheia")
-            f("aparelho.toque", "Teste de toque multitoque", null, "Testes", FtIcones.HandFinger, OsDois, Facil, "MotionEvent")
-            f("aparelho.vibracao", "Teste de vibração", null, "Testes", FtIcones.DeviceMobileVibration, OsDois, Facil, "VibratorManager", requisitos = listOf(Requisito.Vibrador))
-            f("aparelho.botoes", "Teste de botões e proximidade", null, "Testes", FtIcones.HandClick, OsDois, Facil, "KeyEvent, TYPE_PROXIMITY", "A proximidade pode ser virtual")
             f("aparelho.temperaturas", "Temperaturas", null, "Desempenho", FtIcones.Thermometer, OsDoisLimitado, Facil, "Bateria, getThermalHeadroom", "A CPU não é exposta")
             f("aparelho.ram", "Monitor de RAM", null, "Desempenho", FtIcones.Database, OsDoisLimitado, Facil, "ActivityManager")
             f("aparelho.tempo-de-tela", "Tempo de tela por app", null, "Uso e armazenamento", FtIcones.ClockHour3, OsDois, Facil, "UsageStatsManager",
@@ -246,11 +226,7 @@ object Catalogo {
             f("calc.juros", "Juros e investimentos", "Juros simples e compostos, com poupança, CDB, LCI, Tesouro e as taxas do Banco Central", "Dinheiro", FtIcones.Coins, OsDois, Facil,
                 "Cálculo puro; API SGS do Banco Central", "Os índices só são baixados ao tocar em Atualizar; o último valor fica guardado", internet = true)
             f("calc.dividir", "Dividir despesas", "Quem pagou o quê e quem deve a quem, com as dívidas simplificadas", "Dinheiro", FtIcones.Users, OsDois, Facil, "Cálculo puro")
-            f("calc.dia-a-dia", "Contas do dia a dia", "Desconto, álcool ou gasolina, preço por quantidade e parcelado", "Dinheiro", FtIcones.Receipt, OsDois, Facil, "Cálculo puro")
             f("calc.bases", "Bases numéricas", "Binário, octal, decimal e hexadecimal", "Conversões", FtIcones.Binary, OsDois, Facil, "Cálculo puro")
-            f("utilidades.conversor", "Conversor de unidades", "Comprimento, massa, volume, energia, potência, consumo e outras", "Conversões", FtIcones.ArrowsExchange, OsDois, Facil, "Cálculo puro")
-            f("calc.cozinha", "Medidas de cozinha", "Xícara, colheres, gotas, mL e g", "Cozinha e festa", FtIcones.ChefHat, OsDois, Facil, "Cálculo puro (água como referência)")
-            f("calc.churrasco", "Churrasco", "Lista de compras pelas carnes, acompanhamentos, bebidas e convidados", "Cozinha e festa", FtIcones.Grill, OsDois, Facil, "Cálculo puro")
         }
 
         grupo(Grupo.Texto) {
@@ -264,6 +240,8 @@ object Catalogo {
             f("texto.regex", "Testador de regex", "Expressão regular, texto de teste e os trechos que casam", "Ler e analisar", FtIcones.Regex, OsDois, Facil, "java.util.regex")
             f("texto.contador", "Contar e transformar", "Caracteres, palavras e linhas; maiúsculas, minúsculas e sem acentos", "Ler e analisar", FtIcones.Abc, OsDois, Facil, "Cálculo puro")
             f("texto.voz", "Leitura em voz alta", "O leitor de voz do Android lê o texto, com velocidade ajustável", "Ler e analisar", FtIcones.Speakerphone, OsDois, Facil, "TextToSpeech")
+            f("texto.leitor-rapido", "Leitor rápido", "Uma palavra por vez no centro da tela, de 100 a 1.000 por minuto; texto colado, .txt ou PDF", "Leitura na tela", FtIcones.Eye, OsDois, Facil, "Compose + PDFBox")
+            f("utilidades.teleprompter", "Teleprompter", "O texto rola na tela numa velocidade ajustável", "Leitura na tela", FtIcones.Presentation, OsDois, Facil, "Compose")
         }
 
         grupo(Grupo.Estatistica) {
@@ -283,9 +261,11 @@ object Catalogo {
             f("utilidades.cronometro", "Cronômetro e timer", null, "Tempo e contagem", FtIcones.Stopwatch, OsDois, Facil, "SystemClock")
             f("utilidades.texto-gigante", "Texto gigante e letreiro", "Texto na tela toda ou passando com o celular deitado", "Na tela", FtIcones.TextSize, OsDois, Facil, "TextMeasurer + tela cheia")
             f("camera.gerador", "Gerador de códigos", "QR Code, EAN-13, Code 128 e outros para mostrar ou compartilhar", "Na tela", FtIcones.Qrcode, OsDois, Facil, "ZXing")
-            f("utilidades.teleprompter", "Teleprompter", "O texto rola na tela numa velocidade ajustável", "Na tela", FtIcones.Presentation, OsDois, Facil, "Compose")
             f("utilidades.notas", "Bloco de notas", "Um texto só, salvo a cada letra", "Anotações", FtIcones.Notebook, OsDois, Facil, "DataStore")
             f("utilidades.quadro", "Quadro branco", "Desenhe com o dedo", "Anotações", FtIcones.Brush, OsDois, Facil, "Canvas")
+            f("utilidades.conversor", "Conversor de unidades", "Comprimento, massa, volume, energia, potência, consumo e outras", "Conversões", FtIcones.ArrowsExchange, OsDois, Facil, "Cálculo puro")
+            f("calc.cozinha", "Medidas de cozinha", "Xícara, colheres, gotas, mL e g", "Cozinha e festa", FtIcones.ChefHat, OsDois, Facil, "Cálculo puro (água como referência)")
+            f("calc.churrasco", "Churrasco", "Lista de compras pelas carnes, acompanhamentos, bebidas e convidados", "Cozinha e festa", FtIcones.Grill, OsDois, Facil, "Cálculo puro")
             f("camera.lanterna", "Lanterna avançada", "Intensidade, SOS e Morse", "Ferramentas", FtIcones.Bulb, OsDois, Facil, "setTorchStrengthLevel", requisitos = listOf(Req.Flash))
         }
     }

@@ -8,10 +8,6 @@ import android.content.IntentFilter
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
-import android.net.wifi.rtt.RangingRequest
-import android.net.wifi.rtt.RangingResult
-import android.net.wifi.rtt.RangingResultCallback
-import android.net.wifi.rtt.WifiRttManager
 import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -90,9 +86,7 @@ fun telasWifi(): Map<String, TelaDeFerramenta> = mapOf(
     "internet.redes-proximas" com { RedesProximas() },
     "internet.melhor-canal" com { MelhorCanal() },
     "internet.ponto-cego".com(listOf(Permissao.Localizacao)) { PontoCego() },
-    "internet.distancia-roteador".com(listOf(Permissao.Localizacao)) { DistanciaRoteador() },
     "internet.wifi-qr" com { WifiQr() },
-    "internet.wifi-rtt" com { WifiRtt() },
 )
 
 fun canalDe(freqMhz: Int): Int = when {
@@ -125,7 +119,6 @@ private fun seguranca(caps: String): String = when {
 /** Distância estimada pela perda no espaço livre (FSPL): d = 10^((27,55 − 20·log10(f) + |RSSI| − margem) / 20). */
 fun distanciaRssi(rssi: Int, freqMhz: Int, potenciaRoteadorDbm: Double = 20.0): Double =
     10.0.pow((27.55 - 20 * log10(freqMhz.toDouble()) + (potenciaRoteadorDbm - rssi) - 20.0) / 20.0)
-
 
 @Composable
 private fun InfoWifi() {
@@ -297,22 +290,6 @@ private fun PontoCego() {
 }
 
 @Composable
-private fun DistanciaRoteador() {
-    val wifi = rememberEstadoWifi()
-    var suave by remember { mutableStateOf<Double?>(null) }
-    val rssiAtual by rememberUpdatedState(wifi.rssi)
-    LaunchedEffect(Unit) { while (true) { rssiAtual?.let { r -> suave = suave?.let { it * 0.8 + r * 0.2 } ?: r.toDouble() }; delay(1000) } }
-    if (!portaWifi(wifi)) return
-    val freq = wifi.frequencia ?: 2437
-    val d = distanciaRssi(suave?.toInt() ?: wifi.rssi ?: return, freq)
-    FtColuna {
-        FtPainel(titulo = "Distância estimada") { OdLeitura(num(d, 1), unidade = "m", tamanho = OdTamanhoLeitura.Destaque) }
-        FtInfos(null, listOf("Sinal (média)" to suave?.let { "${num(it, 0)} dBm" }, "Frequência" to wifi.frequencia?.let { "$it MHz" }))
-        FtNota("Bem impreciso: paredes, pessoas e a antena do roteador mudam muito o sinal. Serve para saber se está chegando mais perto ou se afastando.")
-    }
-}
-
-@Composable
 private fun WifiQr() {
     val c = LocalContext.current
     val wifi = rememberEstadoWifi(5000)
@@ -335,40 +312,3 @@ private fun WifiQr() {
         FtNota("Aponte a câmera de outro celular para o código para conectar sem digitar. O Android não deixa apps lerem a senha salva, por isso ela é digitada aqui.")
     }
 }
-
-@SuppressLint("MissingPermission")
-@Composable
-private fun WifiRtt() {
-    val c = LocalContext.current
-    val rtt = remember { c.getSystemService(WifiRttManager::class.java) }
-    val (redes, _) = rememberVarreduraWifi()
-    val compativeis = redes.filter { it.is80211mcResponder }
-    var resultados by remember { mutableStateOf<List<RangingResult>>(emptyList()) }
-    LaunchedEffect(compativeis.map { it.BSSID }) {
-        while (compativeis.isNotEmpty() && rtt?.isAvailable == true) {
-            val pedido = RangingRequest.Builder().addAccessPoints(compativeis.take(RangingRequest.getMaxPeers())).build()
-            runCatching {
-                rtt.startRanging(pedido, c.mainExecutor, object : RangingResultCallback() {
-                    override fun onRangingResults(r: MutableList<RangingResult>) { resultados = r }
-                    override fun onRangingFailure(code: Int) {}
-                })
-            }
-            delay(1000)
-        }
-    }
-    FtColuna {
-        if (!c.localizacaoLigada()) AvisoLocalizacaoDesligada("O Wi-Fi RTT e a lista de roteadores precisam da localização do aparelho.")
-        else if (rtt?.isAvailable != true) OdEstadoRecurso(OdTipoEstado.Indisponivel, "Wi-Fi RTT desligado", "Ligue o Wi-Fi do aparelho.")
-        else if (compativeis.isEmpty()) OdEstadoRecurso(OdTipoEstado.Indisponivel, "Nenhum roteador compatível", "O roteador precisa ter 802.11mc (FTM). A maioria dos roteadores domésticos ainda não tem.")
-        else OdGrupoConfig("Roteadores compatíveis") {
-            compativeis.forEach { ap ->
-                val r = resultados.firstOrNull { it.macAddress?.toString().equals(ap.BSSID, true) && it.status == RangingResult.STATUS_SUCCESS }
-                OdLinhaConfig(ap.wifiSsid?.toString()?.trim('"') ?: ap.BSSID, descricao = r?.let { "± ${num(it.distanceStdDevMm / 1000.0, 2)} m" } ?: "Medindo…") {
-                    androidx.compose.material3.Text(r?.let { "${num(it.distanceMm / 1000.0, 2)} m" } ?: "—", style = OdTema.tipografia.uiSubtitulo)
-                }
-            }
-        }
-        FtNota("O Wi-Fi RTT mede o tempo de ida e volta do sinal: com celular e roteador compatíveis, a precisão chega a 1 ou 2 metros.")
-    }
-}
-

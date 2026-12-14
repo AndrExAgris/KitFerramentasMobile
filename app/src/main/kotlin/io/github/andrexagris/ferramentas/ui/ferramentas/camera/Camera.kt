@@ -101,7 +101,6 @@ fun telasCamera(): Map<String, TelaDeFerramenta> = mapOf(
     "camera.gerador" com { GeradorCodigos() },
     "camera.cores" com { SeletorCores() },
     "camera.lupa" com { Lupa() },
-    "camera.termica" com { OdEstadoRecurso(OdTipoEstado.Indisponivel, "Sem câmera térmica", "Não há API padrão do Android para câmeras térmicas.") },
     "camera.documentos" com { ScannerDocumentos() },
     "camera.ocr" com { Ocr() },
     "camera.estroboscopio" com { Estroboscopio() },

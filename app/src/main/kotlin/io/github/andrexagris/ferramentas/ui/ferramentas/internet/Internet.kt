@@ -62,7 +62,6 @@ import kotlinx.coroutines.withContext
 fun telasInternet(): Map<String, TelaDeFerramenta> = mapOf(
     "internet.uso-por-app" com { UsoPorApp() },
     "internet.velocidade-barra".com(emptyList()) { VelocidadeNaBarra() },
-    "internet.franquia".com(listOf(Permissao.UsoDoApp)) { Franquia() },
     "internet.conexoes" com { ConexoesPorApp() },
     "internet.app-novo".com(listOf(Permissao.UsoDoApp)) { AvisoAppNovo() },
 ) + telasWifi() + telasDiagnostico()
@@ -91,34 +90,6 @@ private fun VelocidadeNaBarra() {
             OdLeitura(formatarVelocidade(v.subida), unidade = "subida")
         }
         FtNota("Também dá para ligar pelo bloco \"Velocidade\" no painel rápido (deslize a barra de status para baixo e edite os blocos). Sem permissão de notificação, o número não aparece.")
-    }
-}
-
-@Composable
-private fun Franquia() {
-    val c = LocalContext.current
-    var limite by rememberAjusteFloat(ChavesPeriodicas.FRANQUIA_GB, 0f)
-    var dia by rememberAjusteFloat(ChavesPeriodicas.FRANQUIA_DIA, 1f)
-    val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
-    val inicio = TrabalhoPeriodico.inicioCicloFranquia(dia.toInt())
-    val usado by produceState(0L, dia) { value = withContext(Dispatchers.IO) { c.bytesAparelho(true, inicio) } }
-    val diasPassados = ((System.currentTimeMillis() - inicio) / 86_400_000.0).coerceAtLeast(0.5)
-    val projecao = usado / diasPassados * 30
-    FtColuna {
-        FtPainel(titulo = "Dados móveis neste ciclo") {
-            OdLeitura(formatarBytes(usado), tamanho = OdTamanhoLeitura.Destaque)
-            if (limite > 0) FtBarra("de ${num(limite, 0)} GB", usado.toFloat(), limite * 1e9f, "${num(usado / (limite * 1e9) * 100, 0)}%")
-        }
-        FtInfos(null, listOf(
-            "Ciclo começou em" to java.text.SimpleDateFormat("dd/MM", io.github.andrexagris.ferramentas.base.localeBr).format(java.util.Date(inicio)),
-            "Média por dia" to formatarBytes((usado / diasPassados).toLong()),
-            "Projeção para 30 dias" to formatarBytes(projecao.toLong()),
-        ))
-        FtPainel {
-            FtDeslizante("Franquia do plano", limite, { v -> comNotificacao { limite = v; TrabalhoPeriodico.agendar(c) } }, 0f..100f, if (limite <= 0) "Sem limite" else "${limite.toInt()} GB", passos = 99)
-            FtDeslizante("Dia em que o plano renova", dia, { dia = it }, 1f..28f, "Dia ${dia.toInt()}", passos = 26)
-        }
-        FtNota("Com uma franquia definida, o app avisa quando você passar de 90% dela (conferido a cada 15 minutos).")
     }
 }
 

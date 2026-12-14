@@ -95,10 +95,6 @@ import kotlin.math.sqrt
 fun telasAparelho(): Map<String, TelaDeFerramenta> = mapOf(
     "aparelho.hardware" com { InfoHardware() },
     "aparelho.sensores" com { ListaSensores() },
-    "aparelho.tela" com { TesteTela() },
-    "aparelho.toque" com { TesteToque() },
-    "aparelho.vibracao" com { TesteVibracao() },
-    "aparelho.botoes" com { TesteBotoes() },
     "aparelho.temperaturas" com { Temperaturas() },
     "aparelho.ram" com { MonitorRam() },
     "aparelho.tempo-de-tela" com { TempoDeTela() },
@@ -203,116 +199,10 @@ private fun ListaSensores() {
     }
 }
 
-@Composable
-private fun TesteTela() {
-    var aberto by remember { mutableStateOf(false) }
-    var etapa by remember { mutableIntStateOf(0) }
-    val cores = listOf(Color.Red, Color.Green, Color.Blue, Color.White, Color.Black, Color.Gray)
-    FtColuna {
-        FtNota("Em tela cheia, toque para trocar: vermelho, verde, azul, branco, preto, cinza, degradê e grade. Procure pixels apagados, manchas e marcas de burn-in. Voltar sai.")
-        OdBotao("Começar teste", { etapa = 0; aberto = true }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
-    }
-    if (aberto) Dialog({ aberto = false }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().clickable { if (etapa >= cores.size + 1) aberto = false else etapa++ }) {
-            // As cores puras são o próprio teste da tela, não decoração da interface.
-            when {
-                etapa < cores.size -> Box(Modifier.fillMaxSize().background(cores[etapa]))
-                etapa == cores.size -> Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color.Black, Color.White))))
-                else -> Canvas(Modifier.fillMaxSize().background(Color.Black)) {
-                    val passo = 2.dp.toPx() * 4
-                    var x = 0f; while (x < size.width) { drawLine(Color.White, Offset(x, 0f), Offset(x, size.height), 1f); x += passo }
-                    var y = 0f; while (y < size.height) { drawLine(Color.White, Offset(0f, y), Offset(size.width, y), 1f); y += passo }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TesteToque() {
-    val toques = remember { mutableStateMapOf<Long, Offset>() }
-    var maximo by remember { mutableIntStateOf(0) }
-    val c = OdTema.cores
-    val medidor = rememberTextMeasurer()
-    val estiloNumero = OdTema.tipografia.uiTitulo.copy(color = c.texto)
-    val cores = listOf(c.graficoX, c.graficoY, c.graficoZ, c.secundaria.cor, c.primaria.cor, c.info.cor, c.aviso.cor, c.sucesso.cor, c.erro.cor, c.texto)
-    Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    val e = awaitPointerEvent()
-                    e.changes.forEach { ch -> if (ch.pressed) toques[ch.id.value] = ch.position else toques.remove(ch.id.value); ch.consume() }
-                    maximo = maxOf(maximo, toques.size)
-                }
-            }
-        }) {
-            toques.entries.forEachIndexed { i, (_, p) ->
-                val cor = cores[i % cores.size]
-                drawCircle(cor, 48.dp.toPx(), p, style = Stroke(3.dp.toPx()))
-                drawLine(cor.copy(alpha = 0.4f), Offset(0f, p.y), Offset(size.width, p.y), 1f)
-                drawLine(cor.copy(alpha = 0.4f), Offset(p.x, 0f), Offset(p.x, size.height), 1f)
-                val t = medidor.measure("${i + 1}", estiloNumero)
-                drawText(t, topLeft = Offset(p.x - t.size.width / 2, p.y - 80.dp.toPx()))
-            }
-        }
-        FtPainel(Modifier.align(Alignment.TopCenter)) {
-            OdLeitura("${toques.size}", unidade = "dedos agora", tamanho = OdTamanhoLeitura.Padrao)
-            OdLeitura("$maximo", unidade = "máximo")
-        }
-    }
-}
-
-@Composable
-private fun TesteVibracao() {
-    val c = LocalContext.current
-    val vib = remember { c.getSystemService(VibratorManager::class.java).defaultVibrator }
-    var duracao by rememberSaveable { mutableFloatStateOf(300f) }
-    var forca by rememberSaveable { mutableFloatStateOf(255f) }
-    FtColuna {
-        OdGrupoConfig("Efeitos do sistema") {
-            listOf(VibrationEffect.EFFECT_CLICK to "Clique", VibrationEffect.EFFECT_TICK to "Toque leve", VibrationEffect.EFFECT_HEAVY_CLICK to "Clique forte", VibrationEffect.EFFECT_DOUBLE_CLICK to "Clique duplo").forEach { (ef, nome) ->
-                io.github.andrexagris.opendesign.OdLinhaAcao(nome, { vib.vibrate(VibrationEffect.createPredefined(ef)) })
-            }
-        }
-        FtPainel(titulo = "Vibração livre") {
-            FtDeslizante("Duração", duracao, { duracao = it }, 20f..2000f, "${duracao.toInt()} ms")
-            if (vib.hasAmplitudeControl()) FtDeslizante("Força", forca, { forca = it }, 1f..255f, "${(forca / 2.55f).toInt()}%")
-            FtBotoes {
-                OdBotao("Vibrar", { vib.vibrate(VibrationEffect.createOneShot(duracao.toLong(), if (vib.hasAmplitudeControl()) forca.toInt() else VibrationEffect.DEFAULT_AMPLITUDE)) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario)
-                OdBotao("Padrão SOS", { vib.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 150, 100, 150, 100, 150, 300, 450, 100, 450, 100, 450, 300, 150, 100, 150, 100, 150), -1)) }, Modifier.weight(1f))
-            }
-        }
-        FtInfos(null, listOf("Controle de força" to if (vib.hasAmplitudeControl()) "Sim" else "Não"))
-    }
-}
-
 private fun nomeTecla(k: Int): String = when (k) {
     KeyEvent.KEYCODE_VOLUME_UP -> "Volume +"; KeyEvent.KEYCODE_VOLUME_DOWN -> "Volume −"; KeyEvent.KEYCODE_POWER -> "Liga/desliga"; KeyEvent.KEYCODE_HEADSETHOOK -> "Botão do fone"
     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "Play/pause"; KeyEvent.KEYCODE_MEDIA_NEXT -> "Próxima"; KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "Anterior"; KeyEvent.KEYCODE_CAMERA -> "Câmera"
     else -> KeyEvent.keyCodeToString(k).removePrefix("KEYCODE_")
-}
-
-@Composable
-private fun TesteBotoes() {
-    val testados = remember { mutableStateMapOf<String, Int>() }
-    var ultima by remember { mutableStateOf<String?>(null) }
-    val prox by rememberSensor(Sensor.TYPE_PROXIMITY)
-    val c = LocalContext.current
-    val maxProx = remember { c.getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_PROXIMITY)?.maximumRange }
-    CapturarTeclas { e ->
-        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) { val n = nomeTecla(e.keyCode); ultima = n; testados[n] = (testados[n] ?: 0) + 1 }
-        e.keyCode == KeyEvent.KEYCODE_VOLUME_UP || e.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
-    }
-    FtColuna {
-        FtPainel(titulo = "Último botão") { OdLeitura(ultima ?: "Aperte um botão", tamanho = OdTamanhoLeitura.Destaque) }
-        FtInfos("Botões testados", testados.map { (k, v) -> k to "$v×" })
-        FtPainel(titulo = "Sensor de proximidade") {
-            val v = prox?.get(0)
-            OdLeitura(when { v == null -> "Sem leitura"; maxProx != null && v < maxProx -> "Perto"; else -> "Longe" }, tamanho = OdTamanhoLeitura.Padrao)
-            Text("Valor: ${v?.let { num(it, 1) } ?: "—"} (máximo ${maxProx?.let { num(it, 1) } ?: "—"})", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
-        }
-        FtNota("Os botões de volume ficam presos nesta tela (não mudam o volume). Passe a mão na frente da parte de cima da tela para testar a proximidade; em alguns aparelhos ela é virtual e usa a tela.")
-    }
 }
 
 @Composable

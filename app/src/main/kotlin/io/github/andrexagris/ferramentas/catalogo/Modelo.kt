@@ -16,14 +16,14 @@ enum class Grupo(val id: String, val nome: String, val secoes: List<String>, val
     Medicao("medicao", "Medição", listOf("Tela", "Inclinação", "Distância e altura"), "Régua, nível e altura"),
     Movimento("movimento", "Movimento", listOf("Sensores"), "Acelerômetro, giroscópio e andares"),
     Ambiente("ambiente", "Ambiente", listOf("Magnetismo", "Luz", "Clima"), "Luz, metais e clima"),
-    Som("som", "Som", listOf("Medir", "Música", "Gerar", "Testes", "Experimentos"), "Decibéis, afinador e espectro"),
+    Som("som", "Som", listOf("Medir", "Música", "Gerar", "Testes"), "Decibéis, afinador e espectro"),
     Camera("camera", "Câmera", listOf("Códigos", "Imagem", "Documentos", "Flash"), "Códigos, cores e OCR"),
     Saude("saude", "Saúde", listOf("Atividade", "Contas"), "Passos, IMC e calorias de exercício"),
-    Aparelho("aparelho", "Aparelho", listOf("Informações", "Testes", "Desempenho", "Uso e armazenamento"), "Hardware, testes e apps"),
-    Calculadoras("calculadoras", "Calculadoras", listOf("Contas", "Datas", "Dinheiro", "Conversões", "Cozinha e festa"), "Contas, datas, juros e churrasco"),
-    Texto("texto", "Texto", listOf("Estilo", "Cifras e códigos", "Ler e analisar"), "Letras, cifras, Morse e voz"),
+    Aparelho("aparelho", "Aparelho", listOf("Informações", "Desempenho", "Uso e armazenamento"), "Hardware, desempenho e apps"),
+    Calculadoras("calculadoras", "Calculadoras", listOf("Contas", "Datas", "Dinheiro", "Conversões"), "Contas, datas, juros e bases"),
+    Texto("texto", "Texto", listOf("Estilo", "Cifras e códigos", "Ler e analisar", "Leitura na tela"), "Letras, cifras, leitor rápido e voz"),
     Estatistica("estatistica", "Estatística", listOf("Probabilidade", "Sorteio", "Números"), "Dados, cartas, sorteio e média"),
-    Utilidades("utilidades", "Utilidades", listOf("Tempo e contagem", "Na tela", "Anotações", "Ferramentas"), "Cronômetro, quadro e teleprompter");
+    Utilidades("utilidades", "Utilidades", listOf("Tempo e contagem", "Na tela", "Anotações", "Conversões", "Cozinha e festa", "Ferramentas"), "Cronômetro, conversor e churrasco");
 
     companion object {
         fun deId(id: String?): Grupo? = entries.firstOrNull { it.id == id }
@@ -104,7 +104,6 @@ sealed interface Requisito {
 /** Requisitos usados por mais de uma ferramenta. */
 object Req {
     val Wifi = Requisito.Recurso(PackageManager.FEATURE_WIFI, "Este aparelho não tem Wi-Fi.")
-    val WifiRtt = Requisito.Recurso(PackageManager.FEATURE_WIFI_RTT, "Este aparelho não tem Wi-Fi RTT.")
     val Telefonia = Requisito.Recurso(PackageManager.FEATURE_TELEPHONY, "Este aparelho não tem rede celular.")
     val Bluetooth = Requisito.Recurso(PackageManager.FEATURE_BLUETOOTH, "Este aparelho não tem Bluetooth.")
     val BluetoothLe = Requisito.Recurso(PackageManager.FEATURE_BLUETOOTH_LE, "Este aparelho não tem Bluetooth LE.")
@@ -123,8 +122,6 @@ object Req {
     val Magnetometro = Requisito.Sensor(Sensor.TYPE_MAGNETIC_FIELD, "Este aparelho não tem magnetômetro.")
     val Luz = Requisito.Sensor(Sensor.TYPE_LIGHT, "Este aparelho não tem sensor de luz.")
     val Pressao = Requisito.Sensor(Sensor.TYPE_PRESSURE, "Este aparelho não tem barômetro.")
-    val TemperaturaAmbiente = Requisito.Sensor(Sensor.TYPE_AMBIENT_TEMPERATURE, "Este aparelho não tem termômetro ambiente.")
-    val Umidade = Requisito.Sensor(Sensor.TYPE_RELATIVE_HUMIDITY, "Este aparelho não tem sensor de umidade.")
     val Passos = Requisito.Sensor(Sensor.TYPE_STEP_COUNTER, "Este aparelho não tem contador de passos.")
     val FrequenciaCardiaca = Requisito.Sensor(Sensor.TYPE_HEART_RATE, "Este aparelho não tem sensor de frequência cardíaca.")
     val Android14 = Requisito.AndroidMinimo(34, "14")

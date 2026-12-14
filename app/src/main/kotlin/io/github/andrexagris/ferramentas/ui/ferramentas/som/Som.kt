@@ -99,7 +99,6 @@ fun telasSom(): Map<String, TelaDeFerramenta> = mapOf(
     "som.tom" com { GeradorTom() },
     "som.ruido" com { GeradorRuido() },
     "som.alto-falantes" com { TesteAltoFalantes() },
-    "som.sonar" com { Sonar() },
 )
 
 /** Offset que leva dBFS a dB SPL aproximado. Celulares típicos: cerca de 94 dB SPL = −30 dBFS. Ajustável. */
@@ -481,37 +480,3 @@ private fun TesteAltoFalantes() {
     }
 }
 
-@Composable
-private fun Sonar() {
-    var distancia by remember { mutableStateOf<Double?>(null) }
-    var medindo by remember { mutableStateOf(false) }
-    LaunchedEffect(medindo) {
-        if (!medindo) return@LaunchedEffect
-        // Pulso curto de 8 kHz a 12 kHz (chirp). Grava, correlaciona e procura o segundo pico (eco) depois do direto.
-        val n = 256
-        val chirp = FloatArray(n) { i -> val t = i / TAXA_AUDIO.toDouble(); (sin(2 * PI * (8000 * t + 0.5 * (4000 / (n / TAXA_AUDIO.toDouble())) * t * t)) * sin(PI * i / n)).toFloat() }
-        while (medindo) {
-            val gravacao = mutableListOf<Float>()
-            val emissor = Thread {
-                val tr = android.media.AudioTrack.Builder().setAudioFormat(android.media.AudioFormat.Builder().setSampleRate(TAXA_AUDIO).setEncoding(android.media.AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).build())
-                    .setBufferSizeInBytes(n * 4 * 4).setTransferMode(android.media.AudioTrack.MODE_STATIC).build()
-                tr.write(chirp + FloatArray(n * 3), 0, n * 4, android.media.AudioTrack.WRITE_BLOCKING); Thread.sleep(150); tr.play(); Thread.sleep(300); tr.release()
-            }
-            emissor.start()
-            fluxoMicrofone(2048).take(12).collect { b -> gravacao.addAll(b.toList()) }
-            val g = gravacao.toFloatArray()
-            val corr = DoubleArray(g.size - n) { k -> var s = 0.0; for (i in 0 until n step 2) s += g[k + i] * chirp[i]; kotlin.math.abs(s) }
-            val direto = corr.indices.maxBy { corr[it] }
-            val minAtraso = (TAXA_AUDIO * 2 * 0.3 / 343).toInt() // ignora ecos a menos de 30 cm
-            val janela = (direto + minAtraso).coerceAtMost(corr.size - 1) until (direto + TAXA_AUDIO * 2 * 5 / 343).coerceAtMost(corr.size)
-            val eco = janela.maxByOrNull { corr[it] }
-            distancia = if (eco != null && corr[eco] > corr[direto] * 0.15) (eco - direto) / TAXA_AUDIO.toDouble() * 343 / 2 else null
-            delay(500)
-        }
-    }
-    FtColuna {
-        FtPainel(titulo = "Distância do eco") { OdLeitura(distancia?.let { num(it, 2) } ?: "—", unidade = "m", tamanho = OdTamanhoLeitura.Destaque) }
-        FtBotaoMedir(medindo, { medindo = it }, iniciar = "Medir por eco")
-        FtNota("Experimental. Aponte a parte de baixo do celular para uma parede lisa a 0,5 a 4 metros, em silêncio. Com volume alto funciona melhor.")
-    }
-}

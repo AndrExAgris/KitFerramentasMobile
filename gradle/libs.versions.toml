@@ -44,6 +44,7 @@ androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "
 androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 dnsjava = { module = "dnsjava:dnsjava", version.ref = "dnsjava" }
+pdfbox = { module = "com.tom-roush:pdfbox-android", version = "2.0.27.0" }
 tesseract = { module = "cz.adaptech.tesseract4android:tesseract4android-openmp", version.ref = "tesseract" }
 
 [plugins]

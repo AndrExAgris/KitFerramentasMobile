@@ -112,8 +112,6 @@ fun telasDiagnostico(): Map<String, TelaDeFerramenta> = mapOf(
     "internet.velocidade" com { TesteVelocidade() },
     "internet.wake-on-lan" com { WakeOnLan() },
     "internet.servicos" com { DescobertaServicos() },
-    "internet.sub-rede" com { CalculadoraSubRede() },
-    "internet.site" com { ChecagemSite() },
     "internet.monitor-hosts".com(emptyList()) { MonitorHosts() },
 )
 
@@ -562,86 +560,6 @@ private fun DescobertaServicos() {
         OdGrupoConfig("${servicos.size} encontrados") {
             servicos.values.sortedBy { it.tipo }.forEach { s -> OdLinhaConfig(s.nome, descricao = listOfNotNull(s.tipo, s.endereco, s.detalhe?.ifBlank { null }).joinToString(" · ")) }
         }
-    }
-}
-
-@Composable
-private fun CalculadoraSubRede() {
-    val c = LocalContext.current
-    val rede = remember { c.infoRede() }
-    var ip by rememberSaveable { mutableStateOf(rede?.ipv4?.hostAddress ?: "192.168.0.10") }
-    var prefixo by rememberSaveable { mutableStateOf((rede?.prefixo ?: 24).toString()) }
-    val n = ipv4ParaInt(ip)
-    val p = prefixo.toIntOrNull()?.takeIf { it in 0..32 }
-    FtColuna {
-        FtCampo(ip, { ip = it }, "Endereço IPv4", erro = if (n == null) "Use o formato 192.168.0.10." else null)
-        FtCampo(prefixo, { prefixo = it }, "Prefixo (CIDR)", numerico = true, sufixo = "bits", erro = if (p == null) "De 0 a 32." else null)
-        if (n != null && p != null) {
-            val m = mascaraDe(p)
-            val rede0 = n and m
-            val bcast = rede0 or m.inv()
-            val hosts = if (p >= 31) (1L shl (32 - p)) else (1L shl (32 - p)) - 2
-            val classe = when ((n ushr 24) and 255) { in 1..126 -> "A"; in 128..191 -> "B"; in 192..223 -> "C"; in 224..239 -> "D (multicast)"; else -> "E" }
-            val privada = (n ushr 24 == 10) || (n ushr 20 == 0xAC1) || (n ushr 16 == 0xC0A8)
-            FtInfos(null, listOf(
-                "Rede" to "${rede0.paraIpv4()}/$p", "Máscara" to m.paraIpv4(), "Curinga" to m.inv().paraIpv4(), "Broadcast" to bcast.paraIpv4(),
-                "Primeiro host" to (if (p >= 31) rede0 else rede0 + 1).paraIpv4(), "Último host" to (if (p >= 31) bcast else bcast - 1).paraIpv4(),
-                "Hosts utilizáveis" to "%,d".format(io.github.andrexagris.ferramentas.base.localeBr, hosts), "Classe" to classe, "Tipo" to if (privada) "Privada" else "Pública",
-            ))
-        }
-    }
-}
-
-@Composable
-private fun ChecagemSite() {
-    var url by rememberSaveable { mutableStateOf("https://") }
-    var resultado by remember { mutableStateOf<List<Pair<String, String?>>?>(null) }
-    var certs by remember { mutableStateOf<List<List<Pair<String, String?>>>>(emptyList()) }
-    var carregando by remember { mutableStateOf(false) }
-    val escopo = rememberCoroutineScope()
-    FtColuna {
-        FtCampo(url, { url = it }, "Endereço (URL)")
-        OdBotao("Verificar", {
-            escopo.launch(Dispatchers.IO) {
-                carregando = true
-                runCatching {
-                    var alvo = url.trim().let { if ("://" !in it) "https://$it" else it }
-                    val redirecionamentos = mutableListOf<String>()
-                    var con: HttpURLConnection
-                    var t0: Long
-                    while (true) {
-                        con = URL(alvo).openConnection() as HttpURLConnection
-                        con.instanceFollowRedirects = false; con.connectTimeout = 8000; con.readTimeout = 8000
-                        con.setRequestProperty("User-Agent", "Ferramentas (Android)")
-                        t0 = System.currentTimeMillis()
-                        val codigo = con.responseCode
-                        if (codigo in 300..399 && redirecionamentos.size < 8) {
-                            val prox = con.getHeaderField("Location") ?: break
-                            alvo = URL(URL(alvo), prox).toString(); redirecionamentos += alvo; con.disconnect()
-                        } else break
-                    }
-                    val ms = System.currentTimeMillis() - t0
-                    val https = con as? HttpsURLConnection
-                    resultado = listOf(
-                        "Status" to "${con.responseCode} ${con.responseMessage ?: ""}".trim(), "Tempo de resposta" to "$ms ms",
-                        "Endereço final" to alvo, "Redirecionamentos" to redirecionamentos.size.toString(), "Servidor" to con.getHeaderField("Server"),
-                        "Tipo de conteúdo" to con.contentType, "Cifra TLS" to https?.cipherSuite, "HSTS" to (con.getHeaderField("Strict-Transport-Security")?.let { "Sim" } ?: "Não"),
-                    )
-                    certs = https?.serverCertificates?.filterIsInstance<X509Certificate>()?.map { x ->
-                        val dias = (x.notAfter.time - System.currentTimeMillis()) / 86_400_000
-                        listOf(
-                            "Para" to x.subjectX500Principal.name.substringAfter("CN=").substringBefore(','), "Emitido por" to x.issuerX500Principal.name.substringAfter("CN=").substringBefore(','),
-                            "Válido de" to formatarDataHora(x.notBefore.time), "Válido até" to "${formatarDataHora(x.notAfter.time)} (${if (dias >= 0) "faltam $dias dias" else "VENCIDO"})",
-                            "Nomes" to x.subjectAlternativeNames?.mapNotNull { it.getOrNull(1)?.toString() }?.take(6)?.joinToString(", "),
-                        )
-                    }.orEmpty()
-                    con.disconnect()
-                }.onFailure { resultado = listOf("Erro" to "${it.javaClass.simpleName}: ${it.message}"); certs = emptyList() }
-                carregando = false
-            }
-        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, carregando = carregando)
-        resultado?.let { FtInfos("Resposta", it) }
-        certs.forEachIndexed { i, cert -> FtInfos(if (i == 0) "Certificado do site" else "Certificado intermediário $i", cert) }
     }
 }
 

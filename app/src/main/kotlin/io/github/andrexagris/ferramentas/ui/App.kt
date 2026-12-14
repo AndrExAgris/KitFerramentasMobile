@@ -47,15 +47,21 @@ import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.rememberOdToasts
 
 /**
- * As quatro abas da barra inferior. Cada aba é um grafo próprio, então cada uma guarda a sua pilha
+ * As abas. Cada aba é um grafo próprio, então cada uma guarda a sua pilha
  * (Início → grupo → ferramenta) quando você troca de aba, e o Voltar do Android funciona em cada passo.
  */
 private enum class Aba(val rota: String, val raiz: String, val destino: OdDestino) {
-    Inicio("aba-inicio", "inicio", OdDestino("inicio", "Início", OdIcones.Inicio, OdIcones.InicioCheio)),
+    Inicio("aba-inicio", "inicio", OdDestino("inicio", "Ferramentas", FtIcones.Tools)),
     Favoritos("aba-favoritos", "favoritos", OdDestino("favoritos", "Favoritos", FtIcones.Star, FtIcones.StarFilled)),
     Buscar("aba-buscar", "buscar", OdDestino("buscar", "Buscar", FtIcones.Search)),
     Mais("aba-mais", "mais", OdDestino("mais", "Mais", OdIcones.Mais, OdIcones.MaisCheio)),
 }
+
+/**
+ * Barra inferior (pedido de 13/12/2026): Favoritos à esquerda, Ferramentas no meio e Mais à direita. A busca saiu da
+ * barra: abre pelo campo de busca da tela Ferramentas (a aba Buscar continua como grafo, fora da barra).
+ */
+private val ABAS_DA_BARRA = listOf(Aba.Favoritos, Aba.Inicio, Aba.Mais)
 
 private fun rotaGrupo(aba: Aba, id: String = "{id}") = "${aba.raiz}/grupo/$id"
 private fun rotaFerramenta(aba: Aba, id: String = "{id}") = "${aba.raiz}/ferramenta/$id"
@@ -71,7 +77,8 @@ fun App(prefs: OdPreferencias, ferramentaPedida: String? = null, aoAbrirPedida: 
     val abaAtual = Aba.entries.firstOrNull { aba -> entrada?.destination?.hierarchy?.any { it.route == aba.rota } == true } ?: Aba.Inicio
 
     val barra: @Composable () -> Unit = {
-        OdBarraInferior(Aba.entries.map { it.destino }, abaAtual.destino.id, { id -> nav.irParaAba(Aba.entries.first { it.destino.id == id }, abaAtual) })
+        val marcada = if (abaAtual == Aba.Buscar) Aba.Inicio else abaAtual
+        OdBarraInferior(ABAS_DA_BARRA.map { it.destino }, marcada.destino.id, { id -> nav.irParaAba(ABAS_DA_BARRA.first { it.destino.id == id }, abaAtual) })
     }
 
     LaunchedEffect(ferramentaPedida) {

@@ -40,10 +40,7 @@ import java.util.concurrent.TimeUnit
 
 /** Chaves dos ajustes das tarefas periódicas (as telas das ferramentas gravam, o worker lê). */
 object ChavesPeriodicas {
-    const val HISTORICO_BATERIA = "bateria.historico.ativo"
     const val HISTORICO_PRESSAO = "ambiente.tendencia.ativo"
-    const val FRANQUIA_GB = "internet.franquia.limite"         // GB (0 = desligado)
-    const val FRANQUIA_DIA = "internet.franquia.dia"           // dia do mês em que o plano renova
     const val APP_NOVO = "internet.app-novo.ativo"
     const val HOSTS = "internet.monitor-hosts.ativo"
     const val ESTADO_AVISOS = "periodico.avisos"               // conjunto de avisos já dados (para não repetir)
@@ -62,7 +59,7 @@ class TrabalhoPeriodico(contexto: Context, params: WorkerParameters) : Coroutine
         val avisos = c.dataStore.data.first()[stringSetPreferencesKey(ChavesPeriodicas.ESTADO_AVISOS)] ?: emptySet()
         val novos = avisos.toMutableSet()
         // Cada parte isolada: uma falha não impede as outras, mas vai para o log (antes sumia sem rastro).
-        listOf<suspend () -> Unit>({ bateria() }, { pressao() }, { franquia(novos) }, { appsNovos() }, { hosts() }).forEach { parte ->
+        listOf<suspend () -> Unit>({ pressao() }, { appsNovos() }, { hosts() }).forEach { parte ->
             runCatching { parte() }.onFailure { android.util.Log.w("TrabalhoPeriodico", "Parte da tarefa periódica falhou", it) }
         }
         runCatching { WidgetBateria().updateAll(c) }
@@ -71,26 +68,10 @@ class TrabalhoPeriodico(contexto: Context, params: WorkerParameters) : Coroutine
         return Result.success()
     }
 
-    private suspend fun bateria() {
-        if (!Ajustes.bool(c, ChavesPeriodicas.HISTORICO_BATERIA, false)) return
-        registrarBateria(c)
-    }
-
     private suspend fun pressao() {
         if (!Ajustes.bool(c, ChavesPeriodicas.HISTORICO_PRESSAO, false) || !c.temSensor(Sensor.TYPE_PRESSURE)) return
         val l = withTimeoutOrNull(5000) { c.fluxoSensor(Sensor.TYPE_PRESSURE).first() } ?: return
         banco.amostras().inserir(Amostra(serie = Series.PRESSAO, tempo = System.currentTimeMillis(), v1 = l[0].toDouble()))
-    }
-
-    private suspend fun franquia(avisos: MutableSet<String>) {
-        val gb = Ajustes.float(c, ChavesPeriodicas.FRANQUIA_GB, 0f)
-        if (gb <= 0 || !c.temPermissao(Permissao.UsoDoApp)) return
-        val inicio = inicioCicloFranquia(Ajustes.float(c, ChavesPeriodicas.FRANQUIA_DIA, 1f).toInt())
-        val usado = c.bytesAparelho(true, inicio)
-        val chave = "franquia-$inicio"
-        if (usado >= gb * 1e9 * 0.9 && avisos.add(chave)) {
-            c.notificar(IdsNotificacao.FRANQUIA, "Franquia de dados quase no fim", "Você usou ${formatarBytes(usado)} de ${num(gb, 1)} GB neste ciclo.")
-        }
     }
 
     private suspend fun appsNovos() {
@@ -128,26 +109,10 @@ class TrabalhoPeriodico(contexto: Context, params: WorkerParameters) : Coroutine
     companion object {
         private const val NOME = "periodico"
 
-        /** Grava uma leitura da bateria agora (tarefa periódica, ao ligar o histórico e com a tela aberta). */
-        suspend fun registrarBateria(c: Context) {
-            val e = c.estadoBateriaAgora() ?: return
-            BancoDados.de(c).amostras().inserir(Amostra(serie = Series.BATERIA, tempo = System.currentTimeMillis(), v1 = e.nivel.toDouble(),
-                v2 = e.temperatura.toDouble(), v3 = c.correnteMa(e)?.toDouble(), v4 = e.voltagem.toDouble()))
-        }
-
         /** Agenda a tarefa (idempotente). Chamado ao abrir o app e quando um ajuste periódico muda. */
         fun agendar(c: Context) {
             val pedido = PeriodicWorkRequestBuilder<TrabalhoPeriodico>(15, TimeUnit.MINUTES).build()
             WorkManager.getInstance(c).enqueueUniquePeriodicWork(NOME, ExistingPeriodicWorkPolicy.KEEP, pedido)
-        }
-
-        fun inicioCicloFranquia(dia: Int): Long {
-            val cal = Calendar.getInstance()
-            val hoje = cal.get(Calendar.DAY_OF_MONTH)
-            if (hoje < dia) cal.add(Calendar.MONTH, -1)
-            cal.set(Calendar.DAY_OF_MONTH, dia.coerceAtMost(cal.getActualMaximum(Calendar.DAY_OF_MONTH)))
-            cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
-            return cal.timeInMillis
         }
     }
 }

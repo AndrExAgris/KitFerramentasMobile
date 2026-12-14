@@ -71,7 +71,6 @@ fun telasCalculadoras(): Map<String, TelaDeFerramenta> = mapOf(
     "calc.somar-dias" com { SomarDias() },
     "calc.juros" com { Juros() },
     "calc.dividir" com { DividirDespesas() },
-    "calc.dia-a-dia" com { DiaADia() },
     "calc.bases" com { Bases() },
     "calc.cozinha" com { Cozinha() },
     "calc.churrasco" com { TelaChurrasco() },
