@@ -126,10 +126,10 @@ fun OdFolhaInferior(aoFechar: () -> Unit, titulo: String? = null, descricao: Str
 
 /** Item de ação dentro de uma folha inferior (48 dp, texto 15). */
 @Composable
-fun OdItemFolha(texto: String, icone: ImageVector? = null, aoClicar: () -> Unit) {
+fun OdItemFolha(texto: String, icone: ImageVector? = null, navega: Boolean = false, aoClicar: () -> Unit) {
     val c = OdTema.cores
     Row(
-        Modifier.fillMaxWidth().heightIn(min = OdMedidas.alvoToque).odClicavel(aoClicar).padding(horizontal = OdEspacos.e3),
+        Modifier.fillMaxWidth().heightIn(min = OdMedidas.alvoToque).odClicavel(aoClicar, navega = navega).padding(horizontal = OdEspacos.e3),
         horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icone != null) Icon(icone, null, Modifier.size(20.dp), tint = c.texto2)

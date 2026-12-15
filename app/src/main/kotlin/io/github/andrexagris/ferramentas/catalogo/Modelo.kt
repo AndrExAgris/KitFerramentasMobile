@@ -19,7 +19,7 @@ enum class Grupo(val id: String, val nome: String, val secoes: List<String>, val
     Som("som", "Som", listOf("Medir", "Música", "Gerar", "Testes"), "Decibéis, afinador e espectro"),
     Camera("camera", "Câmera", listOf("Códigos", "Imagem", "Documentos", "Flash"), "Códigos, cores e OCR"),
     Saude("saude", "Saúde", listOf("Atividade", "Contas"), "Passos, IMC e calorias de exercício"),
-    Aparelho("aparelho", "Aparelho", listOf("Informações", "Desempenho", "Uso e armazenamento"), "Hardware, desempenho e apps"),
+    Aparelho("aparelho", "Aparelho", listOf("Informações", "Desempenho", "Uso e armazenamento", "Privacidade"), "Hardware, apps e privacidade"),
     Calculadoras("calculadoras", "Calculadoras", listOf("Contas", "Datas", "Dinheiro", "Conversões"), "Contas, datas, juros e bases"),
     Texto("texto", "Texto", listOf("Estilo", "Cifras e códigos", "Ler e analisar", "Leitura na tela"), "Letras, cifras, leitor rápido e voz"),
     Estatistica("estatistica", "Estatística", listOf("Probabilidade", "Sorteio", "Números"), "Dados, cartas, sorteio e média"),

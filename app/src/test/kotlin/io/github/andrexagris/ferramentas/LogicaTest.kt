@@ -344,4 +344,49 @@ class LeitorRapidoTest {
         val p = L.palavras("Uma frase. Outra frase aqui mesmo.")
         assertEquals(2, L.inicioDaFrase(p, 5))
     }
+
+    // Auditor de privacidade (v0.10.0)
+
+    private val listaTeste = listOf(
+        io.github.andrexagris.ferramentas.logica.Rastreador(1, "AppsFlyer", listOf("Analytics"), "", listOf("com.appsflyer."), listOf("appsflyer\\.com")),
+        io.github.andrexagris.ferramentas.logica.Rastreador(2, "Ligatus", listOf("Advertisement"), "", listOf(".LigatusManager"), emptyList()),
+        io.github.andrexagris.ferramentas.logica.Rastreador(3, "Estimote", listOf("Location"), "", emptyList(), listOf(".*\\.estimote\\.com")),
+    )
+
+    /** Monta um DEX mínimo só com o cabeçalho e a tabela de strings. */
+    private fun dexCom(strings: List<String>): ByteArray {
+        val dados = java.io.ByteArrayOutputStream()
+        val offsets = ArrayList<Int>()
+        val inicioDados = 0x70 + 4 * strings.size
+        strings.forEach { s ->
+            offsets += inicioDados + dados.size()
+            val b = s.toByteArray(Charsets.UTF_8)
+            dados.write(s.length); dados.write(b); dados.write(0)
+        }
+        val buf = java.nio.ByteBuffer.allocate(inicioDados + dados.size()).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        buf.put("dex\n035\u0000".toByteArray(Charsets.ISO_8859_1))
+        buf.putInt(0x38, strings.size); buf.putInt(0x3C, 0x70)
+        offsets.forEachIndexed { i, o -> buf.putInt(0x70 + 4 * i, o) }
+        buf.position(inicioDados); buf.put(dados.toByteArray())
+        return buf.array()
+    }
+
+    @Test
+    fun leAsStringsDoDex() {
+        val s = listOf("Lcom/appsflyer/AppsFlyerLib;", "https://sdk.appsflyer.com/v1", "olá")
+        assertEquals(s, io.github.andrexagris.ferramentas.logica.stringsDex(dexCom(s)).toList())
+        assertEquals(0, io.github.andrexagris.ferramentas.logica.stringsDex(ByteArray(10)).count())
+    }
+
+    @Test
+    fun detectaRastreadoresPorClasseEPorDominio() {
+        val d = io.github.andrexagris.ferramentas.logica.DetectorRastreadores(listaTeste)
+        val r = d.analisar(sequenceOf("Lcom/appsflyer/AppsFlyerLib;", "Lde/x/LigatusManagerImpl;", "https://api.cloud.estimote.com/v2", "Lcom/exemplo/Main;"))
+        assertEquals(listOf("AppsFlyer", "Ligatus", "Estimote"), r.map { it.rastreador.nome })
+        assertTrue(r[0].porCodigo && !r[0].porRede)
+        assertTrue(r[2].porRede && !r[2].porCodigo)
+        // Domínio pelo sufixo, mas não por pedaço de outro nome.
+        assertEquals(listOf("AppsFlyer"), d.analisar(sequenceOf("events.appsflyer.com")).map { it.rastreador.nome })
+        assertTrue(d.analisar(sequenceOf("notappsflyer.com", "com.appsflyerx", "Lcom/appsflye/A;")).isEmpty())
+    }
 }

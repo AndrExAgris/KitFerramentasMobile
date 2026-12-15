@@ -42,4 +42,4 @@ O visual vem do **Open Design 2.0**, do repositório [AndrExAgris/OpenDesign](ht
 
 ## Licenças de terceiros
 
-Fontes Inter, Source Serif 4 e JetBrains Mono sob SIL OFL 1.1; ícones Tabler sob MIT; ZXing, Tesseract, OkHttp e bibliotecas do Jetpack sob Apache 2.0; dnsjava e MapLibre sob BSD; dados de mapa do Natural Earth (domínio público) e do OpenStreetMap/OpenFreeMap (ODbL). Os textos ficam em `app/src/main/assets/licencas/` e na tela Mais > Sobre o app > Licenças.
+Fontes Inter, Source Serif 4 e JetBrains Mono sob SIL OFL 1.1; ícones Tabler sob MIT; ZXing, Tesseract, OkHttp e bibliotecas do Jetpack sob Apache 2.0; dnsjava e MapLibre sob BSD; dados de mapa do Natural Earth (domínio público) e do OpenStreetMap/OpenFreeMap (ODbL); lista de rastreadores do εxodus Privacy (ETIP, AGPL-3.0). Os textos ficam em `app/src/main/assets/licencas/` e na tela Mais > Sobre o app > Licenças.

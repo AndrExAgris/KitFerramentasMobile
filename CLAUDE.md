@@ -3,11 +3,11 @@
 Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/code/KitFerramentasMobile` (antes `ProjetoFerramentas`/`ProjetoFerramenta`). O app se chama **Ferramentas** (`io.github.andrexagris.ferramentas`). O `BRIEFING.md` é histórico e ainda usa o nome antigo da pasta, "Projeto Ferramentas", e a organização antiga do Open Design.
 
 
-App Android nativo (Kotlin + Jetpack Compose) com 141 ferramentas: as que usam sensores, rádios e APIs do celular e, desde a v0.5.0, calculadoras e ferramentas de texto. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
+App Android nativo (Kotlin + Jetpack Compose) com 142 ferramentas: as que usam sensores, rádios e APIs do celular e, desde a v0.5.0, calculadoras e ferramentas de texto. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
 
 ## Antes de qualquer tarefa: versão do Open Design
 
-O projeto usa o Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign), clone em `../OpenDesign`) na versão gravada em `OPEN-DESIGN-VERSAO`, na raiz (hoje `2.0.4`). Regra permanente, no início de **qualquer** tarefa neste projeto, antes do que foi pedido:
+O projeto usa o Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign), clone em `../OpenDesign`) na versão gravada em `OPEN-DESIGN-VERSAO`, na raiz (hoje `2.1.0`). Regra permanente, no início de **qualquer** tarefa neste projeto, antes do que foi pedido:
 
 1. Atualize o clone (`git -C ../OpenDesign pull --ff-only`, se houver rede) e compare `OPEN-DESIGN-VERSAO` com `../OpenDesign/VERSION` (versionamento semântico).
 2. Se a do projeto for mais antiga, leia o `../OpenDesign/CHANGELOG.md` de todas as versões depois dela e atualize:
@@ -36,7 +36,7 @@ O projeto usa o Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExA
 app/src/main/kotlin/io/github/andrexagris/ferramentas/
   MainActivity.kt              enableEdgeToEdge + OpenDesignTema; teclas físicas para as ferramentas
   FerramentasApp.kt            canais de notificação, lanterna, agenda a tarefa periódica se preciso
-  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (141), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
+  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (142), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
   base/                        infraestrutura comum das ferramentas:
     Sensores.kt                  fluxoSensor/rememberSensor (sensores como Flow), Serie (com instante de cada ponto), MinMax, orientação
     Permissoes.kt                PortaPermissoes (explica antes de pedir), rememberComPermissao (opcionais)
@@ -97,6 +97,7 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 
 - **Origem:** o design system vem do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign) (clone local em `../OpenDesign`). `opendesign/` é uma cópia do módulo Compose de lá, feita pelo instalador; `opendesign/OPEN-DESIGN.md` registra a tag, o commit e o hash de cada arquivo.
 - **Não edite `opendesign/`.** Componente que falta ou ajuste do design system: faça no OpenDesign (gere o Kotlin com `android/ferramentas/gerar_compose.py`, faça commit e uma tag nova) e atualize a cópia na raiz do OpenDesign com `python3 ferramentas/instalar.py android ../KitFerramentasMobile/opendesign`. O instalador para se algum arquivo da cópia tiver sido editado aqui.
+- **Fundo (2.1.0, 15/12/2026):** `OdPreferencias(fundo = OdFundo.Cinza|Ardosia|Oled)`; `oled` ficou só de leitura. O app não monta preferências com `oled =`, então a atualização foi só reinstalar a cópia (a Aparência do `OdConteudoAparencia` já traz o seletor Fundo).
 - **Migração para a 2.0 (13/12/2026):** famílias com nomes novos (`OdCor.Laranja`, `VerdePetroleo`, `Violeta`, `Ameixa`, `Esmeralda`, `Samambaia`, `Cobre`, `Dourado`, `Aco`, `Grafite`, `Vinho`, `AzulAbissal`); só tema escuro, com modo OLED opcional; sem cor do sistema nem cor secundária na Aparência; `OdPreferencias(familia, oled, profundidadeAoToque, movimento, densidade)`. Os cartões de `ui/componentes/Cartoes.kt` repassam para `OdCartaoAtalho`, `OdQuadroIcone` e `OdAtalho`.
 - Cuidado com `toasts.mostrar(…)`: com ação, passe `aoAgir = { … }` com nome (a lambda solta cai no parâmetro `duracaoMs`).
 
@@ -185,3 +186,12 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 ## Situação (v0.5.0; na v0.8.0 o catálogo caiu para 141, ver acima)
 
 Todas as 156 ferramentas têm tela funcional. Na v0.5.0, as telas novas e mudadas foram abertas uma a uma no emulador (seletor de cor na tela de ponta a ponta no Android 15; uso de dados, afinador, luxímetro pela câmera e histórico da bateria com a migração do banco no Android 13); a varredura das 156 foi interrompida por falta de memória na máquina, sem travamento registrado até ali, e precisa ser refeita. Antes, a v0.4.0 abriu as 133 no emulador Android 15 sem travar; o mapa foi testado com internet, baixando uma região e sem internet (região baixada e mapa-múndi). Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.
+
+## Regras da v0.10.0 (15/12/2026; decisões em `~/code/PERGUNTAS.md`)
+
+- **Auditor de privacidade** (`aparelho.privacidade`, seção Privacidade do grupo Aparelho): tela em `ui/ferramentas/aparelho/Privacidade.kt`, detecção em `logica/Rastreadores.kt` (`stringsDex` lê a tabela de strings do DEX; `DetectorRastreadores` com árvore de prefixos para as classes e sufixo de host para os domínios; testada em `LogicaTest`).
+- **Só o achado no código conta como rastreador** (como a análise estática do εxodus). Domínio citado no código é só indício e aparece à parte no detalhe do app: as assinaturas de rede do εxodus são para o tráfego, e casam com quase tudo (`.google.com`, `.facebook.com`).
+- **Lista de rastreadores:** εxodus Privacy ETIP (AGPL-3.0, combinável com a GPL-3.0 pela seção 13; licença em `assets/licencas/Exodus-ETIP-AGPL-3.0.txt`). Embutida em `assets/privacidade/rastreadores.json`, gerada por `python3 ferramentas/rastreadores.py` (só nome, categorias, site e assinaturas). "Atualizar lista" baixa a API inteira para `files/privacidade/rastreadores.json`; resultados por app em `files/privacidade/cache.tsv` (pacote, `lastUpdateTime`, chave da lista).
+- **Permissões especiais:** acessibilidade e acesso às notificações pelo serviço declarado (pedida) e por `Settings.Secure` (concedida); administrador pelo receptor `BIND_DEVICE_ADMIN` e `DevicePolicyManager.activeAdmins`; instalar apps e todos os arquivos pelo AppOps (`unsafeCheckOpNoThrow`).
+- **Teste:** emulador Android 15, 244 apps auditados e varridos em menos de um minuto; lista baixada pelo botão.
+

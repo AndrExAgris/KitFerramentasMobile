@@ -42,6 +42,7 @@ val licencasDeTerceiros = listOf(
     Licenca("MapLibre Native 13.8", "Mapa offline. Licença BSD de 2 cláusulas", "MapLibre-BSD.txt"),
     Licenca("OkHttp", "Conexões do mapa. Apache 2.0", "Apache-2.0.txt"),
     Licenca("Natural Earth, OpenStreetMap, OpenFreeMap", "Dados do mapa: domínio público e ODbL", "Mapas-dados.txt"),
+    Licenca("εxodus Privacy, ETIP", "Lista de rastreadores do Auditor de privacidade. Licença AGPL-3.0", "Exodus-ETIP-AGPL-3.0.txt"),
 )
 
 /** Créditos e licenças: quem faz o app, a licença dele e as de terceiros (fontes OFL, ícones MIT, bibliotecas Apache). */

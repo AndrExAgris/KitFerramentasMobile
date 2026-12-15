@@ -100,6 +100,7 @@ fun telasAparelho(): Map<String, TelaDeFerramenta> = mapOf(
     "aparelho.tempo-de-tela" com { TempoDeTela() },
     "aparelho.armazenamento" com { Armazenamento() },
     "aparelho.apps" com { GerenciadorApps() },
+    "aparelho.privacidade" com { AuditorPrivacidade() },
 )
 
 private fun lerArquivo(caminho: String): String? = runCatching { File(caminho).readText().trim() }.getOrNull()

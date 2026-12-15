@@ -28,7 +28,7 @@ private class EstadoPreferencias(contexto: Context, chave: String, private val p
 
     private fun ler() = OdPreferencias(
         familia = OdCor.deId(sp.getString("familia", null)) ?: padrao.familia,
-        oled = sp.getString("superficie", null)?.let { it == "oled" } ?: padrao.oled,
+        fundo = OdFundo.deId(sp.getString("superficie", null)) ?: padrao.fundo,
         profundidadeAoToque = sp.getString("toque", null)?.let { it != "fixo" } ?: padrao.profundidadeAoToque,
         movimento = OdNivelMovimento.deId(sp.getString("movimento", null)) ?: padrao.movimento,
         densidade = OdDensidade.deId(sp.getString("densidade", null)) ?: padrao.densidade,
@@ -40,7 +40,7 @@ private class EstadoPreferencias(contexto: Context, chave: String, private val p
             estado.value = v
             sp.edit()
                 .putString("familia", v.familia.id)
-                .putString("superficie", if (v.oled) "oled" else "padrao")
+                .putString("superficie", v.fundo.id)
                 .putString("toque", if (v.profundidadeAoToque) "afunda" else "fixo")
                 .apply { if (v.movimento == null) remove("movimento") else putString("movimento", v.movimento.id) }
                 .putString("densidade", v.densidade.id)

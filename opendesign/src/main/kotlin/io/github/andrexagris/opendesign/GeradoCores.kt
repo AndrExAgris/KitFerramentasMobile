@@ -39,10 +39,22 @@ enum class OdCor(val id: String, val nome: String) {
     }
 }
 
-/** Todas as cores do tema, já com a família escolhida e a superfície (padrão ou OLED). */
+/** O fundo que a pessoa escolhe na Aparência (3.2). id igual ao da Web (data-superficie). */
+enum class OdFundo(val id: String, val nome: String) {
+    Cinza("padrao", "Cinza"),
+    Ardosia("ardosia", "Ardósia"),
+    Oled("oled", "OLED");
+
+    companion object {
+        fun deId(id: String?): OdFundo? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** Todas as cores do tema, já com a família escolhida e o fundo (Cinza, Ardósia ou OLED). */
 @Immutable
 data class OdCores(
-    val oled: Boolean,
+    /** O fundo escolhido na Aparência ([fundo] é a cor do fundo do app). */
+    val opcaoFundo: OdFundo,
     /** Fundo do app (surface.base). */
     val fundo: Color,
     /** Cartão, painel, grupo e barra (surface.container). */
@@ -120,7 +132,10 @@ data class OdCores(
     val graficoSequencial: List<Color>,
     val graficoDivergente: List<Color>,
     val graficoTermica: List<Color>,
-)
+) {
+    /** true no fundo OLED (preto absoluto). */
+    val oled: Boolean get() = opcaoFundo == OdFundo.Oled
+}
 
 private val familias = listOf(
     OdFamilia(cor = Color(0xFFE85D02), texto = Color(0xFFFF996B), fundo = Color(0xFF823B15), sobre = Color(0xFFFFFFFF), fundoTexto = Color(0xFFFEDFD1), hover = Color(0xFFE15A01), pressionado = Color(0xFFD55202)), // orange
@@ -142,63 +157,12 @@ private val graficoSequencial = listOf(Color(0xFF481D6F), Color(0xFF414487), Col
 private val graficoDivergente = listOf(Color(0xFF457ABA), Color(0xFF578CB8), Color(0xFF8FB9CF), Color(0xFFC4C9C5), Color(0xFFE5B477), Color(0xFFDF8051), Color(0xFFC0574E))
 private val graficoTermica = listOf(Color(0xFF4178C2), Color(0xFF4D9AC6), Color(0xFF69B9B1), Color(0xFFA7C96B), Color(0xFFE6C35C), Color(0xFFE88A45), Color(0xFFD94F45))
 
-/** Monta as cores com a família escolhida. oled = true troca as superfícies pela escala OLED (3.2). */
-fun odCores(familia: OdCor = OdCor.Laranja, oled: Boolean = false, familiaPersonalizada: OdFamilia? = null): OdCores {
+/** Monta as cores com a família e o fundo escolhidos (3.2): Cinza (padrão), Ardósia (cinza azulado) ou OLED (preto). */
+fun odCores(familia: OdCor = OdCor.Laranja, fundo: OdFundo = OdFundo.Cinza, familiaPersonalizada: OdFamilia? = null): OdCores {
     val p = familiaPersonalizada ?: familias[familia.ordinal]
-    return if (oled) OdCores(
-        oled = true,
-        fundo = Color(0xFF000000),
-        superficie = Color(0xFF151515),
-        superficieAlta = Color(0xFF1F1F1F),
-        superficieElevada = Color(0xFF2E2E2E),
-        superficieSutil = Color(0xFF1F1F1F),
-        superficieCodigo = Color(0xFF1F1F1F),
-        superficieDesabilitada = Color(0x1FF4F4F4),
-        borda = Color(0xFF3B3B3B),
-        bordaPadrao = Color(0xFF525252),
-        bordaControle = Color(0xFF7A7A7A),
-        bordaEnfatizada = Color(0xFF9E9E9E),
-        bordaSobreposta = Color(0x29FFFFFF),
-        texto = Color(0xFFF4F4F4),
-        texto2 = Color(0xFFC7C7C7),
-        texto3 = Color(0xFFADADAD),
-        textoDesabilitado = Color(0x61F4F4F4),
-        sobreposicaoHover = Color(0x14FFFFFF),
-        sobreposicaoPressionado = Color(0x1FFFFFFF),
-        sobreposicaoModal = Color(0x8F000000),
-        vidro = Color(0x8C292C30),
-        vidroBorda = Color(0x1FFFFFFF),
-        vidroTexto = Color(0xFFFFFFFF),
-        foco = Color(0xFFFFFFFF),
-        graficoX = Color(0xFFDF3813),
-        graficoY = Color(0xFF009988),
-        graficoZ = Color(0xFF007DC5),
-        graficoResultante = Color(0xFFF4F4F4),
-        graficoGrade = Color(0xFF3B3B3B),
-        graficoEixo = Color(0xFF7A7A7A),
-        graficoRotulo = Color(0xFFC7C7C7),
-        escalaFaixaOk = Color(0xFF385B43),
-        escalaFaixaAtencao = Color(0xFF635843),
-        escalaFaixaPerigo = Color(0xFF683C40),
-        escalaTrilho = Color(0xFF3B3B3B),
-        escalaMarca = Color(0xFFC7C7C7),
-        escalaMarcaMenor = Color(0xFF7A7A7A),
-        escalaPonteiro = Color(0xFFF4F4F4),
-        escalaDentro = Color(0xFF5AD477),
-        tintaEscura = Color(0xFF14181C),
-        tintaClara = Color(0xFFFFFFFF),
-        quadroIcone = Color(0xFF1F1F1F),
-        escalaReferencia = p.texto,
-        primaria = p,
-        secundaria = familias[OdCor.VerdePetroleo.ordinal],
-        sucesso = OdFamilia(cor = Color(0xFF5AD477), texto = Color(0xFF5AD477), fundo = Color(0xFF222F24), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF5AD477), pressionado = Color(0xFF5AD477)),
-        erro = OdFamilia(cor = Color(0xFFFF6478), texto = Color(0xFFFF6478), fundo = Color(0xFF362223), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFF6478), pressionado = Color(0xFFFF6478)),
-        aviso = OdFamilia(cor = Color(0xFFFFD45A), texto = Color(0xFFFFD45A), fundo = Color(0xFF342F22), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFFD45A), pressionado = Color(0xFFFFD45A)),
-        info = OdFamilia(cor = Color(0xFF55B2FF), texto = Color(0xFF55B2FF), fundo = Color(0xFF202B34), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF55B2FF), pressionado = Color(0xFF55B2FF)),
-        familias = familias,
-        graficoCategorica = graficoCategorica, graficoSequencial = graficoSequencial, graficoDivergente = graficoDivergente, graficoTermica = graficoTermica,
-    ) else OdCores(
-        oled = false,
+    return when (fundo) {
+        OdFundo.Cinza -> OdCores(
+        opcaoFundo = OdFundo.Cinza,
         fundo = Color(0xFF181818),
         superficie = Color(0xFF2A2A2A),
         superficieAlta = Color(0xFF343434),
@@ -250,4 +214,115 @@ fun odCores(familia: OdCor = OdCor.Laranja, oled: Boolean = false, familiaPerson
         familias = familias,
         graficoCategorica = graficoCategorica, graficoSequencial = graficoSequencial, graficoDivergente = graficoDivergente, graficoTermica = graficoTermica,
     )
+        OdFundo.Ardosia -> OdCores(
+        opcaoFundo = OdFundo.Ardosia,
+        fundo = Color(0xFF15181C),
+        superficie = Color(0xFF272A2F),
+        superficieAlta = Color(0xFF30343A),
+        superficieElevada = Color(0xFF3C4147),
+        superficieSutil = Color(0xFF30343A),
+        superficieCodigo = Color(0xFF30343A),
+        superficieDesabilitada = Color(0x1FF4F4F4),
+        borda = Color(0xFF373C41),
+        bordaPadrao = Color(0xFF4D5359),
+        bordaControle = Color(0xFF757B83),
+        bordaEnfatizada = Color(0xFF989FA7),
+        bordaSobreposta = Color(0x1FFFFFFF),
+        texto = Color(0xFFF4F4F4),
+        texto2 = Color(0xFFC7C7C7),
+        texto3 = Color(0xFFADADAD),
+        textoDesabilitado = Color(0x61F4F4F4),
+        sobreposicaoHover = Color(0x14FFFFFF),
+        sobreposicaoPressionado = Color(0x1FFFFFFF),
+        sobreposicaoModal = Color(0x8F000000),
+        vidro = Color(0x8C292C30),
+        vidroBorda = Color(0x1FFFFFFF),
+        vidroTexto = Color(0xFFFFFFFF),
+        foco = Color(0xFFFFFFFF),
+        graficoX = Color(0xFFDF3813),
+        graficoY = Color(0xFF009988),
+        graficoZ = Color(0xFF007DC5),
+        graficoResultante = Color(0xFFF4F4F4),
+        graficoGrade = Color(0xFF373C41),
+        graficoEixo = Color(0xFF757B83),
+        graficoRotulo = Color(0xFFC7C7C7),
+        escalaFaixaOk = Color(0xFF385B43),
+        escalaFaixaAtencao = Color(0xFF635843),
+        escalaFaixaPerigo = Color(0xFF683C40),
+        escalaTrilho = Color(0xFF373C41),
+        escalaMarca = Color(0xFFC7C7C7),
+        escalaMarcaMenor = Color(0xFF757B83),
+        escalaPonteiro = Color(0xFFF4F4F4),
+        escalaDentro = Color(0xFF5AD477),
+        tintaEscura = Color(0xFF14181C),
+        tintaClara = Color(0xFFFFFFFF),
+        quadroIcone = Color(0xFF30343A),
+        escalaReferencia = p.texto,
+        primaria = p,
+        secundaria = familias[OdCor.VerdePetroleo.ordinal],
+        sucesso = OdFamilia(cor = Color(0xFF5AD477), texto = Color(0xFF5AD477), fundo = Color(0xFF31423B), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF5AD477), pressionado = Color(0xFF5AD477)),
+        erro = OdFamilia(cor = Color(0xFFFF6478), texto = Color(0xFFFF6478), fundo = Color(0xFF47353A), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFF6478), pressionado = Color(0xFFFF6478)),
+        aviso = OdFamilia(cor = Color(0xFFFFD45A), texto = Color(0xFFFFD45A), fundo = Color(0xFF45423A), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFFD45A), pressionado = Color(0xFFFFD45A)),
+        info = OdFamilia(cor = Color(0xFF55B2FF), texto = Color(0xFF55B2FF), fundo = Color(0xFF303E4C), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF55B2FF), pressionado = Color(0xFF55B2FF)),
+        familias = familias,
+        graficoCategorica = graficoCategorica, graficoSequencial = graficoSequencial, graficoDivergente = graficoDivergente, graficoTermica = graficoTermica,
+    )
+        OdFundo.Oled -> OdCores(
+        opcaoFundo = OdFundo.Oled,
+        fundo = Color(0xFF000000),
+        superficie = Color(0xFF151515),
+        superficieAlta = Color(0xFF1F1F1F),
+        superficieElevada = Color(0xFF2E2E2E),
+        superficieSutil = Color(0xFF1F1F1F),
+        superficieCodigo = Color(0xFF1F1F1F),
+        superficieDesabilitada = Color(0x1FF4F4F4),
+        borda = Color(0xFF3B3B3B),
+        bordaPadrao = Color(0xFF525252),
+        bordaControle = Color(0xFF7A7A7A),
+        bordaEnfatizada = Color(0xFF9E9E9E),
+        bordaSobreposta = Color(0x29FFFFFF),
+        texto = Color(0xFFF4F4F4),
+        texto2 = Color(0xFFC7C7C7),
+        texto3 = Color(0xFFADADAD),
+        textoDesabilitado = Color(0x61F4F4F4),
+        sobreposicaoHover = Color(0x14FFFFFF),
+        sobreposicaoPressionado = Color(0x1FFFFFFF),
+        sobreposicaoModal = Color(0x8F000000),
+        vidro = Color(0x8C292C30),
+        vidroBorda = Color(0x1FFFFFFF),
+        vidroTexto = Color(0xFFFFFFFF),
+        foco = Color(0xFFFFFFFF),
+        graficoX = Color(0xFFDF3813),
+        graficoY = Color(0xFF009988),
+        graficoZ = Color(0xFF007DC5),
+        graficoResultante = Color(0xFFF4F4F4),
+        graficoGrade = Color(0xFF3B3B3B),
+        graficoEixo = Color(0xFF7A7A7A),
+        graficoRotulo = Color(0xFFC7C7C7),
+        escalaFaixaOk = Color(0xFF385B43),
+        escalaFaixaAtencao = Color(0xFF635843),
+        escalaFaixaPerigo = Color(0xFF683C40),
+        escalaTrilho = Color(0xFF3B3B3B),
+        escalaMarca = Color(0xFFC7C7C7),
+        escalaMarcaMenor = Color(0xFF7A7A7A),
+        escalaPonteiro = Color(0xFFF4F4F4),
+        escalaDentro = Color(0xFF5AD477),
+        tintaEscura = Color(0xFF14181C),
+        tintaClara = Color(0xFFFFFFFF),
+        quadroIcone = Color(0xFF1F1F1F),
+        escalaReferencia = p.texto,
+        primaria = p,
+        secundaria = familias[OdCor.VerdePetroleo.ordinal],
+        sucesso = OdFamilia(cor = Color(0xFF5AD477), texto = Color(0xFF5AD477), fundo = Color(0xFF222F24), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF5AD477), pressionado = Color(0xFF5AD477)),
+        erro = OdFamilia(cor = Color(0xFFFF6478), texto = Color(0xFFFF6478), fundo = Color(0xFF362223), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFF6478), pressionado = Color(0xFFFF6478)),
+        aviso = OdFamilia(cor = Color(0xFFFFD45A), texto = Color(0xFFFFD45A), fundo = Color(0xFF342F22), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFFD45A), pressionado = Color(0xFFFFD45A)),
+        info = OdFamilia(cor = Color(0xFF55B2FF), texto = Color(0xFF55B2FF), fundo = Color(0xFF202B34), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF55B2FF), pressionado = Color(0xFF55B2FF)),
+        familias = familias,
+        graficoCategorica = graficoCategorica, graficoSequencial = graficoSequencial, graficoDivergente = graficoDivergente, graficoTermica = graficoTermica,
+    )
+    }
 }
+
+/** Forma da 2.0: oled = true é o fundo OLED; false, o Cinza. */
+fun odCores(familia: OdCor, oled: Boolean, familiaPersonalizada: OdFamilia? = null): OdCores =
+    odCores(familia, if (oled) OdFundo.Oled else OdFundo.Cinza, familiaPersonalizada)

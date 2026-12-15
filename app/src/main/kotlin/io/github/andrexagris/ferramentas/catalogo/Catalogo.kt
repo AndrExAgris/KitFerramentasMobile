@@ -214,6 +214,9 @@ object Catalogo {
                 permissoes = listOf(Permissao.Armazenamento))
             f("aparelho.apps", "Gerenciador de apps", null, "Uso e armazenamento", FtIcones.Package, OsDois, Media, "PackageManager",
                 permissoes = listOf(Permissao.ListarApps))
+            f("aparelho.privacidade", "Auditor de privacidade", "Permissões sensíveis e rastreadores de cada app", "Privacidade", FtIcones.ShieldLock, OsDois, Media,
+                "PackageManager, AppOps e leitura dos APKs", "Lista de rastreadores do εxodus Privacy embutida; só usa a internet ao tocar em Atualizar lista",
+                permissoes = listOf(Permissao.ListarApps), internet = true)
         }
 
         grupo(Grupo.Calculadoras) {
