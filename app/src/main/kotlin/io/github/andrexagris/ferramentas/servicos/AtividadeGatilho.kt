@@ -15,7 +15,8 @@ import io.github.andrexagris.ferramentas.base.Lanterna
 class AtividadeGatilho : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val uri = intent?.data
+        // Só tags NFC disparam ações: a atividade é exportada, e outro app poderia mandar o mesmo endereço.
+        val uri = intent?.takeIf { it.action == android.nfc.NfcAdapter.ACTION_NDEF_DISCOVERED }?.data
         runCatching { executar(uri) }.onFailure { Toast.makeText(this, "Não foi possível executar a ação da tag.", Toast.LENGTH_SHORT).show() }
         finish()
     }
