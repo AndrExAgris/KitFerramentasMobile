@@ -157,8 +157,11 @@ private val graficoSequencial = listOf(Color(0xFF481D6F), Color(0xFF414487), Col
 private val graficoDivergente = listOf(Color(0xFF457ABA), Color(0xFF578CB8), Color(0xFF8FB9CF), Color(0xFFC4C9C5), Color(0xFFE5B477), Color(0xFFDF8051), Color(0xFFC0574E))
 private val graficoTermica = listOf(Color(0xFF4178C2), Color(0xFF4D9AC6), Color(0xFF69B9B1), Color(0xFFA7C96B), Color(0xFFE6C35C), Color(0xFFE88A45), Color(0xFFD94F45))
 
-/** Monta as cores com a família e o fundo escolhidos (3.2): Cinza (padrão), Ardósia (cinza azulado) ou OLED (preto). */
-fun odCores(familia: OdCor = OdCor.Laranja, fundo: OdFundo = OdFundo.Cinza, familiaPersonalizada: OdFamilia? = null): OdCores {
+/**
+ * Monta as cores com a família e o fundo escolhidos (3.2): Cinza (padrão), Ardósia (cinza azulado) ou OLED (preto).
+ * secundaria é a família complementar (padrão: Verde-petróleo), escolhida na Aparência desde a 2.2.0.
+ */
+fun odCores(familia: OdCor = OdCor.Laranja, fundo: OdFundo = OdFundo.Cinza, familiaPersonalizada: OdFamilia? = null, secundaria: OdCor = OdCor.VerdePetroleo): OdCores {
     val p = familiaPersonalizada ?: familias[familia.ordinal]
     return when (fundo) {
         OdFundo.Cinza -> OdCores(
@@ -206,7 +209,7 @@ fun odCores(familia: OdCor = OdCor.Laranja, fundo: OdFundo = OdFundo.Cinza, fami
         quadroIcone = Color(0xFF343434),
         escalaReferencia = p.texto,
         primaria = p,
-        secundaria = familias[OdCor.VerdePetroleo.ordinal],
+        secundaria = familias[secundaria.ordinal],
         sucesso = OdFamilia(cor = Color(0xFF5AD477), texto = Color(0xFF5AD477), fundo = Color(0xFF344236), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF5AD477), pressionado = Color(0xFF5AD477)),
         erro = OdFamilia(cor = Color(0xFFFF6478), texto = Color(0xFFFF6478), fundo = Color(0xFF4A3536), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFF6478), pressionado = Color(0xFFFF6478)),
         aviso = OdFamilia(cor = Color(0xFFFFD45A), texto = Color(0xFFFFD45A), fundo = Color(0xFF474235), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFFD45A), pressionado = Color(0xFFFFD45A)),
@@ -259,7 +262,7 @@ fun odCores(familia: OdCor = OdCor.Laranja, fundo: OdFundo = OdFundo.Cinza, fami
         quadroIcone = Color(0xFF30343A),
         escalaReferencia = p.texto,
         primaria = p,
-        secundaria = familias[OdCor.VerdePetroleo.ordinal],
+        secundaria = familias[secundaria.ordinal],
         sucesso = OdFamilia(cor = Color(0xFF5AD477), texto = Color(0xFF5AD477), fundo = Color(0xFF31423B), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF5AD477), pressionado = Color(0xFF5AD477)),
         erro = OdFamilia(cor = Color(0xFFFF6478), texto = Color(0xFFFF6478), fundo = Color(0xFF47353A), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFF6478), pressionado = Color(0xFFFF6478)),
         aviso = OdFamilia(cor = Color(0xFFFFD45A), texto = Color(0xFFFFD45A), fundo = Color(0xFF45423A), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFFD45A), pressionado = Color(0xFFFFD45A)),
@@ -312,7 +315,7 @@ fun odCores(familia: OdCor = OdCor.Laranja, fundo: OdFundo = OdFundo.Cinza, fami
         quadroIcone = Color(0xFF1F1F1F),
         escalaReferencia = p.texto,
         primaria = p,
-        secundaria = familias[OdCor.VerdePetroleo.ordinal],
+        secundaria = familias[secundaria.ordinal],
         sucesso = OdFamilia(cor = Color(0xFF5AD477), texto = Color(0xFF5AD477), fundo = Color(0xFF222F24), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFF5AD477), pressionado = Color(0xFF5AD477)),
         erro = OdFamilia(cor = Color(0xFFFF6478), texto = Color(0xFFFF6478), fundo = Color(0xFF362223), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFF6478), pressionado = Color(0xFFFF6478)),
         aviso = OdFamilia(cor = Color(0xFFFFD45A), texto = Color(0xFFFFD45A), fundo = Color(0xFF342F22), sobre = Color(0xFF181818), fundoTexto = Color(0xFFF4F4F4), hover = Color(0xFFFFD45A), pressionado = Color(0xFFFFD45A)),
@@ -324,5 +327,5 @@ fun odCores(familia: OdCor = OdCor.Laranja, fundo: OdFundo = OdFundo.Cinza, fami
 }
 
 /** Forma da 2.0: oled = true é o fundo OLED; false, o Cinza. */
-fun odCores(familia: OdCor, oled: Boolean, familiaPersonalizada: OdFamilia? = null): OdCores =
-    odCores(familia, if (oled) OdFundo.Oled else OdFundo.Cinza, familiaPersonalizada)
+fun odCores(familia: OdCor, oled: Boolean, familiaPersonalizada: OdFamilia? = null, secundaria: OdCor = OdCor.VerdePetroleo): OdCores =
+    odCores(familia, if (oled) OdFundo.Oled else OdFundo.Cinza, familiaPersonalizada, secundaria)

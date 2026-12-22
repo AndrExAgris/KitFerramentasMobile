@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 
 /**
  * Guarda as preferências de aparência em SharedPreferences (sem dependências extras).
- * Mesmas chaves e valores da Web (componentes/open-design.js): familia, superficie, toque, movimento, densidade.
+ * Mesmas chaves e valores da Web (componentes/open-design.js): familia, secundaria, superficie, toque, movimento, densidade.
  *
  *     var prefs by rememberOdPreferencias()
  *     OpenDesignTema(prefs) { OdTelaConfiguracoes(prefs, aoMudar = { prefs = it }) }
@@ -32,6 +32,7 @@ private class EstadoPreferencias(contexto: Context, chave: String, private val p
         profundidadeAoToque = sp.getString("toque", null)?.let { it != "fixo" } ?: padrao.profundidadeAoToque,
         movimento = OdNivelMovimento.deId(sp.getString("movimento", null)) ?: padrao.movimento,
         densidade = OdDensidade.deId(sp.getString("densidade", null)) ?: padrao.densidade,
+        familiaSecundaria = OdCor.deId(sp.getString("secundaria", null)) ?: padrao.familiaSecundaria,
     )
 
     override var value: OdPreferencias
@@ -44,6 +45,7 @@ private class EstadoPreferencias(contexto: Context, chave: String, private val p
                 .putString("toque", if (v.profundidadeAoToque) "afunda" else "fixo")
                 .apply { if (v.movimento == null) remove("movimento") else putString("movimento", v.movimento.id) }
                 .putString("densidade", v.densidade.id)
+                .putString("secundaria", v.familiaSecundaria.id)
                 .apply()
         }
 

@@ -237,7 +237,7 @@ fun OdLinhaAparencia(preferencias: OdPreferencias, aoClicar: () -> Unit) {
 
 /**
  * Conteúdo da tela Aparência (13 da especificação): o mesmo em todo app do Open Design, na mesma ordem da Web.
- * Cor de destaque, fundo (Cinza, Ardósia ou OLED), profundidade ao toque, animações e densidade; no fim, restaurar o padrão
+ * Cor de destaque, cor secundária, fundo (Cinza, Ardósia ou OLED), profundidade ao toque, animações e densidade; no fim, restaurar o padrão
  * (com Desfazer no toast, se houver toasts). Use dentro de uma tela própria; o OdTelaConfiguracoes já faz isso.
  */
 @Composable
@@ -248,6 +248,9 @@ fun OdConteudoAparencia(preferencias: OdPreferencias, aoMudar: (OdPreferencias) 
         OdGrupoConfig(null) {
             OdLinhaEmpilhada("Cor de destaque", p.familia.nome, OdIcones.Paleta) {
                 OdAmostrasCor(p.familia, { aoMudar(p.copy(familia = it)) })
+            }
+            OdLinhaEmpilhada("Cor secundária", p.familiaSecundaria.nome, OdIcones.Paleta) {
+                OdAmostrasCor(p.familiaSecundaria, { aoMudar(p.copy(familiaSecundaria = it)) })
             }
             OdLinhaEmpilhada("Fundo", descricaoFundo(p.fundo), OdIcones.Tema) {
                 OdSegmentado(OdFundo.entries.map { it to it.nome }, p.fundo, { aoMudar(p.copy(fundo = it)) })
