@@ -189,3 +189,14 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Permissões especiais:** acessibilidade e acesso às notificações pelo serviço declarado (pedida) e por `Settings.Secure` (concedida); administrador pelo receptor `BIND_DEVICE_ADMIN` e `DevicePolicyManager.activeAdmins`; instalar apps e todos os arquivos pelo AppOps (`unsafeCheckOpNoThrow`).
 - **Teste:** emulador Android 15, 244 apps auditados e varridos em menos de um minuto; lista baixada pelo botão.
 
+
+## Regras da v0.11.0 (revisão geral, 22/12/2026)
+
+- **R8:** biblioteca nova com reflexão ou JNI precisa de regra em `app/proguard-rules.pro`. Para testar o release no emulador (x86_64), gere uma cópia temporária com `x86_64` nos `abiFilters` do release, sem commit, assine com a chave de debug (`apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android`) e abra as ferramentas pela busca (o `--es ferramenta` só funciona no debug).
+- **Notificações:** ids em `IdsNotificacao` (`base/Notificacoes.kt`); avisos por item usam a faixa base + `id % 1000`.
+- **Microfone:** `fluxoMicrofone` não falha se outro app estiver usando; tela de microfone mostra `FtAvisoMicrofone()`.
+- **Estado do sistema:** `rememberEstadoDoSistema(acao) { … }` relê ao voltar para o app e quando chega o broadcast (NFC, Bluetooth, localização).
+- **Rotação:** medição em andamento fica em `rememberSaveable`.
+- **Timer:** `TimerSistema` agenda o alarme exato (`USE_EXACT_ALARM`); o fim fica no DataStore; a notificação do canal `timer` é insistente.
+- **Banco:** nada foi migrado; constantes sem uso saíram. Séries antigas (`bateria`, `host`) expiram em 90 dias.
+- **Teste:** as 138 abertas no emulador Android 15 sem travar; release com R8 testado no emulador (DNS, OCR, mapa, PDF); scanner e timer com o app em segundo plano exercitados.
