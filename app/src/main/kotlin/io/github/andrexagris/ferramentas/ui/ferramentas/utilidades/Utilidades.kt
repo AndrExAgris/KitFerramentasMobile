@@ -1,5 +1,10 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.utilidades
 
+import io.github.andrexagris.ferramentas.dados.rememberAjusteTexto
+import io.github.andrexagris.ferramentas.catalogo.Permissao
+import io.github.andrexagris.ferramentas.base.podeNotificar
+import io.github.andrexagris.ferramentas.base.rememberComPermissao
+import io.github.andrexagris.ferramentas.servicos.TimerSistema
 import android.media.RingtoneManager
 import android.os.SystemClock
 import android.os.VibrationEffect
@@ -135,19 +140,28 @@ private fun Timer() {
     val c = LocalContext.current
     var minutos by rememberSaveable { mutableStateOf("5") }
     var segundos by rememberSaveable { mutableStateOf("0") }
-    var fim by rememberSaveable { mutableLongStateOf(0L) }
-    var agora by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    // Fim no relógio de parede, guardado no DataStore: o alarme do sistema toca com o app fechado (TimerSistema).
+    var fimTexto by rememberAjusteTexto(TimerSistema.CHAVE_FIM, "")
+    val fim = fimTexto.toLongOrNull() ?: 0L
+    var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var tocando by remember { mutableStateOf(false) }
+    val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
     val rodando = fim > 0
     LaunchedEffect(fim) {
+        // Depois de reiniciar o aparelho o alarme some: marca de novo se o timer ainda não acabou.
+        if (fim > System.currentTimeMillis() && !TimerSistema.agendado(c)) TimerSistema.agendar(c, fim)
         while (fim > 0) {
-            agora = SystemClock.elapsedRealtime()
+            agora = System.currentTimeMillis()
             if (agora >= fim) {
-                fim = 0; tocando = true
-                val som = RingtoneManager.getRingtone(c, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
-                runCatching { som?.play() }
-                runCatching { c.getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 300, 500, 300, 500), -1)) }
-                delay(8000); runCatching { som?.stop() }; tocando = false
+                fimTexto = ""; tocando = true
+                // Sem permissão de notificação o alarme do sistema não aparece: toca aqui, com a tela aberta.
+                if (!c.podeNotificar()) {
+                    val som = RingtoneManager.getRingtone(c, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
+                    runCatching { som?.play() }
+                    runCatching { c.getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 300, 500, 300, 500), -1)) }
+                    delay(8000); runCatching { som?.stop() }
+                } else delay(8000)
+                tocando = false
             }
             delay(100)
         }
@@ -159,9 +173,20 @@ private fun Timer() {
         FtCampo(segundos, { segundos = it }, "Segundos", Modifier.weight(1f), numerico = true)
     }
     FtBotaoMedir(rodando, { liga ->
-        fim = if (liga) SystemClock.elapsedRealtime() + ((minutos.numero() ?: 0.0) * 60_000 + (segundos.numero() ?: 0.0) * 1000).toLong() else 0
+        if (liga) {
+            val duracao = ((minutos.numero() ?: 0.0) * 60_000 + (segundos.numero() ?: 0.0) * 1000).toLong()
+            if (duracao > 0) comNotificacao {
+                val novoFim = System.currentTimeMillis() + duracao
+                agora = System.currentTimeMillis()
+                fimTexto = novoFim.toString()
+                TimerSistema.agendar(c, novoFim)
+            }
+        } else {
+            fimTexto = ""
+            TimerSistema.cancelar(c)
+        }
     }, iniciar = "Iniciar timer", parar = "Cancelar")
-    FtNota("O alarme toca com o app aberto. Mantenha esta tela aberta até o fim.")
+    FtNota("O alarme toca na hora mesmo com o app fechado ou a tela apagada, pela notificação \"Tempo esgotado\". Sem a permissão de notificações, ele só toca com esta tela aberta.")
 }
 
 /** Unidade com fator para a unidade base da categoria (temperatura tem conversão própria). */

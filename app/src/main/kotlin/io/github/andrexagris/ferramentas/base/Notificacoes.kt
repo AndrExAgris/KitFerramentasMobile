@@ -16,6 +16,7 @@ object Canais {
     const val ALERTAS = "alertas"
     const val MEDICOES = "medicoes"
     const val VELOCIDADE = "velocidade"
+    const val TIMER = "timer"
 
     fun criar(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java)
@@ -23,6 +24,13 @@ object Canais {
             listOf(
                 NotificationChannel(ALERTAS, "Alertas", NotificationManager.IMPORTANCE_HIGH).apply { description = "Hosts fora do ar, apps novos na rede e fim de testes" },
                 NotificationChannel(MEDICOES, "Medições em andamento", NotificationManager.IMPORTANCE_LOW).apply { description = "Testes e registros longos" },
+                NotificationChannel(TIMER, "Timer", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Alarme do fim do timer"
+                    setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM),
+                        android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 500, 300, 500, 300, 500)
+                },
                 NotificationChannel(VELOCIDADE, "Velocidade na barra", NotificationManager.IMPORTANCE_LOW).apply { description = "Velocidade da internet ao vivo"; setShowBadge(false) },
             ),
         )
@@ -58,6 +66,7 @@ object IdsNotificacao {
     const val SERVICO_COLETA = 203
     const val FIM_STANDBY = 210
     const val AVISO_SAUDE = 211
+    const val TIMER = 212
 }
 
 /** Tipo "uso especial" do serviço em primeiro plano: existe a partir do Android 14; no 13 o serviço fica sem tipo. */
