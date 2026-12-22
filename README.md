@@ -2,7 +2,7 @@
 
 Repositório do app **Ferramentas**, um app Android de código aberto.
 
-App Android nativo que reúne mais de 150 ferramentas em 16 grupos: as que usam os sensores, rádios e APIs do próprio celular (bateria, internet, sinais, NFC, localização, medição, movimento, ambiente, som, câmera e aparelho) e as de uso diário (calculadoras, texto, estatística e utilidades). Tudo funciona só com o aparelho, sem acessórios e sem servidor próprio, e sem análise de uso nem rastreadores. A internet só é usada nas ferramentas que precisam dela, e isso aparece na tela de cada uma.
+App Android nativo que reúne 138 ferramentas em 16 grupos: as que usam os sensores, rádios e APIs do próprio celular (bateria, internet, sinais, NFC, localização, medição, movimento, ambiente, som, câmera e aparelho) e as de uso diário (calculadoras, texto, estatística e utilidades). Tudo funciona só com o aparelho, sem acessórios e sem servidor próprio, e sem análise de uso nem rastreadores. A internet só é usada nas ferramentas que precisam dela, e isso aparece na tela de cada uma.
 
 Feito em Kotlin com Jetpack Compose, com o visual do [Open Design](https://github.com/AndrExAgris/OpenDesign), o design system do André. Aparelhos-alvo: Galaxy S20 FE (Android 13) e Galaxy A24 (Android 15+). Ferramentas que pedem hardware que o aparelho não tem aparecem em cinza, com o motivo.
 
@@ -34,12 +34,10 @@ Requisitos: JDK 17 ou mais novo (o Gradle baixa o 17 se faltar) e o Android SDK 
 git tag vX.Y.Z && git push origin vX.Y.Z   # publica uma release assinada (veja CLAUDE.md)
 ```
 
-O briefing completo do projeto está em `BRIEFING.md`.
-
 ## Design system
 
-O visual vem do **Open Design 2.0**, do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign). O módulo `opendesign/` é uma cópia do módulo Jetpack Compose de lá; a versão e o commit de origem estão em [`opendesign/OPEN-DESIGN.md`](opendesign/OPEN-DESIGN.md). Não edite a cópia: as mudanças são feitas no OpenDesign e trazidas com o instalador dele (`python3 ferramentas/instalar.py android ../KitFerramentasMobile/opendesign`, na raiz do OpenDesign).
+O visual vem do **Open Design 2.2**, do repositório [AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign). O módulo `opendesign/` é uma cópia do módulo Jetpack Compose de lá; a versão e o commit de origem estão em [`opendesign/OPEN-DESIGN.md`](opendesign/OPEN-DESIGN.md). Não edite a cópia: as mudanças são feitas no OpenDesign e trazidas com o instalador dele (`python3 ferramentas/instalar.py android ../KitFerramentasMobile/opendesign`, na raiz do OpenDesign).
 
 ## Licenças de terceiros
 
-Fontes Inter, Source Serif 4 e JetBrains Mono sob SIL OFL 1.1; ícones Tabler sob MIT; ZXing, Tesseract, OkHttp e bibliotecas do Jetpack sob Apache 2.0; dnsjava e MapLibre sob BSD; dados de mapa do Natural Earth (domínio público) e do OpenStreetMap/OpenFreeMap (ODbL); lista de rastreadores do εxodus Privacy (ETIP, AGPL-3.0). Os textos ficam em `app/src/main/assets/licencas/` e na tela Mais > Sobre o app > Licenças.
+Fontes Inter, Source Serif 4 e JetBrains Mono sob SIL OFL 1.1; ícones Tabler sob MIT; ZXing, Tesseract, PdfBox-Android, OkHttp e bibliotecas do Jetpack sob Apache 2.0; BouncyCastle sob MIT; dnsjava e MapLibre sob BSD; dados de mapa do Natural Earth (domínio público) e do OpenStreetMap/OpenFreeMap (ODbL); lista de rastreadores do εxodus Privacy (ETIP, AGPL-3.0). Os textos ficam em `app/src/main/assets/licencas/` e na tela Mais > Sobre o app > Licenças.

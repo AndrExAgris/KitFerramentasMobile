@@ -1,9 +1,8 @@
 # KitFerramentasMobile
 
-Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/code/KitFerramentasMobile` (antes `ProjetoFerramentas`/`ProjetoFerramenta`). O app se chama **Ferramentas** (`io.github.andrexagris.ferramentas`). O `BRIEFING.md` é histórico e ainda usa o nome antigo da pasta, "Projeto Ferramentas", e a organização antiga do Open Design.
+Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/code/KitFerramentasMobile` (antes `ProjetoFerramentas`/`ProjetoFerramenta`). O app se chama **Ferramentas** (`io.github.andrexagris.ferramentas`).
 
-
-App Android nativo (Kotlin + Jetpack Compose) com 142 ferramentas: as que usam sensores, rádios e APIs do celular e, desde a v0.5.0, calculadoras e ferramentas de texto. O briefing completo, com o catálogo, as permissões e o hardware dos aparelhos, está em `BRIEFING.md`: em caso de dúvida, ele decide.
+App Android nativo (Kotlin + Jetpack Compose) com 138 ferramentas: as que usam sensores, rádios e APIs do celular e, desde a v0.5.0, calculadoras e ferramentas de texto. O catálogo (`catalogo/Catalogo.kt`) e os testes dele são a referência do que existe.
 
 ## Antes de qualquer tarefa: versão do Open Design
 
@@ -17,10 +16,10 @@ O projeto usa o Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExA
    - grave a versão nova em `OPEN-DESIGN-VERSAO`.
 3. Só depois siga com a tarefa pedida, e conte na resposta que o Open Design foi atualizado (de qual para qual versão).
 
-## Resumo do briefing
+## Regras gerais
 
 - **Aparelhos-alvo:** Galaxy S20 FE (Android 13, `minSdk` 33) e Galaxy A24 (Android 15+). Os dois têm que funcionar. APIs do Android 14+ atrás de checagem de versão.
-- **Ferramentas para aparelhos futuros** (barômetro, UWB, infravermelho, profundidade) entram no catálogo e aparecem em cinza com o motivo.
+- **Ferramentas para aparelhos futuros** (barômetro, sensor de profundidade) entram no catálogo e aparecem em cinza com o motivo. Trena AR, scanner 3D, UWB e infravermelho saíram na v0.11.0 (nenhum dos aparelhos tem o hardware e não há como testar).
 - **Navegação:** uma Activity, Navigation Compose. Barra inferior com Favoritos, Ferramentas (a grade dos grupos, rota `inicio`) e Mais (Configurações: Aparência primeiro, depois as opções do app, Sobre no fim). Desde a v0.8.0 a aba Buscar saiu da barra e abre pelo campo da tela Ferramentas. Caminho: Início → grupo → lista por seção → ferramenta, com Voltar funcionando em cada passo.
 - **Dados:** DataStore para preferências, Room para históricos, exportação em CSV.
 - **Segundo plano:** foreground service para medições longas, WorkManager para tarefas periódicas (mínimo 15 min).
@@ -28,7 +27,6 @@ O projeto usa o Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExA
 - **Rede:** sem análise de uso nem rastreadores. Internet só nas ferramentas que precisam (`usaInternet = true` no catálogo), e isso aparece na tela da ferramenta.
 - **Interface em português do Brasil. Licença GPL-3.0.**
 - **Distribuição:** APK assinado nas Releases do GitHub, instalado e atualizado pelo Obtainium (ver Releases).
-- **Em aberto:** quais ferramentas entram (coluna "Quero?" da planilha).
 
 ## Estrutura
 
@@ -36,11 +34,11 @@ O projeto usa o Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExA
 app/src/main/kotlin/io/github/andrexagris/ferramentas/
   MainActivity.kt              enableEdgeToEdge + OpenDesignTema; teclas físicas para as ferramentas
   FerramentasApp.kt            canais de notificação, lanterna, agenda a tarefa periódica se preciso
-  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (142), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
+  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (138), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
   base/                        infraestrutura comum das ferramentas:
     Sensores.kt                  fluxoSensor/rememberSensor (sensores como Flow), Serie (com instante de cada ponto), MinMax, orientação
     Permissoes.kt                PortaPermissoes (explica antes de pedir), rememberComPermissao (opcionais)
-    Audio.kt                     fluxoMicrofone, FFT, ponderação A, YIN (nota), SaidaAudio (geração), Sons.bipe (uma faixa em fluxo)
+    Audio.kt                     fluxoMicrofone (tenta de novo se o microfone estiver ocupado: microfoneOcupado + FtAvisoMicrofone), FFT, ponderação A, YIN (nota), SaidaAudio (geração), Sons.bipe (uma faixa em fluxo)
     Wifi.kt                      rememberEstadoWifi (conexão pelo ConnectivityManager), portaWifi, aviso de localização desligada
     Gps.kt                       rememberGps (satélites, tempo de busca, posição aproximada pela rede), FtEstadoGps, temChip
     Probabilidade.kt             Distribuicao, ExpressaoDados (2d6, 4d6kh3), Binomial, Hipergeometrica (código puro, testado)
@@ -54,18 +52,18 @@ app/src/main/kotlin/io/github/andrexagris/ferramentas/
   servicos/                    ServicoMedicao (standby, trajeto, log celular, teste de saúde), ServicoVelocidade, ServicoVpnDns,
                                Coleta.kt (MotorGps/MotorBateria/MotorWifi contados por dono, ServicoColeta), TesteSaude.kt,
                                TrabalhoPeriodico (WorkManager, 15 min; registrarBateria), Blocos (painel rápido), AtividadeGatilho (NFC),
-                               ServicoSeletorCor (marcador sobre outros apps + MediaProjection)
+                               ServicoSeletorCor (marcador sobre outros apps + MediaProjection), Timer.kt (TimerSistema: alarme do sistema + ReceptorTimer)
   widgets/                     Glance: bateria e lanterna
   ui/App.kt                    NavHost: um grafo por aba
   ui/ferramentas/Registro.kt   id do catálogo → tela (TelaDeFerramenta); um mapa por grupo
   ui/ferramentas/Kit.kt        FtColuna, FtPainel, FtInfos, FtCampo, FtBotaoMedir, FtDeslizante, FtBarra, FtAvisoVolume, FtResultado (toque copia),
                                FtComoCalcula (folha "Como é a conta"), FtLinhaMarcar, FtTituloSecao, LocalToasts
-  ui/componentes/Cartoes.kt    corGrupo, FtQuadroIcone, FtCartaoGrade, FtGrade2, FtAtalho (a grade de cartões de Início, grupos e favoritos)
+  ui/componentes/Cartoes.kt    corGrupo, FtCartaoGrade, FtGrade2, FtAtalho (a grade de cartões de Início, grupos e favoritos)
   ui/ferramentas/Graficos.kt   FtGraficoAoVivo, FtGraficoHistorico, FtGraficoBarras, GraficoBase (eixos, unidades, tempo)
   ui/ferramentas/<grupo>/      as telas das ferramentas de cada grupo
   ui/telas/                    Início, Grupo, Favoritos, Buscar, Ferramenta, Licenças
 app/src/main/assets/           licencas/ (textos exibidos no app), tessdata/por.traineddata (OCR), mapa/paises.geojson (Natural Earth)
-opendesign/                    cópia do módulo Compose do Open Design 2.0 (origem em opendesign/OPEN-DESIGN.md; não editar)
+opendesign/                    cópia do módulo Compose do Open Design 2.2 (origem em opendesign/OPEN-DESIGN.md; não editar)
 ferramentas/gerar_icones.py    gera ui/FtIcones.kt
 ferramentas/simplificar_mapa.py gera assets/mapa/paises.geojson a partir do Natural Earth
 ferramentas/criar_chave.sh     cria a chave de assinatura e os segredos do GitHub (uma vez)
@@ -78,7 +76,7 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 2. Tela em `ui/ferramentas/<grupo>/<Grupo>.kt` e uma linha no mapa `telas<Grupo>()`: `"id" com { Tela() }`. A `TelaFerramenta` já põe barra superior, detalhes, favorito, toasts (`LocalToasts`) e a porta de permissões. Use `"id".com(lista) { … }` para escolher outra porta (ex.: `emptyList()` quando a permissão é opcional e a tela pede com `rememberComPermissao`).
 3. Permissão nova: declarar no `AndroidManifest.xml` e em `Permissao` (com `motivoPadrao`). Nada é pedido na abertura do app.
 4. Sensores como `Flow` (`fluxoSensor`); histórico em `Amostra` (série nova em `Series`); listas salvas em `ItemSalvo` (tipo novo em `Tipos`); tarefa com o app fechado em `TrabalhoPeriodico` (chave em `ChavesPeriodicas`); medição longa em `ServicoMedicao` (nova `TarefaMedicao`).
-5. Os testes conferem que toda ferramenta do catálogo tem tela e a contagem por grupo do briefing.
+5. Os testes conferem que toda ferramenta do catálogo tem tela e a contagem por grupo (`CatalogoTest`). Ferramenta que sai vai para `removidasNaoVoltam`.
 
 ## Teste
 
@@ -115,12 +113,12 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 ## Código
 
 - Nomes em português, como no Open Design (`aoClicar`, `aoVoltar`, `estado`). Composables de tela começam com `Tela`.
-- Versões das bibliotecas em `gradle/libs.versions.toml`. AGP 9.5 (Kotlin embutido, não aplique `org.jetbrains.kotlin.android`), Kotlin 2.4, KSP 2.3 (Room), Compose BOM 2026.11, CameraX, WorkManager, Glance, ZXing, dnsjava, Tesseract4Android (JitPack), `compileSdk` 37.2, `targetSdk` 37, JDK 17.
-- Release sem R8 (dnsjava e Tesseract usam reflexão/JNI). APK de release só com arm64-v8a; o de debug também tem x86_64 (emulador).
+- Versões das bibliotecas em `gradle/libs.versions.toml`. AGP 9.5 (Kotlin embutido, não aplique `org.jetbrains.kotlin.android`), Kotlin 2.5, KSP 2.3 (Room), Compose BOM 2026.12, CameraX, WorkManager, Glance, ZXing, dnsjava, Tesseract4Android (JitPack), `compileSdk` 37.2, `targetSdk` 37, JDK 17.
+- Release com R8 (`isMinifyEnabled` e `isShrinkResources`); dnsjava, Tesseract, PdfBox e MapLibre usam reflexão ou JNI e têm regras em `app/proguard-rules.pro`: biblioteca nova com reflexão precisa de regra, e o APK de release tem que ser testado (OCR, DNS, PDF, mapa). Os recursos `org/bouncycastle/pqc` ficam fora do APK. APK de release só com arm64-v8a; o de debug também tem x86_64 (emulador).
 - APIs acima do Android 13 sempre atrás de `Build.VERSION.SDK_INT` (o lint acusa `NewApi`/`InlinedApi`). Ex.: o tipo `specialUse` de serviço só existe no 14+ (`TIPO_USO_ESPECIAL`).
-- Teste de velocidade usa os servidores da Cloudflare (o briefing citava LibreSpeed, que não tem lista pública estável). IP externo usa ipinfo.io.
-- `applicationId` provisório: `io.github.andrexagris.ferramentas` (o debug ganha `.debug`). Ainda em aberto no briefing.
-- Antes de commitar: `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo que o CI roda). Os testes do catálogo conferem a contagem por grupo do briefing.
+- Teste de velocidade usa os servidores da Cloudflare (o LibreSpeed não tem lista pública estável). IP externo usa ipinfo.io.
+- `applicationId` definitivo: `io.github.andrexagris.ferramentas` (o debug ganha `.debug`). Trocar quebraria as atualizações pelo Obtainium.
+- Antes de commitar: `./gradlew assembleDebug testDebugUnitTest lintDebug` (o mesmo que o CI roda).
 
 ## Regras que vieram dos testes nos aparelhos (v0.2.0)
 
@@ -156,11 +154,11 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Campos de texto salvos:** `rememberTextoSalvo` (estado local, grava a cada mudança). `rememberAjusteTexto` relê o DataStore e faz o cursor pular.
 - **Internet sob demanda:** índices do Banco Central (API SGS, séries 4389, 432 e 195) só ao tocar em Atualizar; guarda o último valor com a data. Nada busca sozinho.
 - **Banco:** nunca grave `Double.NaN` (o SQLite troca por NULL); use `null`. Foi o que impedia o histórico da bateria em aparelhos sem corrente e a tendência da pressão sempre. Erros da tarefa periódica vão para o log (`TrabalhoPeriodico`).
-- **Histórico em segundo plano:** o WorkManager pode atrasar horas com a economia de bateria; a tela grava ao ligar e enquanto aberta, mostra a última leitura e oferece "Liberar da economia de bateria" (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`). Samsung: "Apps em suspensão profunda".
+- **Histórico em segundo plano:** o WorkManager pode atrasar horas com a economia de bateria (Samsung: "Apps em suspensão profunda"); a tela grava ao ligar e enquanto aberta e mostra a última leitura.
 - **Câmera nas ferramentas de luz:** fonte escolhida (sensor, traseira, frontal) com a câmera em uso escrita sobre a prévia; EV pela exposição da câmera (`AjustesCamera2.aoResultado`).
 - **Seletor de cor na tela:** `ServicoSeletorCor` (tipo `mediaProjection`, `startForeground` antes de `getMediaProjection`, callback registrado antes da tela virtual). O marcador tem o miolo vazado para a captura ler o pixel de baixo. Testado no emulador Android 15.
 - **Afinador:** `som/Afinador.kt`, abas embaixo (Cromático e Corda a corda); notas em letras (C D E…), instrumentos em `logica/Afinacao`.
-- **Futuro (não fazer ainda):** scanner de documentos com a câmera (correção de perspectiva, várias páginas).
+- **Scanner de documentos** (v0.11.0): acha a folha (maior região clara, `logica/Documento.kt`, testado), a pessoa acerta os 4 cantos e a página sai endireitada (`Matrix.setPolyToPoly`).
 
 ## Regras da v0.6.0
 
@@ -182,10 +180,6 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 
 - **Toque antes de navegar** (Open Design 6.3, v2.0.4): todo botão, cartão ou linha que leva a outra tela (subtela, folha, diálogo, outra ferramenta, outro app) usa `navega = true` (`OdBotao`, `OdBotaoIcone`) ou `Modifier.odClicavel(aoClicar, navega = true)` no lugar de `Modifier.clickable`. `OdCartaoAtalho`, `OdAtalho` e `OdLinhaValor` já navegam por padrão. Ação que fica na mesma tela continua imediata.
 - **Leitor rápido:** pausas só na pontuação (`PAUSA_PEQUENA` 0,5 e `PAUSA_MAIOR` 1,0 do tempo de uma palavra, em `logica/LeitorRapido.kt`); quebra de linha vale como espaço; palavra partida com hífen no fim da linha é juntada em `palavras()`. A tela da ferramenta é a configuração; a leitura é um `Dialog` em tela cheia (`TelaLeitura`). A palavra usa `PalavraCentral` (centralizada, quebra em vez de cortar).
-
-## Situação (v0.5.0; na v0.8.0 o catálogo caiu para 141, ver acima)
-
-Todas as 156 ferramentas têm tela funcional. Na v0.5.0, as telas novas e mudadas foram abertas uma a uma no emulador (seletor de cor na tela de ponta a ponta no Android 15; uso de dados, afinador, luxímetro pela câmera e histórico da bateria com a migração do banco no Android 13); a varredura das 156 foi interrompida por falta de memória na máquina, sem travamento registrado até ali, e precisa ser refeita. Antes, a v0.4.0 abriu as 133 no emulador Android 15 sem travar; o mapa foi testado com internet, baixando uma região e sem internet (região baixada e mapa-múndi). Parciais: trena AR (só confere o ARCore), scanner 3D e UWB (só aviso; nenhum dos aparelhos tem o hardware), infravermelho (sem base de códigos), scanner de documentos (sem correção de perspectiva), sonar (experimental). Próximo: correções a partir dos testes do André nos aparelhos e os testes de hardware do briefing (NFC no A24, MIFARE, ciclos, Wi-Fi RTT, dupla frequência, ARCore), que atualizam `aparelhos` no catálogo.
 
 ## Regras da v0.10.0 (15/12/2026; decisões em `~/code/PERGUNTAS.md`)
 
