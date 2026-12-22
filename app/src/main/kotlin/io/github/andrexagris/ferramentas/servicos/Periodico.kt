@@ -85,7 +85,6 @@ class TrabalhoPeriodico(contexto: Context, params: WorkerParameters) : Coroutine
             val porta = campos["porta"]?.toIntOrNull() ?: 443
             val ms = tcpAberta(item.nome, porta, 3000)
             val ok = ms != null
-            banco.amostras().inserir(Amostra(serie = Series.HOST, tempo = System.currentTimeMillis(), v1 = if (ok) 1.0 else 0.0, v2 = ms?.toDouble(), texto = item.nome))
             val antes = campos["ok"]
             if (antes != null && antes != ok.toString()) {
                 c.notificar(IdsNotificacao.HOST + (item.id % 1000).toInt(), if (ok) "${item.nome} voltou" else "${item.nome} fora do ar",

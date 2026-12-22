@@ -56,19 +56,9 @@ data class ItemSalvo(
 @Dao
 interface AmostrasDao {
     @Insert suspend fun inserir(a: Amostra)
-    @Insert suspend fun inserirTodas(a: List<Amostra>)
 
     @Query("SELECT * FROM amostras WHERE serie = :serie AND tempo >= :desde ORDER BY tempo")
     fun observar(serie: String, desde: Long): Flow<List<Amostra>>
-
-    @Query("SELECT * FROM amostras WHERE serie = :serie AND tempo >= :desde ORDER BY tempo")
-    suspend fun listar(serie: String, desde: Long = 0): List<Amostra>
-
-    @Query("SELECT * FROM amostras WHERE serie = :serie ORDER BY tempo DESC LIMIT 1")
-    suspend fun ultima(serie: String): Amostra?
-
-    @Query("DELETE FROM amostras WHERE serie = :serie")
-    suspend fun apagarSerie(serie: String)
 
     @Query("DELETE FROM amostras WHERE tempo < :antes")
     suspend fun apagarAntigas(antes: Long)
@@ -102,10 +92,9 @@ abstract class BancoDados : RoomDatabase() {
 }
 
 /** Nomes das séries e tipos usados hoje (para não espalhar textos soltos). */
+/** Séries de versões antigas ("bateria", "host") ficam no banco até apagarAntigas levá-las (90 dias). */
 object Series {
-    const val BATERIA = "bateria"          // v1 nível %, v2 temperatura °C, v3 corrente mA, v4 voltagem V
     const val PRESSAO = "pressao"          // v1 hPa
-    const val HOST = "host"                // texto = host, v1 1 se respondeu, v2 latência ms
 }
 
 object Tipos {
@@ -115,8 +104,6 @@ object Tipos {
     const val CARREGADOR = "carregador"
     const val STANDBY = "standby"
     const val SAUDE_BATERIA = "saude-bateria"
-    const val APPS_REDE = "apps-rede"
-    const val SITIO = "sitio"
 }
 
 /** Versão 2: v1..v4 aceitam NULL (sem valor). Recria a tabela mantendo as amostras. */
