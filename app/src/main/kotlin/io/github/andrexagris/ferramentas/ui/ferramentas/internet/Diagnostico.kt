@@ -1,6 +1,5 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.internet
 
-import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
@@ -52,11 +51,9 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.FtPainel
 import io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts
 import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
-import io.github.andrexagris.ferramentas.ui.ferramentas.numero
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEstadoRecurso
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
 import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdIcones
@@ -70,7 +67,6 @@ import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.OdTipoEstado
 import io.github.andrexagris.opendesign.OdTipoToast
-import io.github.andrexagris.opendesign.odSerieResultante
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -95,9 +91,7 @@ import java.net.InetSocketAddress
 import java.net.MulticastSocket
 import java.net.Socket
 import java.net.URL
-import java.security.cert.X509Certificate
 import java.time.Duration
-import javax.net.ssl.HttpsURLConnection
 import kotlin.math.abs
 import kotlin.random.Random
 

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.ferramentas.catalogo.Grupo
 import io.github.andrexagris.opendesign.OdAtalho
@@ -42,11 +41,6 @@ fun corGrupo(g: Grupo): Color = odCorCategoria(
         Grupo.Utilidades -> OdCor.Cobre
     },
 )
-
-/** Quadro do ícone de grupos e ferramentas. */
-@Composable
-fun FtQuadroIcone(icone: ImageVector, cor: Color, tamanho: Dp, modifier: Modifier = Modifier) =
-    OdQuadroIcone(icone, cor, tamanho, modifier)
 
 /**
  * Cartão de grade (2 colunas): quadro do ícone em cima, nome e um texto curto embaixo.

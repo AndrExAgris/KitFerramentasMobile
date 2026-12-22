@@ -42,9 +42,7 @@ import io.github.andrexagris.opendesign.OdDialogo
 import io.github.andrexagris.opendesign.OdEstadoRecurso
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdIcones
-import io.github.andrexagris.opendesign.OdLinhaAcao
 import io.github.andrexagris.opendesign.OdLinhaConfig
-import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdLinhaOpcao
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTema

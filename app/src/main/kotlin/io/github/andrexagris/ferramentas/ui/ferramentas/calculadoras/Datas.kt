@@ -7,7 +7,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -33,7 +32,6 @@ import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
-import io.github.andrexagris.opendesign.OdTema
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate

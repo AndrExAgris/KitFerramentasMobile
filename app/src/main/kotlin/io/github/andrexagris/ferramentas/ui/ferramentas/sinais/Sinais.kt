@@ -9,7 +9,6 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Intent
-import android.hardware.ConsumerIrManager
 import android.os.Build
 import android.telephony.CellInfo
 import android.telephony.CellInfoGsm
@@ -36,22 +35,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import io.github.andrexagris.ferramentas.base.Serie
-import io.github.andrexagris.ferramentas.base.bipe
+import io.github.andrexagris.ferramentas.base.Sons
 import io.github.andrexagris.ferramentas.base.exportarCsv
 import io.github.andrexagris.ferramentas.base.formatarHora
-import io.github.andrexagris.ferramentas.base.hexParaBytes
 import io.github.andrexagris.ferramentas.base.num
 import io.github.andrexagris.ferramentas.base.rememberComPermissao
 import io.github.andrexagris.ferramentas.catalogo.Permissao
 import io.github.andrexagris.ferramentas.servicos.ServicoMedicao
 import io.github.andrexagris.ferramentas.servicos.TarefaMedicao
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotaoMedir
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtPainel
-import io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts
 import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.opendesign.OdBotao
@@ -59,7 +55,6 @@ import io.github.andrexagris.opendesign.OdEscalaArco
 import io.github.andrexagris.opendesign.OdEstadoRecurso
 import io.github.andrexagris.opendesign.OdFaixa
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
 import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdInstrumento
@@ -67,14 +62,11 @@ import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdLinhaValor
-import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
-import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.OdTipoEstado
 import io.github.andrexagris.opendesign.OdTipoFaixa
 import io.github.andrexagris.opendesign.odFormatar
-import io.github.andrexagris.opendesign.odSerieResultante
 import kotlinx.coroutines.delay
 
 fun telasSinais(): Map<String, TelaDeFerramenta> = mapOf(
@@ -83,8 +75,6 @@ fun telasSinais(): Map<String, TelaDeFerramenta> = mapOf(
     "sinais.ble" com { ScannerBle() },
     "sinais.achar" com { AcharDispositivo() },
     "sinais.bluetooth-info" com { InfoBluetooth() },
-    "sinais.infravermelho" com { ControleIr() },
-    "sinais.uwb" com { InfoUwb() },
 )
 
 /** Leitura simplificada de uma célula da rede celular. */
@@ -282,7 +272,7 @@ private fun AcharDispositivo() {
     LaunchedEffect(alvo, som) {
         while (alvo != null && som) {
             val forca = ((suave + 100) / 70f).coerceIn(0f, 1f)
-            bipe(600.0 + 900 * forca, 60)
+            Sons.bipe(600.0 + 900 * forca, 60)
             delay((1200 - 1050 * forca).toLong())
         }
     }
@@ -346,43 +336,3 @@ private fun tipoAparelho(d: BluetoothDevice): String? = when (d.bluetoothClass?.
     else -> null
 }
 
-/** Padrão NEC (38 kHz): 9 ms + 4,5 ms, 32 bits (endereço, ~endereço, comando, ~comando), bit final. */
-fun padraoNec(endereco: Int, comando: Int, samsung: Boolean = false): IntArray {
-    val p = mutableListOf(if (samsung) 4500 else 9000, 4500)
-    val bytes = if (samsung) listOf(endereco, endereco, comando, comando.inv() and 0xFF) else listOf(endereco, endereco.inv() and 0xFF, comando, comando.inv() and 0xFF)
-    bytes.forEach { b -> for (i in 0 until 8) { p += 560; p += if ((b shr i) and 1 == 1) 1690 else 560 } }
-    p += 560
-    return p.toIntArray()
-}
-
-@Composable
-private fun ControleIr() {
-    val c = LocalContext.current
-    val ir = remember { c.getSystemService(ConsumerIrManager::class.java) }
-    val toasts = LocalToasts.current
-    var protocolo by rememberSaveable { mutableStateOf("nec") }
-    var endereco by rememberSaveable { mutableStateOf("07") }
-    var comando by rememberSaveable { mutableStateOf("02") }
-    FtColuna {
-        FtInfos("Emissor", listOf("Frequências" to ir?.carrierFrequencies?.joinToString { "${it.minFrequency / 1000}–${it.maxFrequency / 1000} kHz" }))
-        OdSegmentado(listOf("nec" to "NEC", "samsung" to "Samsung"), protocolo, { protocolo = it })
-        FtCampo(endereco, { endereco = it }, "Endereço (hex)")
-        FtCampo(comando, { comando = it }, "Comando (hex)")
-        OdBotao("Enviar código", {
-            runCatching {
-                val a = endereco.hexParaBytes().first().toInt() and 0xFF
-                val cmd = comando.hexParaBytes().first().toInt() and 0xFF
-                ir.transmit(38000, padraoNec(a, cmd, protocolo == "samsung"))
-                toasts.mostrar("Código enviado.")
-            }.onFailure { toasts.mostrar("Confira o endereço e o comando em hexadecimal.", io.github.andrexagris.opendesign.OdTipoToast.Erro) }
-        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
-        FtNota("Exemplo: TV Samsung, endereço 07, comando 02 (liga/desliga). A base de códigos de controles vem numa versão futura.")
-    }
-}
-
-@Composable
-private fun InfoUwb() {
-    FtColuna {
-        OdEstadoRecurso(OdTipoEstado.Medindo, "UWB disponível", "Este aparelho tem UWB. Medir distância precisa de um segundo aparelho UWB e de uma sessão de pareamento, que chega numa versão futura.")
-    }
-}

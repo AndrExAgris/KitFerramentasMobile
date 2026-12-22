@@ -39,7 +39,7 @@ fun Context.temPermissao(p: Permissao): Boolean = when (p) {
     }
     Permissao.Armazenamento -> Environment.isExternalStorageManager()
     Permissao.Vpn -> VpnService.prepare(this) == null
-    Permissao.ListarApps, Permissao.AltaTaxa, Permissao.Infravermelho, Permissao.Nfc -> true // concedidas na instalação
+    Permissao.ListarApps, Permissao.AltaTaxa, Permissao.Nfc -> true // concedidas na instalação
     Permissao.RedeLocal -> android.os.Build.VERSION.SDK_INT < 37 ||
         ContextCompat.checkSelfPermission(this, PERMISSAO_REDE_LOCAL) == PackageManager.PERMISSION_GRANTED
     else -> p.manifesto.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
@@ -54,14 +54,12 @@ fun Permissao.motivoPadrao(): String = when (this) {
     Permissao.Camera -> "Esta ferramenta usa a câmera. Nenhuma imagem é guardada ou enviada."
     Permissao.Microfone -> "Esta ferramenta mede o som pelo microfone. Nada é gravado."
     Permissao.Atividade -> "O contador de passos do Android exige a permissão de atividade física."
-    Permissao.SensoresCorporais -> "O sensor de frequência cardíaca exige a permissão de sensores corporais."
     Permissao.Notificacoes -> "Esta ferramenta avisa por notificação. Sem a permissão, os avisos não aparecem."
     Permissao.Vpn -> "Para ver as conexões de cada app, o app cria uma VPN local, só neste aparelho. Nada passa por servidor externo."
     Permissao.Armazenamento -> "Para medir o tamanho das pastas, o Android exige \"Acesso a todos os arquivos\". Ative o Ferramentas na tela que vai abrir."
     Permissao.EstatisticasBateria -> "O Android só libera a saúde oficial da bateria com uma permissão dada uma vez pelo computador (ADB)."
-    Permissao.Uwb -> "Para usar o UWB, o Android pede acesso a dispositivos próximos."
     Permissao.RedeLocal -> "Para procurar e testar aparelhos da sua rede (roteador, impressora, TV), o Android pede acesso à rede local. Nada sai da sua rede."
-    Permissao.ListarApps, Permissao.AltaTaxa, Permissao.Infravermelho, Permissao.Nfc -> ""
+    Permissao.ListarApps, Permissao.AltaTaxa, Permissao.Nfc -> ""
 }
 
 /**

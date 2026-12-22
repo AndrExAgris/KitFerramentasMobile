@@ -2,7 +2,6 @@ package io.github.andrexagris.ferramentas.ui.ferramentas.ambiente
 
 import android.hardware.Sensor
 import android.hardware.SensorManager
-import android.util.Range
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
@@ -11,7 +10,6 @@ import androidx.compose.foundation.background
 import io.github.andrexagris.ferramentas.base.temPermissao
 import io.github.andrexagris.ferramentas.ui.FtIcones
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -20,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,7 +28,6 @@ import io.github.andrexagris.ferramentas.base.VistaCamera
 import io.github.andrexagris.ferramentas.base.Sons
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoVolume
 import androidx.compose.runtime.rememberUpdatedState
-import io.github.andrexagris.ferramentas.base.espectro
 import io.github.andrexagris.ferramentas.base.exportarCsv
 import io.github.andrexagris.ferramentas.base.num
 import io.github.andrexagris.ferramentas.base.rememberSensor
@@ -56,7 +52,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.movimento.TelaTresEixos
 import io.github.andrexagris.ferramentas.ui.ferramentas.numero
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEscalaArco
-import io.github.andrexagris.opendesign.OdEstadoRecurso
 import io.github.andrexagris.opendesign.OdFaixa
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
@@ -64,16 +59,13 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdInstrumento
 import io.github.andrexagris.opendesign.OdLeitura
-import io.github.andrexagris.opendesign.OdLinhaAcao
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
-import io.github.andrexagris.opendesign.OdTipoEstado
 import io.github.andrexagris.opendesign.OdTipoFaixa
 import io.github.andrexagris.opendesign.odFormatar
-import io.github.andrexagris.opendesign.odSerieResultante
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.ln
@@ -301,15 +293,3 @@ private fun TendenciaTempo() {
         FtNota("Pressão caindo mais de 1,6 hPa em 3 horas costuma indicar frente fria ou chuva; subindo, tempo firme.")
     }
 }
-
-@Composable
-private fun SensorSimples(tipo: Int, titulo: String, unidade: String, min: Float, max: Float, casas: Int) {
-    val l by rememberSensor(tipo)
-    val serie = remember { Serie(120) }
-    LaunchedEffect(l) { l?.let { serie.add(it[0]) } }
-    FtColuna {
-        FtPainel(titulo = titulo) { OdLeitura(l?.let { odFormatar(it[0].toDouble(), casas) } ?: "—", unidade = unidade, tamanho = OdTamanhoLeitura.Destaque) }
-        FtGraficoAoVivo(listOf(serie.linha(titulo)), "$titulo ($unidade)", minimo = min, maximo = max)
-    }
-}
-

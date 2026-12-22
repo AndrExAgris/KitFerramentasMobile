@@ -3,7 +3,6 @@ package io.github.andrexagris.ferramentas.base
 import android.annotation.SuppressLint
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CameraCaptureSession
-import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.util.Range
 import android.util.Size

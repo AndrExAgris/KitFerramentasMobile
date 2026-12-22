@@ -1,5 +1,7 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.internet
 
+import io.github.andrexagris.ferramentas.base.RedeUso
+import io.github.andrexagris.ferramentas.base.usoPorAppDetalhado
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,45 +19,30 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import io.github.andrexagris.ferramentas.base.Periodo
-import io.github.andrexagris.ferramentas.base.UsoApp
-import io.github.andrexagris.ferramentas.base.bytesAparelho
 import io.github.andrexagris.ferramentas.base.formatarBytes
 import io.github.andrexagris.ferramentas.base.formatarHora
 import io.github.andrexagris.ferramentas.base.formatarVelocidade
-import io.github.andrexagris.ferramentas.base.iconeDoApp
-import io.github.andrexagris.ferramentas.base.inicioDe
 import io.github.andrexagris.ferramentas.base.nomeDoUid
-import io.github.andrexagris.ferramentas.base.num
 import io.github.andrexagris.ferramentas.base.rememberComPermissao
-import io.github.andrexagris.ferramentas.base.usoPorApp
 import io.github.andrexagris.ferramentas.catalogo.Permissao
 import io.github.andrexagris.ferramentas.dados.rememberAjusteBool
-import io.github.andrexagris.ferramentas.dados.rememberAjusteFloat
 import io.github.andrexagris.ferramentas.servicos.ChavesPeriodicas
 import io.github.andrexagris.ferramentas.servicos.ServicoVelocidade
 import io.github.andrexagris.ferramentas.servicos.ServicoVpnDns
 import io.github.andrexagris.ferramentas.servicos.TrabalhoPeriodico
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtBarra
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtDeslizante
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtPainel
 import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.opendesign.OdBotao
-import io.github.andrexagris.opendesign.OdEstadoRecurso
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdLinhaInterruptor
-import io.github.andrexagris.opendesign.OdLinhaOpcao
-import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
-import io.github.andrexagris.opendesign.OdTipoBotao
-import io.github.andrexagris.opendesign.OdTipoEstado
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -134,14 +121,20 @@ private fun AvisoAppNovo() {
     val c = LocalContext.current
     var ativo by rememberAjusteBool(ChavesPeriodicas.APP_NOVO, false)
     val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
-    val recentes by produceState(emptyList<UsoApp>()) { value = withContext(Dispatchers.IO) { c.usoPorApp(Periodo.Semana) } }
+    val recentes by produceState(emptyList<Pair<String, Long>>()) {
+        value = withContext(Dispatchers.IO) {
+            val agora = System.currentTimeMillis()
+            c.usoPorAppDetalhado(agora - 7L * 24 * 3600 * 1000, agora).map { it.nome to it.de(RedeUso.Ambas).total }
+                .filter { it.second > 0 }.sortedByDescending { it.second }
+        }
+    }
     FtColuna {
         OdGrupoConfig(null) {
             OdLinhaInterruptor("Avisar quando um app novo usar a rede", ativo, { v -> comNotificacao { ativo = v; TrabalhoPeriodico.agendar(c) } })
         }
         FtNota("Na primeira verificação o app aprende quem já usa a rede. Depois, avisa quando aparecer alguém novo, com até 15 minutos de atraso. Para ver na hora, use \"Conexões por app em tempo real\".")
         if (recentes.isNotEmpty()) OdGrupoConfig("Usaram a rede nos últimos 7 dias (${recentes.size})") {
-            recentes.take(30).forEach { u -> OdLinhaConfig(u.nome, descricao = formatarBytes(u.total)) }
+            recentes.take(30).forEach { (nome, bytes) -> OdLinhaConfig(nome, descricao = formatarBytes(bytes)) }
         }
     }
 }

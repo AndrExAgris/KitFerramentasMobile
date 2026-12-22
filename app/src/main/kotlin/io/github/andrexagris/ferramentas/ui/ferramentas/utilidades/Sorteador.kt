@@ -31,7 +31,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdGrupoConfig
-import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdSegmentado

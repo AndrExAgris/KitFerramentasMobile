@@ -30,8 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.ferramentas.base.localeBr
-import io.github.andrexagris.ferramentas.base.num
-import io.github.andrexagris.ferramentas.dados.rememberAjusteBool
 import io.github.andrexagris.ferramentas.dados.rememberAjusteTexto
 import io.github.andrexagris.ferramentas.dados.rememberTextoSalvo
 import io.github.andrexagris.ferramentas.logica.Calculadora
@@ -41,7 +39,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtPainel
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtResultado
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtTituloSecao
 import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
@@ -51,12 +48,10 @@ import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdFolhaInferior
 import io.github.andrexagris.opendesign.OdGrupoConfig
-import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdLinhaOpcao
 import io.github.andrexagris.opendesign.OdLinhaValor
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdRaios
-import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 import java.math.BigInteger
@@ -385,13 +380,4 @@ private fun Cozinha() {
             OdGrupoConfig(null) { Contas.medidasCozinha.forEach { m -> OdLinhaOpcao(m.nome, m.nome == origem.nome, { de = m.nome; escolhendo = false }, descricao = "${numBr(m.ml)} mL") } }
         }
     }
-}
-
-/** Interruptor salvo (atalho para as telas desta pasta). Desenha a linha e devolve o valor, por isso o nome de componente. */
-@Suppress("ComposableNaming")
-@Composable
-internal fun LinhaInterruptorSalvo(chave: String, padrao: Boolean, titulo: String, descricao: String? = null): Boolean {
-    var v by rememberAjusteBool(chave, padrao)
-    OdGrupoConfig(null) { OdLinhaInterruptor(titulo, v, { v = it }, descricao) }
-    return v
 }

@@ -16,7 +16,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.log10
 import kotlin.math.log2
@@ -237,12 +236,11 @@ class SaidaAudio(private val taxa: Int = TAXA_AUDIO, private val gerar: (FloatAr
 
 /**
  * Bipes curtos para as ferramentas que avisam por som (detector de metal, ponto cego do Wi-Fi, achar
- * dispositivo, contador de repetições, leitor de códigos).
+ * dispositivo, leitor de códigos).
  *
- * A versão anterior criava um AudioTrack estático por bipe e o liberava logo depois do tempo do som. Em
- * aparelhos com latência de saída alta (os Galaxy passam de 100 ms), o som era cortado antes de sair, e criar
- * dezenas de faixas por minuto esgotava o limite do sistema: por isso o som falhava "às vezes".
- * Agora há uma única faixa em fluxo, aberta enquanto houver bipes: entre eles ela toca silêncio (não perde o
+ * Um AudioTrack por bipe não serve: em aparelhos com latência de saída alta (os Galaxy passam de 100 ms) o som
+ * é cortado antes de sair, e dezenas de faixas por minuto esgotam o limite do sistema.
+ * Por isso há uma única faixa em fluxo, aberta enquanto houver bipes: entre eles ela toca silêncio (não perde o
  * começo do próximo bipe) e fecha sozinha depois de 3 s sem som. Os bipes saem no volume de mídia.
  */
 object Sons {
@@ -327,9 +325,6 @@ object Sons {
     fun volumeZerado(c: android.content.Context): Boolean =
         c.getSystemService(android.media.AudioManager::class.java)?.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0
 }
-
-/** Atalho antigo: toca um bipe pelo [Sons]. */
-fun bipe(freq: Double = 1000.0, duracaoMs: Int = 70, volume: Float = 0.7f) = Sons.bipe(freq, duracaoMs, volume)
 
 /** Pico (índice e magnitude) de um espectro entre duas frequências. */
 fun picoEspectro(esp: DoubleArray, taxa: Int, fMin: Double, fMax: Double): Pair<Double, Double> {

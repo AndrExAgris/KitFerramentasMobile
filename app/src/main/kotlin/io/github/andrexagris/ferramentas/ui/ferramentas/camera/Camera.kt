@@ -54,7 +54,7 @@ import com.googlecode.tesseract.android.TessBaseAPI
 import io.github.andrexagris.ferramentas.base.ControleCamera
 import io.github.andrexagris.ferramentas.base.Lanterna
 import io.github.andrexagris.ferramentas.base.VistaCamera
-import io.github.andrexagris.ferramentas.base.bipe
+import io.github.andrexagris.ferramentas.base.Sons
 import io.github.andrexagris.ferramentas.base.compartilharArquivo
 import io.github.andrexagris.ferramentas.base.compartilharImagem
 import io.github.andrexagris.ferramentas.base.compartilharTexto
@@ -76,7 +76,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEspacos
-import io.github.andrexagris.opendesign.OdEstadoRecurso
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaAcao
@@ -86,7 +85,6 @@ import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
-import io.github.andrexagris.opendesign.OdTipoEstado
 import io.github.andrexagris.opendesign.OdTipoToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -123,7 +121,7 @@ private fun LeitorCodigos() {
     fun achou(r: com.google.zxing.Result) {
         if (lidos.firstOrNull()?.second != r.text) {
             lidos.add(0, Triple(nomeFormato(r.barcodeFormat), r.text, r.barcodeFormat))
-            bipe(1500.0, 60); vibrarCurto(c)
+            Sons.bipe(1500.0, 60); vibrarCurto(c)
         }
     }
     // Seletor de fotos do sistema: não pede permissão de arquivos.

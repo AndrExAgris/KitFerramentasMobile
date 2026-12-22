@@ -20,7 +20,6 @@ import io.github.andrexagris.ferramentas.catalogo.Ferramenta
 import io.github.andrexagris.ferramentas.catalogo.SeusAparelhos
 import io.github.andrexagris.ferramentas.ui.EstadoApp
 import io.github.andrexagris.ferramentas.ui.FtIcones
-import io.github.andrexagris.ferramentas.ui.componentes.FtAviso
 import io.github.andrexagris.ferramentas.ui.componentes.FtBotaoFavorito
 import io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts
 import io.github.andrexagris.ferramentas.ui.ferramentas.RegistroTelas
@@ -38,7 +37,7 @@ import io.github.andrexagris.opendesign.rememberOdToasts
 
 /**
  * Tela de uma ferramenta. Indisponível: mostra o motivo em vez de abrir e falhar. Disponível: passa pela porta
- * de permissões e abre a tela registrada em RegistroTelas (ou "Em construção" se ainda não houver).
+ * de permissões e abre a tela registrada em RegistroTelas (o teste RegistroTest garante que toda ferramenta tem uma).
  * O botão de informação abre os detalhes do catálogo numa folha inferior.
  */
 @Composable
@@ -62,12 +61,7 @@ fun TelaFerramenta(ferramenta: Ferramenta, estado: EstadoApp, aoVoltar: () -> Un
                         OdEstadoRecurso(OdTipoEstado.Indisponivel, "Indisponível neste aparelho", d.motivo)
                         Detalhes(f)
                     }
-                    Disponibilidade.Disponivel -> if (tela == null) {
-                        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = OdMedidas.gradeMargemCompacta)) {
-                            FtAviso(FtIcones.Tools, "Em construção", "Esta ferramenta ainda não foi feita. Quando ficar pronta, ela abre aqui.")
-                            Detalhes(f)
-                        }
-                    } else {
+                    Disponibilidade.Disponivel -> if (tela != null) {
                         val porta = tela.permissoes ?: f.permissoes
                         if (porta.isEmpty()) tela.conteudo()
                         else Column(Modifier.fillMaxSize()) {

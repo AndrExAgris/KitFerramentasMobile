@@ -73,7 +73,6 @@ import io.github.andrexagris.ferramentas.base.zoomQueCabe
 import io.github.andrexagris.ferramentas.catalogo.Permissao
 import io.github.andrexagris.ferramentas.dados.rememberAjusteTexto
 import io.github.andrexagris.ferramentas.ui.FtIcones
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotoes
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
@@ -86,7 +85,6 @@ import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdLinhaOpcao
-import io.github.andrexagris.opendesign.OdLinhaValor
 import io.github.andrexagris.opendesign.OdMedidas
 import io.github.andrexagris.opendesign.OdRaios
 import io.github.andrexagris.opendesign.OdSegmentado

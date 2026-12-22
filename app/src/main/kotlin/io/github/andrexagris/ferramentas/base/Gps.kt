@@ -1,12 +1,8 @@
 package io.github.andrexagris.ferramentas.base
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.location.GnssStatus
 import android.location.Location
-import android.location.LocationListener
 import android.location.LocationManager
-import android.os.Looper
 import android.os.SystemClock
 import android.telephony.TelephonyManager
 import androidx.compose.foundation.layout.Arrangement
@@ -17,12 +13,10 @@ import androidx.compose.runtime.collectAsState
 import io.github.andrexagris.ferramentas.servicos.MotorGps
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import io.github.andrexagris.ferramentas.catalogo.Permissao
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
 import io.github.andrexagris.opendesign.OdEspacos

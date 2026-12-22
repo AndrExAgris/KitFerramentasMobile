@@ -1,8 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.estatistica
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,7 +24,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtPainel
 import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
-import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdBotaoIcone
 import io.github.andrexagris.opendesign.OdFolhaInferior
 import io.github.andrexagris.ferramentas.ui.FtIcones
@@ -42,7 +39,6 @@ import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
-import io.github.andrexagris.opendesign.OdTipoBotao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

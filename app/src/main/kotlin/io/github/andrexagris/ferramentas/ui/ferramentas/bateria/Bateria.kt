@@ -1,7 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.bateria
 
 import android.app.usage.UsageStatsManager
-import android.os.BatteryManager
 import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +10,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -29,7 +27,6 @@ import androidx.compose.runtime.DisposableEffect
 import io.github.andrexagris.ferramentas.base.Serie
 import io.github.andrexagris.ferramentas.base.cargaMah
 import io.github.andrexagris.ferramentas.base.correnteMa
-import io.github.andrexagris.ferramentas.base.estadoBateriaAgora
 import io.github.andrexagris.ferramentas.base.exportarCsv
 import io.github.andrexagris.ferramentas.base.formatarDataHora
 import io.github.andrexagris.ferramentas.base.formatarDuracao
@@ -54,19 +51,13 @@ import io.github.andrexagris.ferramentas.base.textoStatus
 import io.github.andrexagris.ferramentas.catalogo.Permissao
 import io.github.andrexagris.ferramentas.dados.BancoDados
 import io.github.andrexagris.ferramentas.dados.ItemSalvo
-import io.github.andrexagris.ferramentas.dados.Series
 import io.github.andrexagris.ferramentas.dados.Tipos
-import io.github.andrexagris.ferramentas.dados.rememberAjusteBool
 import io.github.andrexagris.ferramentas.dados.rememberAjusteFloat
-import io.github.andrexagris.ferramentas.servicos.ChavesPeriodicas
 import io.github.andrexagris.ferramentas.servicos.ServicoMedicao
 import io.github.andrexagris.ferramentas.servicos.TarefaMedicao
-import io.github.andrexagris.ferramentas.servicos.TrabalhoPeriodico
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtBarra
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotaoMedir
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtDeslizante
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoHistorico
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
@@ -84,16 +75,13 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdLeitura
-import io.github.andrexagris.opendesign.OdLinhaAcao
 import io.github.andrexagris.opendesign.OdLinhaConfig
-import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.OdTipoChip
 import io.github.andrexagris.opendesign.OdTipoEstado
 import io.github.andrexagris.opendesign.odFormatar
-import io.github.andrexagris.opendesign.odSerieResultante
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -407,7 +395,7 @@ private fun ConsumoPorApp() {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val usm = c.getSystemService(UsageStatsManager::class.java)
             val fim = System.currentTimeMillis()
-            val ini = if (dias == 1) io.github.andrexagris.ferramentas.base.inicioDe(io.github.andrexagris.ferramentas.base.Periodo.Hoje) else fim - dias * 24L * 3600 * 1000
+            val ini = if (dias == 1) io.github.andrexagris.ferramentas.base.inicioDeHoje() else fim - dias * 24L * 3600 * 1000
             usm.queryAndAggregateUsageStats(ini, fim).values.filter { it.totalTimeInForeground > 60_000 }
                 .sortedByDescending { it.totalTimeInForeground }.map { c.packageManager.rotulo(it.packageName) to it.totalTimeInForeground }
         }

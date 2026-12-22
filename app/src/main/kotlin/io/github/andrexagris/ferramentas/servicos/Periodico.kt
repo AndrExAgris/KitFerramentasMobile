@@ -2,7 +2,6 @@ package io.github.andrexagris.ferramentas.servicos
 
 import android.content.Context
 import android.hardware.Sensor
-import android.net.NetworkCapabilities
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
@@ -11,15 +10,10 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.andrexagris.ferramentas.base.IdsNotificacao
-import io.github.andrexagris.ferramentas.base.correnteMa
-import io.github.andrexagris.ferramentas.base.estadoBateriaAgora
 import io.github.andrexagris.ferramentas.base.fluxoSensor
-import io.github.andrexagris.ferramentas.base.formatarBytes
 import io.github.andrexagris.ferramentas.base.nomeDoUid
+import io.github.andrexagris.ferramentas.base.usoPorAppDetalhado
 import io.github.andrexagris.ferramentas.base.notificar
-import io.github.andrexagris.ferramentas.base.num
-import io.github.andrexagris.ferramentas.base.bytesAparelho
-import io.github.andrexagris.ferramentas.base.bytesPorUid
 import io.github.andrexagris.ferramentas.base.tcpAberta
 import io.github.andrexagris.ferramentas.base.temPermissao
 import io.github.andrexagris.ferramentas.base.temSensor
@@ -35,7 +29,6 @@ import io.github.andrexagris.ferramentas.widgets.WidgetBateria
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.datastore.preferences.core.edit
-import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 /** Chaves dos ajustes das tarefas periódicas (as telas das ferramentas gravam, o worker lê). */
@@ -43,7 +36,6 @@ object ChavesPeriodicas {
     const val HISTORICO_PRESSAO = "ambiente.tendencia.ativo"
     const val APP_NOVO = "internet.app-novo.ativo"
     const val HOSTS = "internet.monitor-hosts.ativo"
-    const val ESTADO_AVISOS = "periodico.avisos"               // conjunto de avisos já dados (para não repetir)
     const val APPS_CONHECIDOS = "internet.app-novo.conhecidos"
 }
 
@@ -56,14 +48,11 @@ class TrabalhoPeriodico(contexto: Context, params: WorkerParameters) : Coroutine
     private val banco = BancoDados.de(c)
 
     override suspend fun doWork(): Result {
-        val avisos = c.dataStore.data.first()[stringSetPreferencesKey(ChavesPeriodicas.ESTADO_AVISOS)] ?: emptySet()
-        val novos = avisos.toMutableSet()
-        // Cada parte isolada: uma falha não impede as outras, mas vai para o log (antes sumia sem rastro).
+        // Cada parte isolada: uma falha não impede as outras, mas vai para o log.
         listOf<suspend () -> Unit>({ pressao() }, { appsNovos() }, { hosts() }).forEach { parte ->
             runCatching { parte() }.onFailure { android.util.Log.w("TrabalhoPeriodico", "Parte da tarefa periódica falhou", it) }
         }
         runCatching { WidgetBateria().updateAll(c) }
-        if (novos != avisos) c.dataStore.edit { it[stringSetPreferencesKey(ChavesPeriodicas.ESTADO_AVISOS)] = novos }
         banco.amostras().apagarAntigas(System.currentTimeMillis() - 90L * 24 * 3600 * 1000)
         return Result.success()
     }
@@ -78,8 +67,8 @@ class TrabalhoPeriodico(contexto: Context, params: WorkerParameters) : Coroutine
         if (!Ajustes.bool(c, ChavesPeriodicas.APP_NOVO, false) || !c.temPermissao(Permissao.UsoDoApp)) return
         val chave = stringSetPreferencesKey(ChavesPeriodicas.APPS_CONHECIDOS)
         val conhecidos = c.dataStore.data.first()[chave]
-        val inicio = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
-        val uids = (c.bytesPorUid(NetworkCapabilities.TRANSPORT_WIFI, inicio).keys + c.bytesPorUid(NetworkCapabilities.TRANSPORT_CELLULAR, inicio).keys).map { it.toString() }.toSet()
+        val agora = System.currentTimeMillis()
+        val uids = c.usoPorAppDetalhado(agora - 7L * 24 * 3600 * 1000, agora).map { it.uid.toString() }.toSet()
         if (conhecidos == null) { c.dataStore.edit { it[chave] = uids }; return } // primeira vez: só aprende
         val novos = uids - conhecidos
         novos.forEach { uid ->

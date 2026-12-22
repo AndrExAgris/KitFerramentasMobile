@@ -16,56 +16,29 @@ import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.os.StatFs
-import android.os.VibrationEffect
-import android.os.VibratorManager
 import android.provider.Settings
-import android.view.KeyEvent
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import io.github.andrexagris.ferramentas.base.CapturarTeclas
 import io.github.andrexagris.ferramentas.base.Serie
 import io.github.andrexagris.ferramentas.base.estadoBateriaAgora
 import io.github.andrexagris.ferramentas.base.formatarBytes
 import io.github.andrexagris.ferramentas.base.formatarDataHora
 import io.github.andrexagris.ferramentas.base.formatarDuracao
-import io.github.andrexagris.ferramentas.base.fluxoSensor
 import io.github.andrexagris.ferramentas.base.num
-import io.github.andrexagris.ferramentas.base.rememberSensor
 import io.github.andrexagris.ferramentas.base.rotulo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtBarra
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotoes
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtDeslizante
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtPainel
@@ -73,7 +46,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
 import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdIcones
@@ -83,8 +55,6 @@ import io.github.andrexagris.opendesign.OdLinhaValor
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
-import io.github.andrexagris.opendesign.OdTipoBotao
-import io.github.andrexagris.opendesign.odSerieResultante
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -200,12 +170,6 @@ private fun ListaSensores() {
     }
 }
 
-private fun nomeTecla(k: Int): String = when (k) {
-    KeyEvent.KEYCODE_VOLUME_UP -> "Volume +"; KeyEvent.KEYCODE_VOLUME_DOWN -> "Volume −"; KeyEvent.KEYCODE_POWER -> "Liga/desliga"; KeyEvent.KEYCODE_HEADSETHOOK -> "Botão do fone"
-    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "Play/pause"; KeyEvent.KEYCODE_MEDIA_NEXT -> "Próxima"; KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "Anterior"; KeyEvent.KEYCODE_CAMERA -> "Câmera"
-    else -> KeyEvent.keyCodeToString(k).removePrefix("KEYCODE_")
-}
-
 @Composable
 private fun Temperaturas() {
     val c = LocalContext.current
@@ -258,7 +222,7 @@ private fun TempoDeTela() {
         value = withContext(Dispatchers.IO) {
             val usm = c.getSystemService(UsageStatsManager::class.java)
             val fim = System.currentTimeMillis()
-            val ini = if (dias == 1) io.github.andrexagris.ferramentas.base.inicioDe(io.github.andrexagris.ferramentas.base.Periodo.Hoje) else fim - dias * 86_400_000L
+            val ini = if (dias == 1) io.github.andrexagris.ferramentas.base.inicioDeHoje() else fim - dias * 86_400_000L
             val lista = usm.queryAndAggregateUsageStats(ini, fim).values.filter { it.totalTimeInForeground > 30_000 }.sortedByDescending { it.totalTimeInForeground }
                 .map { c.packageManager.rotulo(it.packageName) to it.totalTimeInForeground }
             var desbloqueios = 0

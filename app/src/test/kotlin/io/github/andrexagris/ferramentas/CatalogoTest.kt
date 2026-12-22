@@ -12,7 +12,7 @@ import org.junit.Test
 
 class CatalogoTest {
     @Test
-    fun temAs142Ferramentas() {
+    fun temAs138Ferramentas() {
         // 128 do README, menos alarmes de bateria, cintilação e distância pela câmera (v0.2.0),
         // mais dados, moedas, compra de cartas, texto gigante e sorteador (v0.2.0),
         // mais teste de saúde da bateria e próxima carta (v0.3.0).
@@ -20,15 +20,15 @@ class CatalogoTest {
         // + 13 calculadoras, IMC, calorias de exercício, 9 de texto, bloco de notas, quadro branco e teleprompter.
         // v0.8.0: − 16 a pedido do André (tempo restante e histórico da bateria, franquia, distância ao roteador, Wi-Fi RTT,
         // sub-rede, certificado, sonar, contas do dia a dia, câmera térmica, termômetro e higrômetro, os 4 testes do Aparelho)
-        // + leitor rápido. v0.10.0: + auditor de privacidade.
-        assertEquals(142, Catalogo.ferramentas.size)
+        // + leitor rápido. v0.10.0: + auditor de privacidade. v0.11.0: − trena AR, scanner 3D, UWB e infravermelho.
+        assertEquals(138, Catalogo.ferramentas.size)
     }
 
     @Test
     fun quantidadePorGrupoIgualAoReadme() {
         val esperado = mapOf(
-            Grupo.Bateria to 10, Grupo.Internet to 20, Grupo.Sinais to 7, Grupo.Nfc to 13, Grupo.Localizacao to 10,
-            Grupo.Medicao to 9, Grupo.Movimento to 5, Grupo.Ambiente to 6, Grupo.Som to 9, Grupo.Camera to 6,
+            Grupo.Bateria to 10, Grupo.Internet to 20, Grupo.Sinais to 5, Grupo.Nfc to 13, Grupo.Localizacao to 10,
+            Grupo.Medicao to 7, Grupo.Movimento to 5, Grupo.Ambiente to 6, Grupo.Som to 9, Grupo.Camera to 6,
             Grupo.Saude to 3, Grupo.Aparelho to 8, Grupo.Calculadoras to 9, Grupo.Texto to 11, Grupo.Estatistica to 6, Grupo.Utilidades to 10,
         )
         Grupo.entries.forEach { assertEquals(it.nome, esperado[it], Catalogo.doGrupo(it).size) }
@@ -56,6 +56,7 @@ class CatalogoTest {
             "bateria.tempo-restante", "bateria.historico", "internet.franquia", "internet.distancia-roteador", "internet.wifi-rtt",
             "internet.sub-rede", "internet.site", "som.sonar", "calc.dia-a-dia", "camera.termica", "ambiente.termometro",
             "ambiente.higrometro", "aparelho.tela", "aparelho.toque", "aparelho.vibracao", "aparelho.botoes",
+            "medicao.trena-ar", "medicao.scanner-3d", "sinais.uwb", "sinais.infravermelho",
         ).forEach { assertTrue(it, Catalogo.porId(it) == null) }
     }
 

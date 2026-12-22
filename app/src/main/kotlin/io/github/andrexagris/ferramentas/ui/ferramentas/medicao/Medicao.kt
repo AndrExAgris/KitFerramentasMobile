@@ -15,7 +15,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +55,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.FtDeslizante
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtPainel
-import io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts
 import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.ferramentas.ui.ferramentas.numero
@@ -75,7 +72,6 @@ import io.github.andrexagris.opendesign.OdTipoEstado
 import io.github.andrexagris.opendesign.odFormatar
 import kotlin.math.abs
 import kotlin.math.asin
-import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -87,9 +83,7 @@ fun telasMedicao(): Map<String, TelaDeFerramenta> = mapOf(
     "medicao.nivel" com { Nivel() },
     "medicao.inclinometro" com { InclinometroCamera() },
     "medicao.altura" com { AlturaTrigonometria() },
-    "medicao.trena-ar" com { TrenaAr() },
     "medicao.trena-profundidade" com { TrenaProfundidade() },
-    "medicao.scanner-3d" com { Scanner3d() },
 )
 
 private const val CHAVE_CALIBRACAO = "medicao.regua.fator"
@@ -281,21 +275,6 @@ private fun AlturaTrigonometria() {
     }
 }
 
-@SuppressLint("MissingPermission")
-@Composable
-private fun TrenaAr() {
-    val ctx = LocalContext.current
-    val instalado = remember { runCatching { ctx.packageManager.getPackageInfo("com.google.ar.core", 0); true }.getOrDefault(false) }
-    FtColuna {
-        OdEstadoRecurso(
-            if (instalado) OdTipoEstado.Medindo else OdTipoEstado.Indisponivel,
-            if (instalado) "ARCore instalado" else "ARCore não instalado",
-            if (instalado) "Este aparelho tem os Serviços do Google Play para RA. A trena em realidade aumentada chega numa versão futura; por enquanto use a Distância pela câmera."
-            else "Instale \"Serviços do Google Play para RA\" na Play Store, se o aparelho estiver na lista de compatíveis.",
-        )
-    }
-}
-
 /** Lê a distância no centro de uma câmera de profundidade (DEPTH16) em mm. */
 @SuppressLint("MissingPermission")
 @Composable
@@ -342,13 +321,6 @@ private fun TrenaProfundidade() {
         erro?.let { OdEstadoRecurso(OdTipoEstado.Indisponivel, "Falhou", it) }
         FtPainel(titulo = "Distância no centro") { OdLeitura(mm?.let { num(it / 1000.0, 2) } ?: "—", unidade = "m", tamanho = OdTamanhoLeitura.Destaque) }
         FtNota("Aponte a câmera para a superfície. O sensor de profundidade (ToF) mede até uns 4 a 5 metros.")
-    }
-}
-
-@Composable
-private fun Scanner3d() {
-    FtColuna {
-        OdEstadoRecurso(OdTipoEstado.Medindo, "Sensor de profundidade encontrado", "O scanner 3D (nuvem de pontos e exportação em PLY) chega numa versão futura. Por enquanto, use a Trena por sensor de profundidade.")
     }
 }
 

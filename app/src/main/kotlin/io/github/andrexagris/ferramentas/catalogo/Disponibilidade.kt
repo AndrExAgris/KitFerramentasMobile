@@ -5,12 +5,10 @@ import android.hardware.SensorManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Build
-import android.os.VibratorManager
 import android.content.Intent
 import android.content.IntentFilter
 import android.location.LocationManager
 import android.os.BatteryManager
-import android.telephony.TelephonyManager
 import io.github.andrexagris.ferramentas.base.correnteMa
 import io.github.andrexagris.ferramentas.base.saudeOficial
 import io.github.andrexagris.ferramentas.base.temPermissao
@@ -38,7 +36,6 @@ class VerificadorDisponibilidade(private val contexto: Context) {
     private val pm = contexto.packageManager
     private val sensores = contexto.getSystemService(SensorManager::class.java)
     private val cameras = contexto.getSystemService(CameraManager::class.java)
-    private val vibradores = contexto.getSystemService(VibratorManager::class.java)
 
     private val cache = HashMap<Requisito, Boolean>()
 
@@ -48,8 +45,6 @@ class VerificadorDisponibilidade(private val contexto: Context) {
             is Requisito.Sensor -> sensores?.getDefaultSensor(r.tipo) != null
             is Requisito.AndroidMinimo -> Build.VERSION.SDK_INT >= r.api
             Requisito.CameraProfundidade -> temCameraDeProfundidade()
-            Requisito.Vibrador -> vibradores?.defaultVibrator?.hasVibrator() == true
-            is Requisito.SemApiPadrao -> false
             is Requisito.Dinamico -> true
         }
     }

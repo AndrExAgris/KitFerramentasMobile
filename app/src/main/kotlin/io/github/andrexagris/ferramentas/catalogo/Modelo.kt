@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 enum class Grupo(val id: String, val nome: String, val secoes: List<String>, val descricao: String) {
     Bateria("bateria", "Bateria", listOf("Ao vivo", "Saúde", "Testes", "Histórico"), "Nível, saúde e testes"),
     Internet("internet", "Internet", listOf("Uso de dados", "Wi-Fi", "Diagnóstico"), "Uso de dados, Wi-Fi e diagnóstico"),
-    Sinais("sinais", "Sinais", listOf("Rede celular", "Bluetooth", "Outros rádios"), "Rede celular e Bluetooth"),
+    Sinais("sinais", "Sinais", listOf("Rede celular", "Bluetooth"), "Rede celular e Bluetooth"),
     Nfc("nfc", "NFC", listOf("Ler", "Gravar", "Proteger", "Avançado", "Automação"), "Ler e gravar tags"),
     Localizacao("localizacao", "Localização", listOf("Mapa", "Posição", "Direção", "Trajeto"), "Mapa, GPS e bússola"),
     Medicao("medicao", "Medição", listOf("Tela", "Inclinação", "Distância e altura"), "Régua, nível e altura"),
@@ -39,8 +39,6 @@ enum class SeusAparelhos(val rotulo: String) {
     AparelhoFuturo("Aparelho futuro"),
 }
 
-enum class Dificuldade(val rotulo: String) { Facil("Fácil"), Media("Média"), Dificil("Difícil") }
-
 /**
  * O que a ferramenta precisa para funcionar no aparelho. Se faltar, ela aparece em cinza com [falta].
  * Permissão não entra aqui: ela é pedida quando a ferramenta abre (veja [Permissao]).
@@ -64,14 +62,6 @@ sealed interface Requisito {
     data object CameraProfundidade : Requisito {
         override val falta = "Este aparelho não tem sensor de profundidade."
     }
-
-    /** Motor de vibração (VibratorManager). */
-    data object Vibrador : Requisito {
-        override val falta = "Este aparelho não tem motor de vibração."
-    }
-
-    /** O Android não tem API padrão para isso: fica em cinza em todo aparelho até haver suporte. */
-    data class SemApiPadrao(override val falta: String) : Requisito
 
     /**
      * Conferido no aparelho em funcionamento (não só pela lista de recursos do fabricante), porque o recurso
@@ -107,15 +97,11 @@ object Req {
     val Telefonia = Requisito.Recurso(PackageManager.FEATURE_TELEPHONY, "Este aparelho não tem rede celular.")
     val Bluetooth = Requisito.Recurso(PackageManager.FEATURE_BLUETOOTH, "Este aparelho não tem Bluetooth.")
     val BluetoothLe = Requisito.Recurso(PackageManager.FEATURE_BLUETOOTH_LE, "Este aparelho não tem Bluetooth LE.")
-    val Infravermelho = Requisito.Recurso(PackageManager.FEATURE_CONSUMER_IR, "Este aparelho não tem emissor infravermelho.")
-    // Texto literal: a constante FEATURE_UWB só existe a partir da API 34, e o minSdk é 33.
-    val Uwb = Requisito.Recurso("android.hardware.uwb", "Este aparelho não tem UWB.")
     val Nfc = Requisito.Recurso(PackageManager.FEATURE_NFC, "Este aparelho não tem NFC.")
     val MifareClassic = Requisito.Recurso("com.nxp.mifare", "O NFC deste aparelho não lê MIFARE Classic.")
     val Gps = Requisito.Recurso(PackageManager.FEATURE_LOCATION_GPS, "Este aparelho não tem GPS.")
     val Camera = Requisito.Recurso(PackageManager.FEATURE_CAMERA_ANY, "Este aparelho não tem câmera.")
     val Flash = Requisito.Recurso(PackageManager.FEATURE_CAMERA_FLASH, "Este aparelho não tem flash.")
-    val ArCore = Requisito.Recurso(PackageManager.FEATURE_CAMERA_AR, "Este aparelho não é compatível com o ARCore.")
     val Microfone = Requisito.Recurso(PackageManager.FEATURE_MICROPHONE, "Este aparelho não tem microfone.")
     val Acelerometro = Requisito.Sensor(Sensor.TYPE_ACCELEROMETER, "Este aparelho não tem acelerômetro.")
     val Giroscopio = Requisito.Sensor(Sensor.TYPE_GYROSCOPE, "Este aparelho não tem giroscópio.")
@@ -123,7 +109,6 @@ object Req {
     val Luz = Requisito.Sensor(Sensor.TYPE_LIGHT, "Este aparelho não tem sensor de luz.")
     val Pressao = Requisito.Sensor(Sensor.TYPE_PRESSURE, "Este aparelho não tem barômetro.")
     val Passos = Requisito.Sensor(Sensor.TYPE_STEP_COUNTER, "Este aparelho não tem contador de passos.")
-    val FrequenciaCardiaca = Requisito.Sensor(Sensor.TYPE_HEART_RATE, "Este aparelho não tem sensor de frequência cardíaca.")
     val Android14 = Requisito.AndroidMinimo(34, "14")
 }
 
@@ -144,15 +129,12 @@ enum class Permissao(val nome: String, val como: ComoObter, val manifesto: List<
     Camera("Câmera", ComoObter.Pedido, listOf(Manifest.permission.CAMERA)),
     Microfone("Microfone", ComoObter.Pedido, listOf(Manifest.permission.RECORD_AUDIO)),
     Atividade("Atividade física", ComoObter.Pedido, listOf(Manifest.permission.ACTIVITY_RECOGNITION)),
-    SensoresCorporais("Sensores corporais", ComoObter.Pedido, listOf(Manifest.permission.BODY_SENSORS)),
     AltaTaxa("Sensores em alta frequência", ComoObter.Automatica, listOf(Manifest.permission.HIGH_SAMPLING_RATE_SENSORS)),
     Notificacoes("Notificações", ComoObter.Pedido, listOf(Manifest.permission.POST_NOTIFICATIONS)),
     Vpn("VPN local", ComoObter.Pedido, listOf(Manifest.permission.BIND_VPN_SERVICE)),
     ListarApps("Ver os apps instalados", ComoObter.Automatica, listOf(Manifest.permission.QUERY_ALL_PACKAGES)),
     Armazenamento("Acesso a todos os arquivos", ComoObter.Configuracoes, listOf(Manifest.permission.MANAGE_EXTERNAL_STORAGE)),
     EstatisticasBateria("Estatísticas da bateria", ComoObter.Adb, listOf(Manifest.permission.BATTERY_STATS)),
-    Infravermelho("Infravermelho", ComoObter.Automatica, listOf(Manifest.permission.TRANSMIT_IR)),
-    Uwb("UWB", ComoObter.Pedido, listOf(Manifest.permission.UWB_RANGING)),
     Nfc("NFC", ComoObter.Automatica, listOf(Manifest.permission.NFC)),
     /** Android 17+: acesso a aparelhos da rede local (ping de varredura, portas, mDNS, Wake-on-LAN). Antes, automática. */
     RedeLocal("Dispositivos na rede local", ComoObter.Pedido, listOf(PERMISSAO_REDE_LOCAL)),
@@ -174,7 +156,6 @@ data class Ferramenta(
     val descricao: String?,
     val icone: ImageVector,
     val aparelhos: SeusAparelhos,
-    val dificuldade: Dificuldade,
     val api: String,
     val observacao: String?,
     val requisitos: List<Requisito>,

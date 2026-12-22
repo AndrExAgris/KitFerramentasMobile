@@ -165,9 +165,6 @@ fun Context.saudeOficial(): Int? {
     return runCatching { bm.getIntProperty(PROPRIEDADE_SAUDE) }.getOrNull()?.takeIf { it in 1..100 }
 }
 
-/** O aparelho informa o contador de carga (mAh)? */
-fun Context.temContadorDeCarga(): Boolean = cargaMah() != null
-
 /** O aparelho informa a corrente instantânea? (Alguns devolvem 0 ou o valor mínimo de Int.) */
 fun Context.temCorrente(): Boolean = correnteMa() != null
 

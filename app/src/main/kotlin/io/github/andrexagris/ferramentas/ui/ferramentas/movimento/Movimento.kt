@@ -34,17 +34,11 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.ferramentas.ui.ferramentas.numero
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
 import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.odFormatar
-import io.github.andrexagris.opendesign.odSerieResultante
-import io.github.andrexagris.opendesign.odSerieX
-import io.github.andrexagris.opendesign.odSerieY
-import io.github.andrexagris.opendesign.odSerieZ
-import kotlinx.coroutines.flow.conflate
 import kotlin.math.PI
 import kotlin.math.sqrt
 

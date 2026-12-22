@@ -1,6 +1,5 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,10 +32,6 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -45,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEspacos
@@ -57,7 +51,6 @@ import io.github.andrexagris.opendesign.OdRaios
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.OdToasts
-import io.github.andrexagris.opendesign.rememberOdToasts
 
 /** Toasts da tela atual, para as ferramentas mostrarem "Medição salva." sem passar parâmetro. */
 val LocalToasts = compositionLocalOf<OdToasts> { error("Sem toasts") }
@@ -229,12 +222,6 @@ fun FtColetaFechado(chave: String, descricao: String) {
             if (v) comNotificacao { gravar() } else gravar()
         }, descricao)
     }
-}
-
-/** Para pré-visualizações e testes. */
-@Composable
-fun ProverToastsDeTeste(conteudo: @Composable () -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalToasts provides rememberOdToasts(), content = conteudo)
 }
 
 /** Botão "Como é a conta" que abre uma folha com a explicação (contas e estimativas). */
