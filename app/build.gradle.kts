@@ -52,8 +52,10 @@ android {
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") } // x86_64 para o emulador
         }
         release {
-            // Sem R8: várias bibliotecas (dnsjava, Tesseract) usam reflexão e JNI, e o app é aberto (GPL).
-            isMinifyEnabled = false
+            // R8 com as regras de app/proguard-rules.pro (dnsjava, Tesseract, PdfBox e MapLibre usam reflexão ou JNI).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             ndk { abiFilters += listOf("arm64-v8a") } // S20 FE, A24 e todo celular atual são arm64
             signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
@@ -67,7 +69,14 @@ android {
         compose = true
         buildConfig = true
     }
-    packaging { resources.excludes += listOf("META-INF/*.md", "META-INF/LICENSE*", "META-INF/NOTICE*") }
+    // org/bouncycastle/pqc: tabelas da criptografia pós-quântica do BouncyCastle (vem com o PdfBox), que o app não usa.
+    // O resolvedor do dnsjava para o Java 18+ (InetAddressResolverProvider) não existe no Android.
+    packaging {
+        resources.excludes += listOf(
+            "META-INF/*.md", "META-INF/LICENSE*", "META-INF/NOTICE*", "org/bouncycastle/pqc/**",
+            "META-INF/services/java.net.spi.InetAddressResolverProvider",
+        )
+    }
 }
 
 kotlin { jvmToolchain(17) }
