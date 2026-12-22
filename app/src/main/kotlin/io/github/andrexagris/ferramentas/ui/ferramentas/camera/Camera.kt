@@ -1,5 +1,10 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.camera
 
+import kotlin.math.hypot
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import io.github.andrexagris.ferramentas.logica.Ponto
+import io.github.andrexagris.ferramentas.logica.Documento
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -383,21 +388,78 @@ private fun realcar(b: Bitmap): Bitmap {
     return saida
 }
 
+/** Luminância reduzida (lado maior até 256 px) para achar a folha rápido. Devolve os cantos em pixels da foto. */
+private fun acharFolha(foto: Bitmap): List<Ponto>? {
+    val e = minOf(1f, 256f / maxOf(foto.width, foto.height))
+    val w = (foto.width * e).toInt().coerceAtLeast(8); val h = (foto.height * e).toInt().coerceAtLeast(8)
+    val px = IntArray(w * h).also { Bitmap.createScaledBitmap(foto, w, h, true).getPixels(it, 0, w, 0, 0, w, h) }
+    val lum = IntArray(w * h) { val c = px[it]; ((c shr 16 and 0xFF) * 299 + (c shr 8 and 0xFF) * 587 + (c and 0xFF) * 114) / 1000 }
+    return Documento.detectar(lum, w, h)?.map { Ponto(it.x / e, it.y / e) }
+}
+
+/** Recorta a folha pelos 4 cantos e endireita a perspectiva (lado maior até 2000 px). */
+private fun endireitar(foto: Bitmap, cantos: List<Ponto>): Bitmap {
+    val (l, a) = Documento.tamanho(cantos)
+    val e = minOf(1f, 2000f / maxOf(l, a))
+    val lw = (l * e).toInt().coerceAtLeast(1); val ah = (a * e).toInt().coerceAtLeast(1)
+    val src = Documento.ordenar(cantos).flatMap { listOf(it.x.toFloat(), it.y.toFloat()) }.toFloatArray()
+    val dst = floatArrayOf(0f, 0f, lw.toFloat(), 0f, lw.toFloat(), ah.toFloat(), 0f, ah.toFloat())
+    val m = Matrix().apply { setPolyToPoly(src, 0, dst, 0, 4) }
+    return Bitmap.createBitmap(lw, ah, Bitmap.Config.ARGB_8888).also { TelaAndroid(it).drawBitmap(foto, m, Paint(Paint.FILTER_BITMAP_FLAG)) }
+}
+
 @Composable
 private fun ScannerDocumentos() {
     val c = LocalContext.current
     val controle = remember { ControleCamera() }
     val paginas = remember { mutableStateListOf<Bitmap>() }
     var processando by remember { mutableStateOf(false) }
+    // Foto à espera do ajuste dos cantos (em pixels da foto) antes de virar página.
+    var foto by remember { mutableStateOf<Bitmap?>(null) }
+    val cantos = remember { mutableStateListOf<Ponto>() }
+    var achou by remember { mutableStateOf(false) }
     val escopo = rememberCoroutineScope()
+    val atual = foto
+    if (atual != null) {
+        FtColuna {
+            AjusteCantos(atual, cantos)
+            FtNota(if (achou) "A folha foi encontrada. Arraste os cantos se precisar acertar." else "Não deu para achar a folha sozinho. Arraste os cantos até os da folha.")
+            FtBotoes {
+                OdBotao("Tirar de novo", { foto = null }, Modifier.weight(1f))
+                OdBotao("Adicionar página", {
+                    processando = true
+                    val pontos = cantos.toList()
+                    escopo.launch {
+                        paginas += withContext(Dispatchers.Default) { realcar(endireitar(atual, pontos)) }
+                        foto = null; processando = false
+                    }
+                }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, carregando = processando)
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f)) { VistaCamera(Modifier.fillMaxSize(), controle = controle, comCaptura = true) }
         FtColuna {
             FtBotoes {
                 OdBotao("Fotografar página", {
                     processando = true
-                    capturar(c, controle) { b -> escopo.launch { b?.let { paginas += withContext(Dispatchers.Default) { realcar(it) } }; processando = false } }
-                }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, carregando = processando)
+                    capturar(c, controle) { b ->
+                        escopo.launch {
+                            if (b != null) {
+                                val achados = withContext(Dispatchers.Default) { acharFolha(b) }
+                                achou = achados != null
+                                cantos.clear()
+                                cantos += achados ?: run {
+                                    val mx = b.width * 0.1; val my = b.height * 0.1
+                                    listOf(Ponto(mx, my), Ponto(b.width - mx, my), Ponto(b.width - mx, b.height - my), Ponto(mx, b.height - my))
+                                }
+                                foto = b
+                            }
+                            processando = false
+                        }
+                    }
+                }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, carregando = processando, navega = true)
                 OdBotao("Gerar PDF (${paginas.size})", {
                     compartilharArquivo(c, "documento-${System.currentTimeMillis()}.pdf", "application/pdf") { f ->
                         val pdf = PdfDocument()
@@ -418,7 +480,41 @@ private fun ScannerDocumentos() {
                 }
                 OdBotao("Descartar páginas", { paginas.clear() }, Modifier.fillMaxWidth())
             }
-            FtNota("Fotografe o documento de cima, sobre um fundo escuro e com boa luz. O PDF sai em tamanho A4, uma foto por página.")
+            FtNota("Fotografe o documento de cima, sobre um fundo escuro e com boa luz. Depois de cada foto, confira os cantos da folha: a página sai recortada e endireitada, e o PDF sai em tamanho A4, uma folha por página.")
+        }
+    }
+}
+
+/** Foto com os 4 cantos arrastáveis (toque perto de um canto e arraste). cantos em pixels da foto. */
+@Composable
+private fun AjusteCantos(foto: Bitmap, cantos: androidx.compose.runtime.snapshots.SnapshotStateList<Ponto>) {
+    val cor = OdTema.cores.primaria.cor
+    val alcance = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.toPx() }
+    Box(Modifier.fillMaxWidth().aspectRatio(foto.width.toFloat() / foto.height)) {
+        Image(foto.asImageBitmap(), "Foto da página", Modifier.fillMaxSize())
+        Canvas(Modifier.fillMaxSize().pointerInput(foto) {
+            var arrastando = -1
+            detectDragGestures(
+                onDragStart = { o ->
+                    val e = size.width.toFloat() / foto.width
+                    arrastando = cantos.indices.minByOrNull { val p = cantos[it]; hypot(p.x * e - o.x, p.y * e - o.y) }
+                        ?.takeIf { val p = cantos[it]; hypot(p.x * e - o.x, p.y * e - o.y) <= alcance } ?: -1
+                },
+                onDragEnd = { arrastando = -1 },
+            ) { mudanca, d ->
+                if (arrastando < 0) return@detectDragGestures
+                mudanca.consume()
+                val e = size.width.toFloat() / foto.width
+                val p = cantos[arrastando]
+                cantos[arrastando] = Ponto((p.x + d.x / e).coerceIn(0.0, foto.width.toDouble()), (p.y + d.y / e).coerceIn(0.0, foto.height.toDouble()))
+            }
+        }) {
+            val e = size.width / foto.width
+            val pts = cantos.map { Offset((it.x * e).toFloat(), (it.y * e).toFloat()) }
+            if (pts.size == 4) {
+                for (i in 0 until 4) drawLine(cor, pts[i], pts[(i + 1) % 4], strokeWidth = 3.dp.toPx())
+                pts.forEach { drawCircle(cor, 12.dp.toPx(), it, style = Stroke(3.dp.toPx())) }
+            }
         }
     }
 }
