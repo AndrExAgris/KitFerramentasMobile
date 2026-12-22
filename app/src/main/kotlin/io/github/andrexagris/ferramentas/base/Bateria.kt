@@ -65,24 +65,43 @@ fun rememberBateria(): State<EstadoBateria?> {
     return produceState<EstadoBateria?>(null) { c.fluxoBateria().collect { value = it } }
 }
 
+/** Acima disto (em módulo) o valor bruto só pode estar em µA: nenhum celular passa de 20 A. */
+private const val LIMITE_MICRO = 20_000
+
 /**
- * Corrente da bateria em mA, positiva entrando (carregando) e negativa saindo.
- * O Android define CURRENT_NOW em µA com positivo entrando, mas muitos fabricantes (Samsung incluída)
- * devolvem mA e/ou o sinal invertido. Aqui: valores acima de 20 000 em módulo são µA (nenhum celular
- * consome 20 A); o sinal é corrigido pelo estado de carga quando dá para saber.
+ * Converte o CURRENT_NOW bruto em mA, positivo entrando (carregando) e negativo saindo.
+ * O Android define µA com positivo entrando, mas muitos fabricantes (Samsung incluída) devolvem mA e/ou o sinal
+ * invertido. microAmperes: o aparelho já mostrou um valor que só pode ser µA; sem isso, valores baixos (consumo em
+ * standby, menos de 20 mA) seriam lidos como mA e sairiam mil vezes maiores. O sinal é corrigido pelo estado de carga.
+ */
+fun correnteEmMa(bruto: Int, microAmperes: Boolean, status: Int?): Float? {
+    if (bruto == Int.MIN_VALUE || bruto == 0) return null
+    var ma = if (microAmperes || abs(bruto) > LIMITE_MICRO) bruto / 1000f else bruto.toFloat()
+    val carregando = status == BatteryManager.BATTERY_STATUS_CHARGING
+    val descarregando = status == BatteryManager.BATTERY_STATUS_DISCHARGING || status == BatteryManager.BATTERY_STATUS_NOT_CHARGING
+    if ((carregando && ma < 0) || (descarregando && ma > 0)) ma = -ma
+    return ma
+}
+
+@Volatile private var correnteEmMicro: Boolean? = null
+
+/**
+ * Corrente da bateria em mA (veja [correnteEmMa]). A unidade do aparelho fica guardada (SharedPreferences, lida
+ * de forma síncrona a cada leitura) assim que aparece um valor que só pode ser µA.
  */
 fun Context.correnteMa(estado: EstadoBateria? = estadoBateriaAgora()): Float? {
     val bm = getSystemService(BatteryManager::class.java)
     val bruto = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
-    if (bruto == Int.MIN_VALUE || bruto == 0) return null
-    var ma = if (abs(bruto) > 20_000) bruto / 1000f else bruto.toFloat()
-    if (estado != null) {
-        val carregando = estado.status == BatteryManager.BATTERY_STATUS_CHARGING
-        val descarregando = estado.status == BatteryManager.BATTERY_STATUS_DISCHARGING || estado.status == BatteryManager.BATTERY_STATUS_NOT_CHARGING
-        if ((carregando && ma < 0) || (descarregando && ma > 0)) ma = -ma
+    val prefs = getSharedPreferences("bateria", Context.MODE_PRIVATE)
+    val micro = correnteEmMicro ?: prefs.getBoolean(CHAVE_MICRO, false).also { correnteEmMicro = it }
+    if (!micro && bruto != Int.MIN_VALUE && abs(bruto) > LIMITE_MICRO) {
+        correnteEmMicro = true
+        prefs.edit().putBoolean(CHAVE_MICRO, true).apply()
     }
-    return ma
+    return correnteEmMa(bruto, correnteEmMicro == true, estado?.status)
 }
+
+private const val CHAVE_MICRO = "corrente_em_microamperes"
 
 /** Carga restante em mAh (CHARGE_COUNTER, que o Android define em µAh; alguns devolvem mAh). */
 fun Context.cargaMah(): Float? {

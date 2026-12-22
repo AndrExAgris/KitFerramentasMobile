@@ -23,6 +23,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -232,7 +234,7 @@ private fun AltimetroBarometrico() {
 
 @Composable
 private fun DuplaFrequencia() {
-    val gps = rememberGps(usarRede = false)
+    val gps = rememberGps()
     val sats = gps.satelites
     val l5 = sats.filter { it.freqMhz != null && it.freqMhz < 1200 }
     FtColuna {
@@ -311,7 +313,7 @@ private fun VoltarAoPonto() {
     val c = LocalContext.current
     val banco = remember { BancoDados.de(c).itens() }
     val pontos by produceState(emptyList<ItemSalvo>()) { banco.observar(Tipos.PONTO).collect { value = it } }
-    val gps = rememberGps(usarRede = false)
+    val gps = rememberGps()
     val local = gps.posicao
     val (az, _) = rememberAzimute()
     var alvo by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -351,12 +353,12 @@ private fun VoltarAoPonto() {
 
 @Composable
 private fun Velocimetro() {
-    val gps = rememberGps(500, usarRede = false)
+    val gps = rememberGps()
     val local = gps.posicao
-    var maxima by remember { mutableStateOf(0f) }
-    var distancia by remember { mutableStateOf(0.0) }
-    var anterior by remember { mutableStateOf<Location?>(null) }
-    val inicio = remember { System.currentTimeMillis() }
+    var maxima by rememberSaveable { mutableFloatStateOf(0f) }
+    var distancia by rememberSaveable { mutableDoubleStateOf(0.0) }
+    var anterior by rememberSaveable { mutableStateOf<Location?>(null) }
+    val inicio = rememberSaveable { System.currentTimeMillis() }
     io.github.andrexagris.ferramentas.base.ManterTelaLigada()
     LaunchedEffect(local) {
         val l = local ?: return@LaunchedEffect
@@ -377,7 +379,7 @@ private fun Velocimetro() {
 
 @Composable
 private fun MedidorArea() {
-    val gps = rememberGps(usarRede = false)
+    val gps = rememberGps()
     val local = gps.posicao
     val pontos = remember { mutableStateListOf<Pair<Double, Double>>() }
     // Área pela fórmula do laço (shoelace) numa projeção local em metros.
@@ -418,13 +420,12 @@ private fun Trajeto() {
     val c = LocalContext.current
     val tarefa by ServicoMedicao.estadoAtual.collectAsState()
     val t = tarefa as? TarefaMedicao.Trajeto
-    var gravando by rememberSaveable { mutableStateOf(false) }
+    val rodando by ServicoMedicao.rodando.collectAsState()
     val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
-    val gps = rememberGps(usarRede = false)
+    val gps = rememberGps()
     FtColuna {
         if (gps.posicao == null || (t != null && t.pontos.isEmpty())) FtEstadoGps(gps)
-        FtBotaoMedir(gravando && t != null, { liga ->
-            gravando = liga
+        FtBotaoMedir(rodando && t != null, { liga ->
             if (liga) comNotificacao { ServicoMedicao.iniciar(c, ServicoMedicao.ACAO_TRAJETO) } else ServicoMedicao.parar(c)
         }, iniciar = "Gravar trajeto")
         if (t != null) {

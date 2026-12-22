@@ -87,9 +87,11 @@ private fun SessaoNfc(instrucao: String, aoLer: (Tag) -> String?, conteudo: @Com
         }
         EstadoNfc.Ligado -> {}
     }
+    val principal = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     LeitorNfc { tag ->
         val msg = runCatching { aoLer(tag) }.getOrElse { "Falhou: ${it.message ?: it.javaClass.simpleName}. Segure a tag parada e tente de novo." }
-        if (msg != null) toasts.mostrar(msg, if (msg.startsWith("Falhou")) OdTipoToast.Erro else OdTipoToast.Sucesso)
+        // A leitura roda na thread do NFC; o toast mexe na lista da tela, então vai para a thread principal.
+        if (msg != null) principal.post { toasts.mostrar(msg, if (msg.startsWith("Falhou")) OdTipoToast.Erro else OdTipoToast.Sucesso) }
     }
     FtColuna {
         OdEstadoRecurso(OdTipoEstado.Medindo, "Aproxime a tag", instrucao)

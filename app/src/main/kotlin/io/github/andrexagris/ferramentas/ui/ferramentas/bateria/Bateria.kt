@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -203,12 +204,6 @@ private fun TecnologiaSaude() {
     }
 }
 
-/** Medição da capacidade numa carga: soma a corrente que entra (mAh) e divide pelos pontos de nível que subiram. */
-private class MedicaoCarga(val nivel0: Float) {
-    val inicio = SystemClock.elapsedRealtime()
-    var mah by mutableFloatStateOf(0f)
-}
-
 @Composable
 private fun CapacidadeEstimada() {
     val c = LocalContext.current
@@ -216,32 +211,37 @@ private fun CapacidadeEstimada() {
     val carga by produceState<Float?>(null) { while (true) { value = c.cargaMah(); delay(5000) } }
     var medida by rememberAjusteFloat(ChavesCapacidade.MEDIDA_MAH, 0f)
     var quando by rememberAjusteTexto(ChavesCapacidade.MEDIDA_QUANDO, "")
-    var medicao by remember { mutableStateOf<MedicaoCarga?>(null) }
+    // Medição da capacidade numa carga: soma a corrente que entra (mAh) e divide pelos pontos de nível que subiram.
+    // Guardada com rememberSaveable para não se perder ao girar a tela. inicio = 0: sem medição.
+    var inicio by rememberSaveable { mutableLongStateOf(0L) }
+    var nivel0 by rememberSaveable { mutableFloatStateOf(0f) }
+    var mah by rememberSaveable { mutableFloatStateOf(0f) }
+    val medindo = inicio > 0
+    fun encerrar() { inicio = 0L; mah = 0f }
     val toasts = LocalToasts.current
     val b = e ?: return
     val m = modeloBateria()
-    val med = medicao
-    if (med != null) {
+    if (medindo) {
         io.github.andrexagris.ferramentas.base.ManterTelaLigada()
-        LaunchedEffect(med) {
+        LaunchedEffect(inicio) {
             var anterior = SystemClock.elapsedRealtime()
             while (true) {
                 delay(1000)
                 val agora = SystemClock.elapsedRealtime()
-                c.correnteMa()?.takeIf { it > 0 }?.let { med.mah += it * (agora - anterior) / 3_600_000f }
+                c.correnteMa()?.takeIf { it > 0 }?.let { mah += it * (agora - anterior) / 3_600_000f }
                 anterior = agora
             }
         }
-        LaunchedEffect(b.carregando) { if (!b.carregando) { medicao = null; toasts.mostrar("Medição interrompida: o carregador foi desligado.") } }
+        LaunchedEffect(b.carregando) { if (!b.carregando) { encerrar(); toasts.mostrar("Medição interrompida: o carregador foi desligado.") } }
     }
-    val subiu = med?.let { b.nivel - it.nivel0 } ?: 0f
-    val estimativa = if (med != null && subiu >= 10f) med.mah / subiu * 100f else null
+    val subiu = if (medindo) b.nivel - nivel0 else 0f
+    val estimativa = if (medindo && subiu >= 10f) mah / subiu * 100f else null
     FtColuna {
         FtPainel(titulo = "Capacidade medida numa carga") {
             when {
-                med != null -> {
+                medindo -> {
                     OdLeitura(estimativa?.let { odFormatar(it.toDouble(), 0) } ?: "Medindo…", unidade = if (estimativa != null) "mAh (estimativa)" else null, tamanho = OdTamanhoLeitura.Destaque)
-                    Text("Subiu ${num(subiu, 0)} pontos de nível e entraram ${num(med.mah, 0)} mAh em ${formatarDuracao(SystemClock.elapsedRealtime() - med.inicio)}." +
+                    Text("Subiu ${num(subiu, 0)} pontos de nível e entraram ${num(mah, 0)} mAh em ${formatarDuracao(SystemClock.elapsedRealtime() - inicio)}." +
                         if (estimativa == null) " O resultado aparece depois de 10 pontos; quanto mais a carga subir, mais preciso." else "",
                         style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
                 }
@@ -254,15 +254,15 @@ private fun CapacidadeEstimada() {
             }
         }
         when {
-            med != null -> FtBotoes {
+            medindo -> FtBotoes {
                 OdBotao("Salvar resultado", {
-                    estimativa?.let { medida = it; quando = System.currentTimeMillis().toString(); medicao = null; toasts.mostrar("Capacidade salva.") }
+                    estimativa?.let { medida = it; quando = System.currentTimeMillis().toString(); encerrar(); toasts.mostrar("Capacidade salva.") }
                 }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, habilitado = estimativa != null)
-                OdBotao("Cancelar", { medicao = null }, Modifier.weight(1f))
+                OdBotao("Cancelar", { encerrar() }, Modifier.weight(1f))
             }
             !b.carregando -> OdEstadoRecurso(OdTipoEstado.Indisponivel, "Conecte o carregador", "Para medir, carregue com a bateria abaixo de 50% e deixe esta tela aberta até passar de 80%.")
             !c.temCorrente() -> OdEstadoRecurso(OdTipoEstado.Indisponivel, "Corrente indisponível", "Este aparelho não informa a corrente da bateria, então não dá para medir a capacidade.")
-            else -> OdBotao("Medir nesta carga", { medicao = MedicaoCarga(b.nivel) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar)
+            else -> OdBotao("Medir nesta carga", { nivel0 = b.nivel; mah = 0f; inicio = SystemClock.elapsedRealtime() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar)
         }
         FtNota("A medição soma a corrente que entra na bateria e divide pela subida do nível. Com uma subida de 30 pontos ou mais (por exemplo, de 30% a 80%) o erro fica em poucos por cento. A tela fica ligada durante a medição.")
         FtInfos("Contador de carga do sistema", listOf(

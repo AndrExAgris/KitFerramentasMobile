@@ -27,6 +27,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
@@ -197,6 +198,14 @@ fun FtAvisoVolume(ativo: Boolean = true) {
         value = false
     }
     if (zerado) FtNota("O volume de mídia está no zero. Aumente pelos botões de volume para ouvir o som.")
+}
+
+/** Aviso enquanto o microfone está em uso por outro app ou numa ligação; a medição volta sozinha. */
+@Composable
+fun FtAvisoMicrofone() {
+    val ocupado by io.github.andrexagris.ferramentas.base.microfoneOcupado.collectAsState()
+    if (ocupado) io.github.andrexagris.opendesign.OdEstadoRecurso(io.github.andrexagris.opendesign.OdTipoEstado.Indisponivel, "Microfone ocupado",
+        "Outro app ou uma ligação está usando o microfone. A medição volta sozinha quando ele for liberado.")
 }
 
 /**

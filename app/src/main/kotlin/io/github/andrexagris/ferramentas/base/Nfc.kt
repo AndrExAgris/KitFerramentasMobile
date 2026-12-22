@@ -14,8 +14,11 @@ enum class EstadoNfc { SemNfc, Desligado, Ligado }
 
 @Composable
 fun estadoNfc(): EstadoNfc {
-    val a = NfcAdapter.getDefaultAdapter(LocalContext.current)
-    return when { a == null -> EstadoNfc.SemNfc; !a.isEnabled -> EstadoNfc.Desligado; else -> EstadoNfc.Ligado }
+    val c = LocalContext.current
+    return rememberEstadoDoSistema(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED) {
+        val a = NfcAdapter.getDefaultAdapter(c)
+        when { a == null -> EstadoNfc.SemNfc; !a.isEnabled -> EstadoNfc.Desligado; else -> EstadoNfc.Ligado }
+    }
 }
 
 /**

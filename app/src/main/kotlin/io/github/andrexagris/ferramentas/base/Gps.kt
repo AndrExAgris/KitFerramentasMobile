@@ -62,14 +62,12 @@ class EstadoGps(
 }
 
 /**
- * Liga o GPS (pelo MotorGps compartilhado) enquanto a tela estiver aberta. Se o app já estava coletando em
- * segundo plano, a busca já começou antes e os satélites aparecem na hora. Os parâmetros ficaram por
- * compatibilidade: o motor lê a cada 1 s e pede também a posição aproximada pela rede.
- * Exige a permissão de localização (a ferramenta passa pela PortaPermissoes antes).
+ * Liga o GPS (pelo MotorGps compartilhado, que lê a cada 1 s e pede também a posição aproximada pela rede)
+ * enquanto a tela estiver aberta. Se o app já estava coletando em segundo plano, a busca já começou antes e os
+ * satélites aparecem na hora. Exige a permissão de localização (a ferramenta passa pela PortaPermissoes antes).
  */
-@Suppress("UNUSED_PARAMETER")
 @Composable
-fun rememberGps(intervaloMs: Long = 1000, usarRede: Boolean = true): EstadoGps {
+fun rememberGps(): EstadoGps {
     val c = LocalContext.current
     val dono = remember { "tela-" + System.identityHashCode(Any()) }
     val relogio by produceState(Triple(SystemClock.elapsedRealtime(), c.localizacaoLigada(), true)) {

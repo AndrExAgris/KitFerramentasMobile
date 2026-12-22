@@ -109,6 +109,7 @@ object MotorGps : Motor() {
         runCatching { m.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_xtra_injection", null) }
         runCatching { m.registerGnssStatusCallback(c.mainExecutor, status) }
         val ok = runCatching { m.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, gps, Looper.getMainLooper()) }.isSuccess
+        if (!ok) { runCatching { m.unregisterGnssStatusCallback(status) }; return false }
         if (runCatching { m.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)) {
             aproximada.value = runCatching { m.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull()
             runCatching { m.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 0f, rede, Looper.getMainLooper()) }

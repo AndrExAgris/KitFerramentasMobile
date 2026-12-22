@@ -21,7 +21,7 @@ object Canais {
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannels(
             listOf(
-                NotificationChannel(ALERTAS, "Alertas", NotificationManager.IMPORTANCE_HIGH).apply { description = "Franquia de dados, hosts fora do ar, apps novos na rede e fim de testes" },
+                NotificationChannel(ALERTAS, "Alertas", NotificationManager.IMPORTANCE_HIGH).apply { description = "Hosts fora do ar, apps novos na rede e fim de testes" },
                 NotificationChannel(MEDICOES, "Medições em andamento", NotificationManager.IMPORTANCE_LOW).apply { description = "Testes e registros longos" },
                 NotificationChannel(VELOCIDADE, "Velocidade na barra", NotificationManager.IMPORTANCE_LOW).apply { description = "Velocidade da internet ao vivo"; setShowBadge(false) },
             ),
@@ -48,14 +48,16 @@ fun Context.notificar(id: Int, titulo: String, texto: String, canal: String = Ca
     getSystemService(NotificationManager::class.java).notify(id, n)
 }
 
+/** Avisos de app novo e de host usam faixas próprias (base + até 999), longe das notificações dos serviços. */
 object IdsNotificacao {
-    const val APP_NOVO = 120
-    const val HOST = 130
+    const val APP_NOVO = 1000
+    const val HOST = 2000
     const val SERVICO_MEDICAO = 200
     const val SERVICO_VELOCIDADE = 201
     const val SERVICO_VPN = 202
     const val SERVICO_COLETA = 203
-    const val TIMER = 210
+    const val FIM_STANDBY = 210
+    const val AVISO_SAUDE = 211
 }
 
 /** Tipo "uso especial" do serviço em primeiro plano: existe a partir do Android 14; no 13 o serviço fica sem tipo. */

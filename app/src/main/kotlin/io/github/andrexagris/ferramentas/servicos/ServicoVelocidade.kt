@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.servicos
 
+import io.github.andrexagris.ferramentas.base.localeBr
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -81,9 +82,9 @@ class ServicoVelocidade : Service() {
     private fun iconeTexto(bps: Double): Bitmap {
         val bits = bps * 8
         val (valor, unidade) = when {
-            bits >= 1e9 -> String.format("%.1f", bits / 1e9) to "Gb"
-            bits >= 1e6 -> (if (bits >= 1e7) "%.0f" else "%.1f").format(bits / 1e6) to "Mb"
-            else -> "%.0f".format(bits / 1e3) to "kb"
+            bits >= 1e9 -> String.format(localeBr, "%.1f", bits / 1e9) to "Gb"
+            bits >= 1e6 -> String.format(localeBr, if (bits >= 1e7) "%.0f" else "%.1f", bits / 1e6) to "Mb"
+            else -> String.format(localeBr, "%.0f", bits / 1e3) to "kb"
         }
         val lado = 96
         val bmp = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)

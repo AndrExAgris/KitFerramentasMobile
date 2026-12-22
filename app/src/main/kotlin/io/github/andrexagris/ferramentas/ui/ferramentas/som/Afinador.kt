@@ -106,6 +106,7 @@ internal fun Afinador() {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoMicrofone()
                 NivelMicrofone(nivel, Modifier.padding(horizontal = OdEspacos.e4).padding(top = OdEspacos.e3))
                 when (modo) {
                     ModoAfinador.Cromatico -> Cromatico(freq, la4.toDouble())

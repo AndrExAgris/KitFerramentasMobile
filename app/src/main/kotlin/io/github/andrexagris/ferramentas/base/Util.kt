@@ -79,8 +79,10 @@ fun ManterTelaLigada() {
 /** "1,2 MB", "834 kB", "3,40 GB" (base 1000, como o Android mostra). */
 fun formatarBytes(bytes: Long): String {
     if (bytes < 1000) return "$bytes B"
-    val exp = (ln(bytes.toDouble()) / ln(1000.0)).toInt().coerceAtMost(5)
-    val v = bytes / 1000.0.pow(exp)
+    var exp = (ln(bytes.toDouble()) / ln(1000.0)).toInt().coerceAtMost(5)
+    var v = bytes / 1000.0.pow(exp)
+    // 999 999 B arredondaria para "1000 kB": passa para a unidade seguinte.
+    if (v >= 999.5 && exp < 5) { exp++; v /= 1000 }
     val unidade = "kMGTP"[exp - 1] + "B"
     return String.format(localeBr, if (v >= 100) "%.0f %s" else if (v >= 10) "%.1f %s" else "%.2f %s", v, unidade)
 }
@@ -133,4 +135,25 @@ fun rememberAoRetomar(): Int {
     val vezes = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { vezes.intValue++ }
     return vezes.intValue
+}
+
+/**
+ * Lê um estado do sistema (NFC, Bluetooth, localização ligados) e lê de novo quando a tela volta para a frente
+ * ou quando o Android avisa, por uma das [acoes], que ele mudou. Assim, ligar o recurso pelas configurações
+ * rápidas ou pela tela de configurações aparece na hora.
+ */
+@Composable
+fun <T> rememberEstadoDoSistema(vararg acoes: String, ler: () -> T): T {
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val retomadas = rememberAoRetomar()
+    val mudancas = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    DisposableEffect(Unit) {
+        val receptor = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) { mudancas.intValue++ }
+        }
+        val filtro = android.content.IntentFilter().apply { acoes.forEach { addAction(it) } }
+        androidx.core.content.ContextCompat.registerReceiver(contexto, receptor, filtro, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { contexto.unregisterReceiver(receptor) }
+    }
+    return androidx.compose.runtime.remember(retomadas, mudancas.intValue) { ler() }
 }

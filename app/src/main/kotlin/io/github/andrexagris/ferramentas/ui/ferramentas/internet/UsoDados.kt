@@ -292,7 +292,7 @@ private fun LinhaApp(u: UsoAppDetalhado, t: Trafego, max: Float, corBaixado: Col
         },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3),
     ) {
-        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { IconeApp(ctx.iconeDoApp(u.pacote)) }
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { IconeApp(remember(u.pacote) { ctx.iconeDoApp(u.pacote) }) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
             Text(u.nome, style = OdTema.tipografia.ui, color = c.texto, maxLines = 1)
             val frac = (t.total / max).coerceIn(0.02f, 1f)

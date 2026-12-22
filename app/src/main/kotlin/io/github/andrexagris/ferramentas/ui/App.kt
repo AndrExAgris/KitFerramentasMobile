@@ -206,7 +206,7 @@ private fun ConfigSegundoPlano() {
             "Ligado em Corrente e potência. Toque para parar.", FtIcones.Bolt)
         if (!gps && !bateria) io.github.andrexagris.opendesign.OdLinhaConfig(
             "Com o app fechado: nada coleta",
-            descricao = "Para continuar com o app fechado, ligue a opção dentro da ferramenta (Status do GNSS, Coordenadas, Corrente e potência, Histórico da bateria, Tendência do tempo, Franquia, Monitor de hosts).",
+            descricao = "Para continuar com o app fechado, ligue a opção dentro da ferramenta (Status do GNSS, Coordenadas, Corrente e potência, Tendência do tempo pela pressão, Aviso de app novo usando rede, Monitor de disponibilidade de hosts).",
         )
     }
 }

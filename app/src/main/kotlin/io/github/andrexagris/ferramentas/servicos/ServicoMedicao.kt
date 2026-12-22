@@ -114,6 +114,7 @@ class ServicoMedicao : Service() {
 
     /** Uma tarefa por vez: iniciar outra encerra a anterior. */
     private fun encerrarTarefaAtual() {
+        emAndamento.value = false
         trabalho?.cancel(); trabalho = null
         ouvinteLocal?.let { getSystemService(LocationManager::class.java).removeUpdates(it) }
         ouvinteLocal = null
@@ -129,6 +130,7 @@ class ServicoMedicao : Service() {
 
     private fun primeiroPlano(texto: String, tipo: Int) {
         ServiceCompat.startForeground(this, IdsNotificacao.SERVICO_MEDICAO, notificacao(texto), tipo)
+        emAndamento.value = true
     }
 
     private fun atualizarNotificacao(texto: String) {
@@ -178,7 +180,7 @@ class ServicoMedicao : Service() {
             )
             estado.value = TarefaMedicao.Standby(inicio, duracaoMs, intervaloMs, leituras.toList(), r)
             getSystemService(android.app.NotificationManager::class.java).notify(
-                IdsNotificacao.SERVICO_MEDICAO + 1,
+                IdsNotificacao.FIM_STANDBY,
                 NotificationCompat.Builder(this@ServicoMedicao, Canais.ALERTAS).setSmallIcon(R.drawable.ic_notificacao)
                     .setContentTitle("Teste de standby concluído").setContentText("${num(r.porcentoHora, 2)} %/hora").setContentIntent(intentAbrirApp()).setAutoCancel(true).build(),
             )
@@ -204,7 +206,7 @@ class ServicoMedicao : Service() {
                 })
             },
             aviso = { titulo, texto ->
-                getSystemService(android.app.NotificationManager::class.java).notify(IdsNotificacao.SERVICO_MEDICAO + 2,
+                getSystemService(android.app.NotificationManager::class.java).notify(IdsNotificacao.AVISO_SAUDE,
                     NotificationCompat.Builder(this, Canais.ALERTAS).setSmallIcon(R.drawable.ic_notificacao).setContentTitle(titulo).setContentText(texto)
                         .setContentIntent(intentAbrirApp()).setAutoCancel(true).build())
             },
@@ -220,7 +222,7 @@ class ServicoMedicao : Service() {
                     io.github.andrexagris.ferramentas.dados.Ajustes.definirFloat(c, io.github.andrexagris.ferramentas.base.ChavesCapacidade.MEDIDA_MAH, r.capacidadeMah)
                     io.github.andrexagris.ferramentas.dados.Ajustes.definirTexto(c, io.github.andrexagris.ferramentas.base.ChavesCapacidade.MEDIDA_QUANDO, System.currentTimeMillis().toString())
                 }
-                getSystemService(android.app.NotificationManager::class.java).notify(IdsNotificacao.SERVICO_MEDICAO + 2,
+                getSystemService(android.app.NotificationManager::class.java).notify(IdsNotificacao.AVISO_SAUDE,
                     NotificationCompat.Builder(this, Canais.ALERTAS).setSmallIcon(R.drawable.ic_notificacao)
                         .setContentTitle(if (r != null) "Teste de saúde concluído" else "Teste de saúde interrompido")
                         .setContentText(r?.saudePct?.let { "Saúde estimada: ${num(it, 0)}%" } ?: r?.let { "Capacidade: ${num(it.capacidadeMah, 0)} mAh" } ?: erro)
@@ -248,7 +250,7 @@ class ServicoMedicao : Service() {
             atualizarNotificacao("Trajeto: ${num(soma / 1000, 2)} km")
         }
         ouvinteLocal = o
-        lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, o, Looper.getMainLooper())
+        runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, o, Looper.getMainLooper()) }.onFailure { pararServico() }
     }
 
     @SuppressLint("MissingPermission")
@@ -261,7 +263,7 @@ class ServicoMedicao : Service() {
         var ultima: Location? = null
         val o = LocationListener { ultima = it }
         ouvinteLocal = o
-        lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 0f, o, Looper.getMainLooper())
+        runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 0f, o, Looper.getMainLooper()) }
         val tm = getSystemService(TelephonyManager::class.java)
         trabalho = escopo.launch {
             while (isActive) {
@@ -288,6 +290,7 @@ class ServicoMedicao : Service() {
     }
 
     override fun onDestroy() {
+        emAndamento.value = false
         ouvinteLocal?.let { getSystemService(LocationManager::class.java).removeUpdates(it) }
         travaCpu?.let { if (it.isHeld) it.release() }
         escopo.cancel()
@@ -306,6 +309,10 @@ class ServicoMedicao : Service() {
 
         val estado = MutableStateFlow<TarefaMedicao>(TarefaMedicao.Nenhuma)
         val estadoAtual: StateFlow<TarefaMedicao> get() = estado
+
+        /** Se a tarefa de [estado] ainda está rodando (o estado fica com o resultado depois de parar). */
+        private val emAndamento = MutableStateFlow(false)
+        val rodando: StateFlow<Boolean> get() = emAndamento
 
         fun iniciar(c: Context, acao: String, duracaoMs: Long? = null, intervaloMs: Long? = null, fabricaMah: Int? = null) {
             c.startForegroundService(Intent(c, ServicoMedicao::class.java).setAction(acao).apply {

@@ -126,6 +126,7 @@ private fun Decibelimetro() {
     val leq = if (n > 0) 10 * log10(energia / n) else 0.0
     val estado = when { nivel < 40 -> "Silencioso"; nivel < 60 -> "Conversa"; nivel < 80 -> "Barulhento"; nivel < 90 -> "Muito barulhento"; else -> "Prejudicial com o tempo" }
     FtColuna {
+        io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoMicrofone()
         OdInstrumento(estado, nivel < 80, leitura = { OdLeitura(odFormatar(nivel, 0), unidade = "dB($ponderacao)", largura = 4, tamanho = OdTamanhoLeitura.Destaque) }) {
             OdEscalaArco(nivel.toFloat().coerceIn(20f, 120f), 20f, 120f, faixas = listOf(OdFaixa(20f, 80f, OdTipoFaixa.Ok), OdFaixa(80f, 90f, OdTipoFaixa.Atencao), OdFaixa(90f, 120f, OdTipoFaixa.Perigo)))
         }
@@ -206,6 +207,7 @@ private fun Espectro() {
     val picos = remember(esp, fMin, fMax) { picosPrincipais(esp, tamanho, fMin, fMax) }
     val pico = picos.firstOrNull()
     FtColuna {
+        io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoMicrofone()
         FtPainel(titulo = if (pausado) "Frequência mais forte (pausado)" else "Frequência mais forte") {
             OdLeitura(pico?.let { num(it.first, 0) } ?: "—", unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque)
             OdLeitura(pico?.let { notaDe(it.first).let { n -> "${n.nome}${n.oitava}" } } ?: "—", unidade = "nota mais próxima")
@@ -298,6 +300,7 @@ private fun CronometroAcustico() {
         }
     }
     FtColuna {
+        io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoMicrofone()
         FtPainel(titulo = when { armado && inicio == null -> "Esperando o primeiro som"; armado -> "Esperando o segundo som"; else -> "Tempo entre os sons" }) {
             OdLeitura(resultado?.let { formatarCronometro(it).replace(",", ",") + "" } ?: "—", tamanho = OdTamanhoLeitura.Destaque)
             if (resultado != null) OdLeitura(num(resultado!!.toDouble(), 0), unidade = "ms")
@@ -376,6 +379,7 @@ private fun DetectorBpm() {
         }
     }
     FtColuna {
+        io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoMicrofone()
         FtPainel(titulo = "Andamento") { OdLeitura(bpm?.let { num(it, 0) } ?: "—", unidade = "BPM", tamanho = OdTamanhoLeitura.Destaque) }
         FtBotaoMedir(ouvindo, { ouvindo = it; if (it) bpm = null }, iniciar = "Ouvir música")
         FtNota("Deixe o celular perto do som por uns 10 segundos. Funciona melhor com batida marcada; às vezes acha a metade ou o dobro do andamento.")

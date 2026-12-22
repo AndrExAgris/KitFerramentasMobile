@@ -162,7 +162,7 @@ private fun segurancaAtual(t: Int): String = when (t) {
     else -> "Outra"
 }
 
-/** Varredura de redes Wi-Fi (o Android limita a 4 a cada 2 minutos). */
+/** Varredura de redes Wi-Fi (o Android limita a 4 a cada 2 minutos). A tela pede a busca com a localização ligada. */
 @SuppressLint("MissingPermission")
 @Composable
 fun rememberVarreduraWifi(): Pair<List<ScanResult>, () -> Boolean> {
@@ -174,7 +174,6 @@ fun rememberVarreduraWifi(): Pair<List<ScanResult>, () -> Boolean> {
             override fun onReceive(ctx: Context, i: Intent) { resultados = runCatching { wm.scanResults }.getOrDefault(emptyList()) }
         }
         c.registerReceiver(r, IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION))
-        @Suppress("DEPRECATION") wm.startScan()
         onDispose { c.unregisterReceiver(r) }
     }
     @Suppress("DEPRECATION")
@@ -188,7 +187,9 @@ private fun RedesProximas() {
     val toasts = io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts.current
     val daBanda = redes.filter { bandaDe(it.frequency) == banda }.sortedByDescending { it.level }
     val c = LocalContext.current
-    if (!c.localizacaoLigada()) { AvisoLocalizacaoDesligada("Sem a localização do aparelho, o Android não entrega a lista de redes Wi-Fi para apps."); return }
+    val localLigada = io.github.andrexagris.ferramentas.base.rememberEstadoDoSistema(android.location.LocationManager.MODE_CHANGED_ACTION) { c.localizacaoLigada() }
+    LaunchedEffect(localLigada) { if (localLigada) varrer() }
+    if (!localLigada) { AvisoLocalizacaoDesligada("Sem a localização do aparelho, o Android não entrega a lista de redes Wi-Fi para apps."); return }
     FtColuna {
         OdSegmentado(listOf("2,4 GHz" to "2,4 GHz", "5 GHz" to "5 GHz", "6 GHz" to "6 GHz"), banda, { banda = it })
         FtPainel(titulo = "Canais") { GraficoCanais(daBanda, banda) }
@@ -240,8 +241,11 @@ private fun GraficoCanais(redes: List<ScanResult>, banda: String) {
 
 @Composable
 private fun MelhorCanal() {
-    val (redes, _) = rememberVarreduraWifi()
-    if (!LocalContext.current.localizacaoLigada()) { AvisoLocalizacaoDesligada("Sem a localização do aparelho, o Android não entrega a lista de redes Wi-Fi para apps."); return }
+    val (redes, varrer) = rememberVarreduraWifi()
+    val c = LocalContext.current
+    val localLigada = io.github.andrexagris.ferramentas.base.rememberEstadoDoSistema(android.location.LocationManager.MODE_CHANGED_ACTION) { c.localizacaoLigada() }
+    LaunchedEffect(localLigada) { if (localLigada) varrer() }
+    if (!localLigada) { AvisoLocalizacaoDesligada("Sem a localização do aparelho, o Android não entrega a lista de redes Wi-Fi para apps."); return }
     // 2,4 GHz: só 1, 6 e 11 não se sobrepõem. Pontuação = soma da potência (mW) das redes que invadem ±20 MHz.
     val pontos24 = listOf(1, 6, 11).associateWith { ch ->
         val f = 2407 + ch * 5

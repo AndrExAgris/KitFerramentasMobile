@@ -17,6 +17,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -109,7 +111,7 @@ private fun Cronometro() {
     var acumulado by rememberSaveable { mutableLongStateOf(0L) }
     var rodando by rememberSaveable { mutableStateOf(false) }
     var agora by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    val voltas = remember { mutableStateListOf<Long>() }
+    val voltas = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf<Long>() }
     LaunchedEffect(rodando) { while (rodando) { agora = SystemClock.elapsedRealtime(); delay(31) } }
     val tempo = acumulado + if (rodando) agora - inicio else 0
     FtPainel { OdLeitura(formatarCronometro(tempo), tamanho = OdTamanhoLeitura.Destaque) }

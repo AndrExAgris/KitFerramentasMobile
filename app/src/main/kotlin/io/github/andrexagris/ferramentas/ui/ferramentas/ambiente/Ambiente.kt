@@ -289,9 +289,10 @@ private fun TendenciaTempo() {
     val c = LocalContext.current
     var ativo by rememberAjusteBool(ChavesPeriodicas.HISTORICO_PRESSAO, false)
     val amostras by produceState(emptyList<Amostra>()) { BancoDados.de(c).amostras().observar(Series.PRESSAO, System.currentTimeMillis() - 48L * 3600 * 1000).collect { value = it } }
-    val ultima = amostras.lastOrNull()
-    val ha3h = amostras.lastOrNull { it.tempo <= System.currentTimeMillis() - 3 * 3600 * 1000 }
-    val delta = if (ultima != null && ha3h != null) (ultima.v1 ?: Double.NaN) - (ha3h.v1 ?: Double.NaN) else null
+    val comValor = amostras.filter { it.v1 != null }
+    val ultima = comValor.lastOrNull()?.v1
+    val ha3h = comValor.lastOrNull { it.tempo <= System.currentTimeMillis() - 3 * 3600 * 1000 }?.v1
+    val delta = if (ultima != null && ha3h != null) ultima - ha3h else null
     val previsao = when { delta == null -> "Precisa de 3 horas de histórico"; delta > 1.6 -> "Tempo melhorando"; delta < -1.6 -> "Tempo piorando: chance de chuva"; else -> "Tempo estável" }
     FtColuna {
         OdGrupoConfig(null) { OdLinhaInterruptor("Registrar a pressão", ativo, { ativo = it; TrabalhoPeriodico.agendar(c) }, "Uma leitura a cada 15 minutos") }

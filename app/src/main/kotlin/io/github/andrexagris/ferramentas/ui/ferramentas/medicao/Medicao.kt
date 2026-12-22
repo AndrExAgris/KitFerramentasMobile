@@ -308,10 +308,11 @@ private fun TrenaProfundidade() {
         val thread = HandlerThread("profundidade").apply { start() }
         val h = Handler(thread.looper)
         var dispositivo: CameraDevice? = null
+        var leitorAberto: ImageReader? = null
         runCatching {
             val id = cm.cameraIdList.first { cm.getCameraCharacteristics(it).get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_DEPTH_OUTPUT) == true }
             val tam = cm.getCameraCharacteristics(id).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)!!.getOutputSizes(ImageFormat.DEPTH16).first()
-            val leitor = ImageReader.newInstance(tam.width, tam.height, ImageFormat.DEPTH16, 2)
+            val leitor = ImageReader.newInstance(tam.width, tam.height, ImageFormat.DEPTH16, 2).also { leitorAberto = it }
             leitor.setOnImageAvailableListener({ r ->
                 r.acquireLatestImage()?.use { img ->
                     val p = img.planes[0]; val buf = p.buffer.asShortBuffer()
@@ -335,7 +336,7 @@ private fun TrenaProfundidade() {
                 override fun onError(d: CameraDevice, e: Int) { erro = "Erro $e na câmera de profundidade."; d.close() }
             }, h)
         }.onFailure { erro = "Não foi possível abrir a câmera de profundidade." }
-        onDispose { dispositivo?.close(); thread.quitSafely() }
+        onDispose { dispositivo?.close(); leitorAberto?.close(); thread.quitSafely() }
     }
     FtColuna {
         erro?.let { OdEstadoRecurso(OdTipoEstado.Indisponivel, "Falhou", it) }

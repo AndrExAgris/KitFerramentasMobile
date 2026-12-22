@@ -182,10 +182,9 @@ private fun LogCelular() {
     val tarefa by ServicoMedicao.estadoAtual.collectAsState()
     val log = tarefa as? TarefaMedicao.LogCelular
     val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
-    var gravando by remember { mutableStateOf(false) }
+    val rodando by ServicoMedicao.rodando.collectAsState()
     FtColuna {
-        FtBotaoMedir(gravando && log != null, { liga ->
-            gravando = liga
+        FtBotaoMedir(rodando && log != null, { liga ->
             if (liga) comNotificacao { ServicoMedicao.iniciar(c, ServicoMedicao.ACAO_LOG_CELULAR) } else ServicoMedicao.parar(c)
         }, iniciar = "Iniciar registro")
         if (log != null) {
@@ -234,11 +233,11 @@ fun rememberScanBle(ativo: Boolean): Map<String, AparelhoBle> {
 }
 
 @Composable
-private fun PedirLigarBluetooth(): Boolean {
+private fun bluetoothLigado(): Boolean {
     val c = LocalContext.current
     val adaptador = c.getSystemService(BluetoothManager::class.java)?.adapter
-    var ligado by remember { mutableStateOf(adaptador?.isEnabled == true) }
-    val ligar = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { ligado = adaptador?.isEnabled == true }
+    val ligado = io.github.andrexagris.ferramentas.base.rememberEstadoDoSistema(BluetoothAdapter.ACTION_STATE_CHANGED) { adaptador?.isEnabled == true }
+    val ligar = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     if (!ligado) OdEstadoRecurso(OdTipoEstado.Indisponivel, "Bluetooth desligado", "Ligue o Bluetooth para procurar aparelhos.", acao = "Ligar Bluetooth", aoAgir = {
         ligar.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
     })
@@ -254,7 +253,7 @@ private fun nomeFabricante(id: Int?): String? = when (id) {
 
 @Composable
 private fun ScannerBle() {
-    if (!PedirLigarBluetooth()) return
+    if (!bluetoothLigado()) return
     val aparelhos = rememberScanBle(true)
     val agora by produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }
     val lista = aparelhos.values.filter { agora - it.visto < 30_000 }.sortedByDescending { it.rssi }
@@ -273,7 +272,7 @@ private fun ScannerBle() {
 
 @Composable
 private fun AcharDispositivo() {
-    if (!PedirLigarBluetooth()) return
+    if (!bluetoothLigado()) return
     val aparelhos = rememberScanBle(true)
     var alvo by rememberSaveable { mutableStateOf<String?>(null) }
     var som by rememberSaveable { mutableStateOf(true) }
@@ -313,7 +312,7 @@ private fun AcharDispositivo() {
 private fun InfoBluetooth() {
     val c = LocalContext.current
     val adaptador = remember { c.getSystemService(BluetoothManager::class.java)?.adapter }
-    if (!PedirLigarBluetooth()) return
+    if (!bluetoothLigado()) return
     val pareados = remember { adaptador?.bondedDevices?.toList().orEmpty() }
     FtColuna {
         FtInfos("Adaptador", listOf(

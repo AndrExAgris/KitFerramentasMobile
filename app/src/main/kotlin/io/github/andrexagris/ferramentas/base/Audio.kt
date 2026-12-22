@@ -10,6 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlin.math.PI
@@ -24,38 +27,50 @@ import kotlin.math.sqrt
 
 const val TAXA_AUDIO = 44100
 
+/** true enquanto o microfone não abre (em uso por outro app ou numa ligação). As telas de som mostram o aviso. */
+val microfoneOcupado = MutableStateFlow(false)
+
+@SuppressLint("MissingPermission")
+private fun abrirGravador(fonte: Int, taxa: Int, bytes: Int): AudioRecord? =
+    runCatching { AudioRecord(fonte, taxa, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, bytes) }.getOrNull()
+        ?.let { if (it.state == AudioRecord.STATE_INITIALIZED) it else { it.release(); null } }
+
 /**
  * Blocos de áudio do microfone, em amostras de −1 a 1. Usa a fonte UNPROCESSED quando o aparelho tem
  * (sem controle automático de ganho, o melhor para medir), senão VOICE_RECOGNITION.
+ * Se o microfone não abre ou cai no meio (outro app gravando, ligação), marca [microfoneOcupado] e tenta de novo
+ * a cada segundo, sem emitir nada.
  * Exige RECORD_AUDIO (a ferramenta passa pela PortaPermissoes antes).
  */
-@SuppressLint("MissingPermission")
 fun fluxoMicrofone(tamanhoBloco: Int = 4096, taxa: Int = TAXA_AUDIO): Flow<FloatArray> = flow {
     val minimo = AudioRecord.getMinBufferSize(taxa, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT)
-    val fonte = MediaRecorder.AudioSource.UNPROCESSED
-    val gravador = runCatching {
-        AudioRecord(fonte, taxa, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, maxOf(minimo, tamanhoBloco * 4 * 2))
-            .takeIf { it.state == AudioRecord.STATE_INITIALIZED }
-    }.getOrNull() ?: AudioRecord(
-        MediaRecorder.AudioSource.VOICE_RECOGNITION, taxa, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, maxOf(minimo, tamanhoBloco * 4 * 2),
-    )
-    try {
-        gravador.startRecording()
-        while (currentCoroutineContext().isActive) {
-            val bloco = FloatArray(tamanhoBloco)
-            var lidos = 0
-            while (lidos < tamanhoBloco) {
-                val n = gravador.read(bloco, lidos, tamanhoBloco - lidos, AudioRecord.READ_BLOCKING)
-                if (n <= 0) break
-                lidos += n
+    val bytes = maxOf(minimo, tamanhoBloco * 4 * 2)
+    while (currentCoroutineContext().isActive) {
+        val gravador = abrirGravador(MediaRecorder.AudioSource.UNPROCESSED, taxa, bytes)
+            ?: abrirGravador(MediaRecorder.AudioSource.VOICE_RECOGNITION, taxa, bytes)
+        if (gravador == null) { microfoneOcupado.value = true; delay(1000); continue }
+        try {
+            runCatching { gravador.startRecording() }
+            var falhou = gravador.recordingState != AudioRecord.RECORDSTATE_RECORDING
+            if (!falhou) microfoneOcupado.value = false
+            while (!falhou && currentCoroutineContext().isActive) {
+                val bloco = FloatArray(tamanhoBloco)
+                var lidos = 0
+                while (lidos < tamanhoBloco) {
+                    val n = gravador.read(bloco, lidos, tamanhoBloco - lidos, AudioRecord.READ_BLOCKING)
+                    if (n < 0) { falhou = true; break }
+                    lidos += n
+                }
+                if (!falhou) emit(bloco)
             }
-            emit(bloco)
+            if (falhou) microfoneOcupado.value = true
+        } finally {
+            runCatching { gravador.stop() }
+            gravador.release()
         }
-    } finally {
-        runCatching { gravador.stop() }
-        gravador.release()
+        if (microfoneOcupado.value) delay(1000)
     }
-}.flowOn(Dispatchers.IO)
+}.onCompletion { microfoneOcupado.value = false }.flowOn(Dispatchers.IO)
 
 fun rms(x: FloatArray): Double {
     var s = 0.0
