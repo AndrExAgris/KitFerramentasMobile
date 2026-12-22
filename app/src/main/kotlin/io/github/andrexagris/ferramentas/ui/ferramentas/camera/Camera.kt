@@ -1,5 +1,9 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.camera
 
+import androidx.core.graphics.toColorInt
+import androidx.core.graphics.scale
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import kotlin.math.hypot
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -14,7 +18,6 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
-import android.net.Uri
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import androidx.camera.core.ImageCapture
@@ -165,7 +168,7 @@ private fun LeitorCodigos() {
                     Text(texto, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
                     FtBotoes {
                         OdBotao("Copiar", { copiarTexto(c, texto); toasts.mostrar("Copiado.") }, Modifier.weight(1f))
-                        if (texto.startsWith("http://") || texto.startsWith("https://")) OdBotao("Abrir link", { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(texto))) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, navega = true)
+                        if (texto.startsWith("http://") || texto.startsWith("https://")) OdBotao("Abrir link", { c.startActivity(Intent(Intent.ACTION_VIEW, texto.toUri())) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, navega = true)
                         else OdBotao("Compartilhar", { compartilharTexto(c, texto) }, Modifier.weight(1f))
                     }
                     io.github.andrexagris.ferramentas.base.FormatoGerado.entries.firstOrNull { it.zxing == zx }?.let { fg ->
@@ -312,7 +315,7 @@ private fun SeletorCorTela() {
     }
     FtColuna {
         ultima?.let { hex ->
-            val rgb = runCatching { android.graphics.Color.parseColor(hex) }.getOrDefault(0)
+            val rgb = runCatching { hex.toColorInt() }.getOrDefault(0)
             FtPainel(titulo = "Última cor copiada") {
                 androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(56.dp).background(Color(rgb or 0xFF000000.toInt()), RoundedCornerShape(OdRaios.controle)))
@@ -326,7 +329,7 @@ private fun SeletorCorTela() {
         OdGrupoConfig("Antes de começar") {
             OdLinhaAcao(
                 if (podeSobrepor) "Sobrepor a outros apps: permitido" else "Permitir sobrepor a outros apps",
-                { c.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}"))) },
+                { c.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${c.packageName}".toUri())) },
                 if (podeSobrepor) FtIcones.CircleCheck else FtIcones.AlertTriangle,
                 descricao = if (podeSobrepor) "O marcador pode aparecer por cima dos outros apps." else "Abre as configurações: ligue para o Ferramentas e volte.",
             )
@@ -379,8 +382,8 @@ private fun capturar(c: Context, controle: ControleCamera, aoTerminar: (Bitmap?)
 /** Realce para documentos: tons de cinza com mais contraste. */
 private fun realcar(b: Bitmap): Bitmap {
     val escala = 1600f / maxOf(b.width, b.height)
-    val menor = if (escala < 1) Bitmap.createScaledBitmap(b, (b.width * escala).toInt(), (b.height * escala).toInt(), true) else b
-    val saida = Bitmap.createBitmap(menor.width, menor.height, Bitmap.Config.ARGB_8888)
+    val menor = if (escala < 1) b.scale((b.width * escala).toInt(), (b.height * escala).toInt()) else b
+    val saida = createBitmap(menor.width, menor.height)
     val cm = ColorMatrix().apply { setSaturation(0f) }
     val contraste = 1.6f; val brilho = -0.3f * 255
     cm.postConcat(ColorMatrix(floatArrayOf(contraste, 0f, 0f, 0f, brilho, 0f, contraste, 0f, 0f, brilho, 0f, 0f, contraste, 0f, brilho, 0f, 0f, 0f, 1f, 0f)))
@@ -392,7 +395,7 @@ private fun realcar(b: Bitmap): Bitmap {
 private fun acharFolha(foto: Bitmap): List<Ponto>? {
     val e = minOf(1f, 256f / maxOf(foto.width, foto.height))
     val w = (foto.width * e).toInt().coerceAtLeast(8); val h = (foto.height * e).toInt().coerceAtLeast(8)
-    val px = IntArray(w * h).also { Bitmap.createScaledBitmap(foto, w, h, true).getPixels(it, 0, w, 0, 0, w, h) }
+    val px = IntArray(w * h).also { foto.scale(w, h).getPixels(it, 0, w, 0, 0, w, h) }
     val lum = IntArray(w * h) { val c = px[it]; ((c shr 16 and 0xFF) * 299 + (c shr 8 and 0xFF) * 587 + (c and 0xFF) * 114) / 1000 }
     return Documento.detectar(lum, w, h)?.map { Ponto(it.x / e, it.y / e) }
 }
@@ -405,7 +408,7 @@ private fun endireitar(foto: Bitmap, cantos: List<Ponto>): Bitmap {
     val src = Documento.ordenar(cantos).flatMap { listOf(it.x.toFloat(), it.y.toFloat()) }.toFloatArray()
     val dst = floatArrayOf(0f, 0f, lw.toFloat(), 0f, lw.toFloat(), ah.toFloat(), 0f, ah.toFloat())
     val m = Matrix().apply { setPolyToPoly(src, 0, dst, 0, 4) }
-    return Bitmap.createBitmap(lw, ah, Bitmap.Config.ARGB_8888).also { TelaAndroid(it).drawBitmap(foto, m, Paint(Paint.FILTER_BITMAP_FLAG)) }
+    return createBitmap(lw, ah).also { TelaAndroid(it).drawBitmap(foto, m, Paint(Paint.FILTER_BITMAP_FLAG)) }
 }
 
 @Composable

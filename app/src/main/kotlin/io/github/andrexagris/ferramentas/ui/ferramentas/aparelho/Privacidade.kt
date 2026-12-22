@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.aparelho
 
+import androidx.core.net.toUri
 import android.Manifest
 import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
@@ -8,7 +9,6 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -275,7 +275,7 @@ private class CacheRastreadores(private val arquivo: File) {
 }
 
 private fun abrirConfiguracoes(c: Context, pacote: String) {
-    c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pacote")))
+    c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$pacote".toUri()))
 }
 
 private fun apps(n: Int) = if (n == 1) "1 app" else "$n apps"

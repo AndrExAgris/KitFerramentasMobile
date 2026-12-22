@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.servicos
 
+import androidx.core.net.toUri
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -30,7 +31,7 @@ class AtividadeGatilho : Activity() {
             "bluetooth" -> startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             "app" -> packageManager.getLaunchIntentForPackage(valor)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 ?: Toast.makeText(this, "App $valor não instalado.", Toast.LENGTH_SHORT).show()
-            "link" -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(valor)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            "link" -> startActivity(Intent(Intent.ACTION_VIEW, valor.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             "velocidade" -> if (ServicoVelocidade.ativo.value) ServicoVelocidade.parar(this) else ServicoVelocidade.iniciar(this)
         }
     }

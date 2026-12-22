@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.servicos
 
+import androidx.core.graphics.createBitmap
 import io.github.andrexagris.ferramentas.base.localeBr
 import android.app.Notification
 import android.app.NotificationManager
@@ -86,7 +87,7 @@ class ServicoVelocidade : Service() {
             else -> String.format(localeBr, "%.0f", bits / 1e3) to "kb"
         }
         val lado = 96
-        val bmp = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(lado, lado)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
         p.textSize = if (valor.length <= 3) 58f else 46f

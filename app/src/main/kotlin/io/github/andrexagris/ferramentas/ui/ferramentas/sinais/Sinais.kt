@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.sinais
 
+import androidx.core.util.isNotEmpty
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
@@ -9,7 +10,6 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Intent
-import android.os.Build
 import android.telephony.CellInfo
 import android.telephony.CellInfoGsm
 import android.telephony.CellInfoLte
@@ -210,7 +210,7 @@ fun rememberScanBle(ativo: Boolean): Map<String, AparelhoBle> {
                 val sr = r.scanRecord
                 mapa[r.device.address] = AparelhoBle(
                     r.device.address, sr?.deviceName ?: runCatching { r.device.name }.getOrNull(), r.rssi, System.currentTimeMillis(),
-                    sr?.manufacturerSpecificData?.takeIf { it.size() > 0 }?.keyAt(0), r.isConnectable,
+                    sr?.manufacturerSpecificData?.takeIf { it.isNotEmpty() }?.keyAt(0), r.isConnectable,
                 )
             }
         }
@@ -307,7 +307,7 @@ private fun InfoBluetooth() {
     FtColuna {
         FtInfos("Adaptador", listOf(
             "Nome" to runCatching { adaptador?.name }.getOrNull(),
-            "LE Audio" to if (Build.VERSION.SDK_INT >= 33) (if (adaptador?.isLeAudioSupported == BluetoothStatusCodesOk) "Sim" else "Não") else null,
+            "LE Audio" to if (adaptador?.isLeAudioSupported == BluetoothStatusCodesOk) "Sim" else "Não",
             "Áudio conectado (A2DP)" to estadoPerfil(adaptador, BluetoothProfile.A2DP),
             "Fone/viva-voz (HFP)" to estadoPerfil(adaptador, BluetoothProfile.HEADSET),
         ))

@@ -67,15 +67,8 @@ class VerificadorDisponibilidade(private val contexto: Context) {
         return sinais.isEmpty() || sinais.any { it.carrierFrequencyHz < 1.2e9 }
     }
 
-    fun verificar(f: Ferramenta): Disponibilidade {
-        f.requisitos.firstOrNull { !atende(it) }?.let { return Disponibilidade.Indisponivel(it.falta) }
-        // Saúde oficial: com a permissão de ADB já dada, dá para saber se o fabricante preenche o valor.
-        if (Permissao.EstatisticasBateria in f.permissoes) {
-            if (!contexto.temPermissao(Permissao.EstatisticasBateria)) return Disponibilidade.Indisponivel("Precisa de uma permissão dada uma vez pelo computador (ADB).", abrivel = true)
-            if (contexto.saudeOficial() == null) return Disponibilidade.Indisponivel("Este aparelho não informa a saúde oficial da bateria.")
-        }
-        return Disponibilidade.Disponivel
-    }
+    fun verificar(f: Ferramenta): Disponibilidade =
+        decidir(f, ::atende, { contexto.temPermissao(Permissao.EstatisticasBateria) }, { contexto.saudeOficial() })
 
     fun verificarTodas(): Map<String, Disponibilidade> = Catalogo.ferramentas.associate { it.id to verificar(it) }
 
@@ -86,5 +79,20 @@ class VerificadorDisponibilidade(private val contexto: Context) {
         }
     } catch (e: Exception) {
         false
+    }
+
+    companion object {
+        /**
+         * A decisão, sem Android: o primeiro requisito que falta dá o motivo. Saúde oficial: sem a permissão de ADB
+         * a ferramenta abre e explica como dar; com ela, dá para saber se o fabricante preenche o valor.
+         */
+        fun decidir(f: Ferramenta, atende: (Requisito) -> Boolean, temPermissaoAdb: () -> Boolean, saudeOficial: () -> Int?): Disponibilidade {
+            f.requisitos.firstOrNull { !atende(it) }?.let { return Disponibilidade.Indisponivel(it.falta) }
+            if (Permissao.EstatisticasBateria in f.permissoes) {
+                if (!temPermissaoAdb()) return Disponibilidade.Indisponivel("Precisa de uma permissão dada uma vez pelo computador (ADB).", abrivel = true)
+                if (saudeOficial() == null) return Disponibilidade.Indisponivel("Este aparelho não informa a saúde oficial da bateria.")
+            }
+            return Disponibilidade.Disponivel
+        }
     }
 }

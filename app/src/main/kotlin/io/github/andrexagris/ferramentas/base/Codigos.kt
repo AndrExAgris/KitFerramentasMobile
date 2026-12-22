@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.base
 
+import androidx.core.graphics.scale
 import android.graphics.Bitmap
 import androidx.camera.core.ImageProxy
 import com.google.zxing.BarcodeFormat
@@ -55,7 +56,7 @@ fun nomeFormato(f: BarcodeFormat): String = when (f) {
 /** Procura um código numa imagem (foto da galeria, captura de tela). Reduz imagens grandes antes. */
 fun lerCodigo(bmp: Bitmap): Result? {
     val maior = maxOf(bmp.width, bmp.height)
-    val b = if (maior > 2000) Bitmap.createScaledBitmap(bmp, bmp.width * 2000 / maior, bmp.height * 2000 / maior, true) else bmp
+    val b = if (maior > 2000) bmp.scale(bmp.width * 2000 / maior, bmp.height * 2000 / maior) else bmp
     val px = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
     val fonte = com.google.zxing.RGBLuminanceSource(b.width, b.height, px)
     return synchronized(leitor) {

@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.aparelho
 
+import androidx.core.net.toUri
 import android.app.ActivityManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -11,7 +12,6 @@ import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
@@ -303,7 +303,7 @@ private fun GerenciadorApps() {
         else OdGrupoConfig("${l.size} apps") {
             l.take(150).forEach { a ->
                 OdLinhaValor(a.nome, a.versao?.take(14), {
-                    c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${a.pacote}")))
+                    c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${a.pacote}".toUri()))
                 }, descricao = "${a.pacote} · APK ${formatarBytes(a.tamanhoApk)} · atualizado ${formatarDataHora(a.atualizado)} · alvo API ${a.alvo}")
             }
         }

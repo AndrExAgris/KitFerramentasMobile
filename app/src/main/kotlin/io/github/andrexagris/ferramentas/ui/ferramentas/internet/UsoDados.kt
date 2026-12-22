@@ -62,13 +62,13 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 
-private enum class EscalaUso(val rotulo: String) { Dia("Dia"), Semana("Semana"), Mes("Mês") }
+internal enum class EscalaUso(val rotulo: String) { Dia("Dia"), Semana("Semana"), Mes("Mês") }
 
 /** Uma barra do gráfico: intervalo, rótulo curto (eixo) e rótulo longo (ao tocar). */
-private class Coluna(val inicio: Long, val fim: Long, val curto: String, val longo: String)
+internal class Coluna(val inicio: Long, val fim: Long, val curto: String, val longo: String)
 
 /** O período mostrado: título da navegação ("Dezembro"), intervalo total e as barras. */
-private class JanelaUso(val titulo: String, val inicio: Long, val fim: Long, val colunas: List<Coluna>, val marcas: List<Int>)
+internal class JanelaUso(val titulo: String, val inicio: Long, val fim: Long, val colunas: List<Coluna>, val marcas: List<Int>)
 
 private val zona: ZoneId get() = ZoneId.systemDefault()
 private fun LocalDate.ms(): Long = atStartOfDay(zona).toInstant().toEpochMilli()
@@ -76,8 +76,7 @@ private fun mes(d: LocalDate) = d.month.getDisplayName(TextStyle.FULL_STANDALONE
 private fun diaCurto(d: LocalDate) = "${d.dayOfMonth} de ${d.month.getDisplayName(TextStyle.SHORT, localeBr).trimEnd('.')}"
 
 /** Janela da escala, voltando [atras] períodos a partir do atual (0 = hoje, esta semana, este mês). */
-private fun janela(escala: EscalaUso, atras: Int): JanelaUso {
-    val hoje = LocalDate.now()
+internal fun janela(escala: EscalaUso, atras: Int, hoje: LocalDate = LocalDate.now()): JanelaUso {
     return when (escala) {
         EscalaUso.Dia -> {
             val d = hoje.minusDays(atras.toLong())

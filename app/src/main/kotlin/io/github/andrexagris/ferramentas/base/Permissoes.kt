@@ -1,11 +1,11 @@
 package io.github.andrexagris.ferramentas.base
 
+import androidx.core.net.toUri
 import android.app.Activity
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.net.VpnService
 import android.os.Environment
 import android.os.Process
@@ -115,7 +115,7 @@ fun PortaPermissoes(permissoes: List<Permissao>, motivo: String? = null, conteud
             })
             p.como == ComoObter.Configuracoes -> OdEstadoRecurso(OdTipoEstado.Permissao, "Precisa de permissão", texto, acao = "Abrir configurações", aoAgir = {
                 val acao = if (p == Permissao.UsoDoApp) Settings.ACTION_USAGE_ACCESS_SETTINGS else Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION
-                val intent = Intent(acao).apply { if (p == Permissao.Armazenamento) data = Uri.parse("package:${contexto.packageName}") }
+                val intent = Intent(acao).apply { if (p == Permissao.Armazenamento) data = "package:${contexto.packageName}".toUri() }
                 runCatching { contexto.startActivity(intent) }.onFailure { contexto.startActivity(Intent(Settings.ACTION_SETTINGS)) }
             })
             negouDeVez -> OdEstadoRecurso(
@@ -131,7 +131,7 @@ fun PortaPermissoes(permissoes: List<Permissao>, motivo: String? = null, conteud
 }
 
 fun abrirConfiguracoesDoApp(contexto: Context) {
-    contexto.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${contexto.packageName}")))
+    contexto.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${contexto.packageName}".toUri()))
 }
 
 /**

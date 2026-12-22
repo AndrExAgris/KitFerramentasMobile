@@ -1,11 +1,11 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.som
 
+import androidx.core.graphics.createBitmap
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import io.github.andrexagris.ferramentas.ui.ferramentas.GraficoBase
 import io.github.andrexagris.ferramentas.ui.ferramentas.Marca
-import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -163,7 +163,7 @@ private fun Espectro() {
     val fMax = faixa.toDouble()
     val largura = 256
     val altura = 160
-    val bitmap = remember { Bitmap.createBitmap(largura, altura, Bitmap.Config.ARGB_8888) }
+    val bitmap = remember { createBitmap(largura, altura) }
     var versao by remember { mutableIntStateOf(0) }
     val c = OdTema.cores
     val corFundo = c.superficie.toArgb()

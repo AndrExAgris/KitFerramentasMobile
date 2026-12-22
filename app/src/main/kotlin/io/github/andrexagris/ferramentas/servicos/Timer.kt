@@ -31,6 +31,8 @@ object TimerSistema {
         PendingIntent.FLAG_IMMUTABLE or if (criar) PendingIntent.FLAG_UPDATE_CURRENT else PendingIntent.FLAG_NO_CREATE,
     )
 
+    // USE_EXACT_ALARM é concedida na instalação; a checagem cobre o caso de o sistema negar mesmo assim.
+    @android.annotation.SuppressLint("MissingPermission")
     fun agendar(c: Context, fimMs: Long) {
         val am = c.getSystemService(AlarmManager::class.java)
         val pi = pendente(c, true) ?: return

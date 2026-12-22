@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.base
 
+import androidx.core.content.edit
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -31,21 +32,29 @@ data class EstadoBateria(
     val conectado: Boolean get() = fonte != 0
 
     companion object {
-        fun de(i: Intent): EstadoBateria {
-            val nivel = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val escala = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
-            val ciclos = if (Build.VERSION.SDK_INT >= 34) i.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1).takeIf { it >= 0 } else null
-            return EstadoBateria(
-                nivel * 100f / escala,
-                i.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN),
-                i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0),
-                i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f,
-                i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0).let { if (it > 100) it / 1000f else it.toFloat() },
-                i.getIntExtra(BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_UNKNOWN),
-                i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY),
-                ciclos,
-            )
-        }
+        fun de(i: Intent): EstadoBateria = deValores(
+            nivel = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1),
+            escala = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100),
+            status = i.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN),
+            fonte = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0),
+            temperaturaDecimos = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0),
+            voltagem = i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0),
+            saude = i.getIntExtra(BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_UNKNOWN),
+            tecnologia = i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY),
+            ciclos = if (Build.VERSION.SDK_INT >= 34) i.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1) else -1,
+        )
+
+        /**
+         * Converte os extras brutos do ACTION_BATTERY_CHANGED: nível pela escala, temperatura em décimos de °C,
+         * voltagem em mV (alguns aparelhos mandam em V) e ciclos negativos como "não informa".
+         */
+        fun deValores(
+            nivel: Int, escala: Int, status: Int, fonte: Int, temperaturaDecimos: Int, voltagem: Int,
+            saude: Int, tecnologia: String?, ciclos: Int,
+        ) = EstadoBateria(
+            nivel * 100f / escala.coerceAtLeast(1), status, fonte, temperaturaDecimos / 10f,
+            if (voltagem > 100) voltagem / 1000f else voltagem.toFloat(), saude, tecnologia, ciclos.takeIf { it >= 0 },
+        )
     }
 }
 
@@ -96,7 +105,7 @@ fun Context.correnteMa(estado: EstadoBateria? = estadoBateriaAgora()): Float? {
     val micro = correnteEmMicro ?: prefs.getBoolean(CHAVE_MICRO, false).also { correnteEmMicro = it }
     if (!micro && bruto != Int.MIN_VALUE && abs(bruto) > LIMITE_MICRO) {
         correnteEmMicro = true
-        prefs.edit().putBoolean(CHAVE_MICRO, true).apply()
+        prefs.edit { putBoolean(CHAVE_MICRO, true) }
     }
     return correnteEmMa(bruto, correnteEmMicro == true, estado?.status)
 }
