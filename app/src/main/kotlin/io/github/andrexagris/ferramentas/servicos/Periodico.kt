@@ -73,22 +73,26 @@ class TrabalhoPeriodico(contexto: Context, params: WorkerParameters) : Coroutine
         val novos = uids - conhecidos
         novos.forEach { uid ->
             val (nome, _) = c.nomeDoUid(uid.toInt())
-            c.notificar(IdsNotificacao.APP_NOVO + (uid.toInt() % 1000), "App novo usando a internet", "$nome começou a usar a rede.")
+            c.notificar(IdsNotificacao.APP_NOVO + (uid.toInt() % 1000), "App novo usando a internet", "$nome começou a usar a rede.", ferramenta = "internet.app-novo")
         }
         if (novos.isNotEmpty()) c.dataStore.edit { it[chave] = conhecidos + novos }
     }
 
     private suspend fun hosts() {
         if (!Ajustes.bool(c, ChavesPeriodicas.HOSTS, false)) return
+        // Celular sem rede: quem caiu foi ele, não os sites.
+        if (c.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork == null) return
         banco.itens().listar(Tipos.HOST).forEach { item ->
             val campos = item.campos()
             val porta = campos["porta"]?.toIntOrNull() ?: 443
-            val ms = tcpAberta(item.nome, porta, 3000)
+            // Uma falha só costuma ser a rede oscilando: tenta mais duas vezes antes de dizer que caiu.
+            var ms = tcpAberta(item.nome, porta, 3000)
+            repeat(2) { if (ms == null) { kotlinx.coroutines.delay(5000); ms = tcpAberta(item.nome, porta, 5000) } }
             val ok = ms != null
             val antes = campos["ok"]
             if (antes != null && antes != ok.toString()) {
                 c.notificar(IdsNotificacao.HOST + (item.id % 1000).toInt(), if (ok) "${item.nome} voltou" else "${item.nome} fora do ar",
-                    if (ok) "Respondeu na porta $porta em $ms ms." else "Não respondeu na porta $porta.")
+                    if (ok) "Respondeu na porta $porta em $ms ms." else "Não respondeu na porta $porta.", ferramenta = "internet.monitor-hosts")
             }
             val atualizado = ItemSalvo.de(Tipos.HOST, item.nome, campos + ("ok" to ok.toString()) + ("verificado" to System.currentTimeMillis().toString()), item.id)
             banco.itens().salvar(atualizado.copy(criado = item.criado))

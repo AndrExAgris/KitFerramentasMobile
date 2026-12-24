@@ -53,8 +53,9 @@ fun normalizarBusca(texto: String): String =
 fun buscar(consulta: String): List<Ferramenta> {
     val palavras = normalizarBusca(consulta).split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (palavras.isEmpty()) return emptyList()
-    return indice
-        .filter { item -> palavras.all { it in item.tudo } }
+    val exatas = indice.filter { item -> palavras.all { it in item.tudo } }
+    // Nada bateu: aceita um erro de digitação por palavra ("decibelimtro", "bateira").
+    return exatas.ifEmpty { indice.filter { item -> palavras.all { p -> p in item.tudo || (p.length >= 5 && item.palavras.any { quaseIgual(p, it) }) } } }
         .sortedBy { item ->
             when {
                 item.nome.startsWith(palavras.first()) && palavras.all { it in item.nome } -> 0
@@ -66,7 +67,17 @@ fun buscar(consulta: String): List<Ferramenta> {
         .map { it.ferramenta }
 }
 
-private class ItemIndice(val ferramenta: Ferramenta, val nome: String, val visivel: String, val tudo: String)
+private class ItemIndice(val ferramenta: Ferramenta, val nome: String, val visivel: String, val tudo: String) {
+    val palavras: List<String> by lazy { tudo.split(Regex("[^a-z0-9]+")).filter { it.length >= 4 }.distinct() }
+}
+
+/** a vira o começo de b com no máximo uma letra trocada, a mais, a menos ou duas vizinhas invertidas. */
+internal fun quaseIgual(a: String, b: String): Boolean {
+    val i = a.zip(b).indexOfFirst { (x, y) -> x != y }
+    if (i < 0) return a.length <= b.length + 1
+    return b.startsWith(a.substring(i + 1), i + 1) || b.startsWith(a.substring(i + 1), i) || b.startsWith(a.substring(i), i + 1) ||
+        (i + 1 < a.length && i + 1 < b.length && a[i] == b[i + 1] && a[i + 1] == b[i] && b.startsWith(a.substring(i + 2), i + 2))
+}
 
 private val indice: List<ItemIndice> by lazy {
     Catalogo.ferramentas.map { f ->
@@ -77,13 +88,13 @@ private val indice: List<ItemIndice> by lazy {
 }
 
 @Composable
-fun TelaBuscar(estado: EstadoApp, aoAbrirFerramenta: (Ferramenta) -> Unit, barraInferior: @Composable () -> Unit) {
+fun TelaBuscar(estado: EstadoApp, aoAbrirFerramenta: (Ferramenta) -> Unit, aoVoltar: () -> Unit, barraInferior: @Composable () -> Unit) {
     var consulta by rememberSaveable { mutableStateOf("") }
     val foco = LocalFocusManager.current
     val pedirFoco = remember { androidx.compose.ui.focus.FocusRequester() }
     // Ao abrir a aba sem busca, o teclado já aparece: dá para digitar direto.
     androidx.compose.runtime.LaunchedEffect(Unit) { if (consulta.isBlank()) runCatching { pedirFoco.requestFocus() } }
-    OdTelaApp("Buscar", barraInferior = barraInferior) { padding ->
+    OdTelaApp("Buscar", aoVoltar = aoVoltar, barraInferior = barraInferior) { padding ->
         val encontradas = remember(consulta) { buscar(consulta) }
         val visiveis = estado.visiveis(encontradas)
         val escondidas = encontradas.size - visiveis.size
@@ -96,7 +107,7 @@ fun TelaBuscar(estado: EstadoApp, aoAbrirFerramenta: (Ferramenta) -> Unit, barra
                 value = consulta,
                 onValueChange = { consulta = it },
                 modifier = Modifier.fillMaxWidth().focusRequester(pedirFoco),
-                placeholder = { Text("Nome da ferramenta, sensor ou uso (ex.: gps, qr, ruído)") },
+                placeholder = { Text("Nome ou uso (ex.: barulho)") },
                 leadingIcon = { Icon(FtIcones.Search, null, Modifier.size(20.dp)) },
                 trailingIcon = if (consulta.isNotEmpty()) ({ OdBotaoIcone(OdIcones.Fechar, "Limpar busca", { consulta = "" }) }) else null,
                 singleLine = true,

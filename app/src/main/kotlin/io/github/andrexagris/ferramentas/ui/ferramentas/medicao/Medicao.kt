@@ -184,7 +184,8 @@ private fun Transferidor() {
     val c = OdTema.cores
     val medidor = rememberTextMeasurer()
     val estilo = OdTema.tipografia.uiPequeno.copy(fontSize = 10.sp, color = c.escalaMarca)
-    Box(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
+    Box(Modifier.weight(1f).fillMaxWidth()) {
         Canvas(Modifier.fillMaxSize().onSizeChanged { meio = it.height / 2f }.arrastar { p, _ ->
             angulo = Math.toDegrees(atan2(-(p.y - meio).toDouble(), p.x.toDouble())).toFloat().coerceIn(-90f, 90f) + 90f
         }.semantics { contentDescription = "Transferidor: ${angulo.toInt()} graus" }) {
@@ -212,7 +213,8 @@ private fun Transferidor() {
             FtLeitura(num(angulo, 0), unidade = "°", tamanho = OdTamanhoLeitura.Destaque)
             Text("Suplementar: ${num(180 - Math.round(angulo).toFloat(), 0)}°", style = OdTema.tipografia.uiPequeno, color = c.texto2)
         }
-        FtNota("Encoste o vértice do ângulo no meio da borda esquerda e arraste a linha até o outro lado.", Modifier.align(Alignment.BottomCenter).padding(OdEspacos.e4))
+    }
+    FtNota("Encoste o vértice do ângulo no meio da borda esquerda e arraste a linha até o outro lado.", Modifier.padding(horizontal = OdEspacos.e4, vertical = OdEspacos.e3))
     }
 }
 
@@ -254,6 +256,14 @@ fun elevacaoCamera(a: FloatArray): Float {
     return Math.toDegrees(asin((-a[2] / n).toDouble().coerceIn(-1.0, 1.0))).toFloat()
 }
 
+/** Gravidade já filtrada pelo Android (sem o tremor da mão); aparelho sem ela usa o acelerômetro. */
+@Composable
+private fun rememberGravidade(): io.github.andrexagris.ferramentas.base.LeituraSensor? {
+    val g by rememberSensor(Sensor.TYPE_GRAVITY, SensorManager.SENSOR_DELAY_GAME)
+    val acc by rememberSensor(Sensor.TYPE_ACCELEROMETER, SensorManager.SENSOR_DELAY_GAME)
+    return g ?: acc
+}
+
 @Composable
 private fun MiraCamera(texto: String, conteudo: @Composable () -> Unit = {}) {
     val c = OdTema.cores
@@ -263,7 +273,7 @@ private fun MiraCamera(texto: String, conteudo: @Composable () -> Unit = {}) {
             drawLine(c.escalaReferencia, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx())
             drawCircle(c.escalaReferencia, 14.dp.toPx(), Offset(size.width / 2, size.height / 2), style = Stroke(2.dp.toPx()))
         }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(c.superficie).padding(OdEspacos.e4)) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(c.superficie).padding(OdEspacos.e4), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(OdEspacos.e2)) {
             FtLeitura(texto, tamanho = OdTamanhoLeitura.Destaque)
             conteudo()
         }
@@ -272,7 +282,7 @@ private fun MiraCamera(texto: String, conteudo: @Composable () -> Unit = {}) {
 
 @Composable
 private fun InclinometroCamera() {
-    val a by rememberSensor(Sensor.TYPE_ACCELEROMETER, SensorManager.SENSOR_DELAY_GAME)
+    val a = rememberGravidade()
     val elev = a?.let { elevacaoCamera(it.valores) } ?: 0f
     val rolagem = a?.let { Math.toDegrees(atan2(it[0].toDouble(), it[1].toDouble())).toFloat() } ?: 0f
     MiraCamera("${odFormatar(elev.toDouble(), 1)}°") {
@@ -282,18 +292,22 @@ private fun InclinometroCamera() {
 
 @Composable
 private fun AlturaTrigonometria() {
-    val a by rememberSensor(Sensor.TYPE_ACCELEROMETER, SensorManager.SENSOR_DELAY_GAME)
+    val a = rememberGravidade()
     var distancia by rememberSaveable { mutableStateOf("10") }
     var base by rememberSaveable { mutableStateOf<Float?>(null) }
     var topo by rememberSaveable { mutableStateOf<Float?>(null) }
     val elev = a?.let { elevacaoCamera(it.valores) } ?: 0f
     val d = distancia.numero()
-    val altura = if (d != null && base != null && topo != null) d * (tan(Math.toRadians(topo!!.toDouble())) - tan(Math.toRadians(base!!.toDouble()))) else null
+    val altura = if (d != null && base != null && topo != null) abs(d * (tan(Math.toRadians(topo!!.toDouble())) - tan(Math.toRadians(base!!.toDouble())))) else null
     MiraCamera(altura?.let { "${num(it, 2)} m" } ?: "${odFormatar(elev.toDouble(), 1)}°") {
+        Text(
+            when { base == null -> "1. Aponte o círculo para a base e toque em \"Mirar na base\"."; topo == null -> "2. Sem sair do lugar, aponte para o topo e toque em \"Mirar no topo\"."; altura == null -> "Digite a distância até o objeto."; else -> "Altura estimada. Toque de novo para corrigir uma das miras." },
+            style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2,
+        )
         FtCampo(distancia, { distancia = it }, "Distância até o objeto", numerico = true, sufixo = "m")
         FtBotoes {
-            OdBotao(base?.let { "Base: ${num(it, 1)}°" } ?: "Mirar na base", { base = elev }, Modifier.weight(1f))
-            OdBotao(topo?.let { "Topo: ${num(it, 1)}°" } ?: "Mirar no topo", { topo = elev }, Modifier.weight(1f), tipo = OdTipoBotao.Primario)
+            OdBotao(base?.let { "Base: ${num(it, 1)}°" } ?: "Mirar na base", { base = elev }, Modifier.weight(1f), tipo = if (base == null) OdTipoBotao.Primario else OdTipoBotao.Secundario)
+            OdBotao(topo?.let { "Topo: ${num(it, 1)}°" } ?: "Mirar no topo", { topo = elev }, Modifier.weight(1f), tipo = if (base != null && topo == null) OdTipoBotao.Primario else OdTipoBotao.Secundario)
         }
     }
 }

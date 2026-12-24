@@ -92,14 +92,16 @@ fun FtPainel(modifier: Modifier = Modifier, titulo: String? = null, conteudo: @C
 @Composable
 fun FtLeitura(valor: String, modifier: Modifier = Modifier, unidade: String? = null, tamanho: io.github.andrexagris.opendesign.OdTamanhoLeitura = io.github.andrexagris.opendesign.OdTamanhoLeitura.Padrao) {
     val t = OdTema.tipografia
-    val estilo = when (tamanho) {
+    // Sem leitura ainda: traço discreto. No tamanho de destaque ele virava uma barra branca que parecia defeito.
+    val vazio = valor == "—"
+    val estilo = if (vazio) t.leituraPequena else when (tamanho) {
         io.github.andrexagris.opendesign.OdTamanhoLeitura.Destaque -> t.leituraDestaque
         io.github.andrexagris.opendesign.OdTamanhoLeitura.Padrao -> t.leitura
         io.github.andrexagris.opendesign.OdTamanhoLeitura.Pequena -> t.leituraPequena
     }
-    val falado = listOfNotNull(valor.replace('−', '-'), unidade).joinToString(" ")
+    val falado = if (vazio) "Sem leitura" else listOfNotNull(valor.replace('−', '-'), unidade).joinToString(" ")
     Row(modifier.clearAndSetSemantics { contentDescription = falado }, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
-        Text(valor.semFolga(), style = estilo, color = OdTema.cores.texto, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+        Text(valor.semFolga(), style = estilo, color = if (vazio) OdTema.cores.texto2 else OdTema.cores.texto, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
         if (unidade != null) Text(unidade, style = estilo.copy(fontSize = maxOf(estilo.fontSize.value / 2, t.uiPequeno.fontSize.value).sp, fontWeight = FontWeight.Medium, fontFeatureSettings = null),
             color = OdTema.cores.texto2, modifier = Modifier.alignByBaseline().weight(1f, fill = false))
     }

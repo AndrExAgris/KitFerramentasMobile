@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.dados
 
+import io.github.andrexagris.ferramentas.base.atualizarAtalhos
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -46,7 +47,9 @@ class PreferenciasApp(private val contexto: Context) {
     suspend fun registrarRecente(id: String) {
         contexto.dataStore.edit { p ->
             val atuais = p[Chaves.recentes]?.split(',')?.filter { it.isNotBlank() } ?: emptyList()
-            p[Chaves.recentes] = (listOf(id) + (atuais - id)).take(12).joinToString(",")
+            val novos = (listOf(id) + (atuais - id)).take(12)
+            p[Chaves.recentes] = novos.joinToString(",")
+            contexto.atualizarAtalhos(novos)
         }
     }
 

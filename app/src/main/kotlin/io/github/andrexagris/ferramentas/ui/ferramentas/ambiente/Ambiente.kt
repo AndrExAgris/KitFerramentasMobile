@@ -104,7 +104,7 @@ private fun DetectorMetais() {
     FtColuna {
         OdInstrumento(if (dif > 25) "Metal muito perto" else if (dif > 8) "Metal detectado" else "Nada por perto", dif > 8, leitura = {
             FtLeitura(odFormatar(dif.toDouble(), 0), unidade = "µT de diferença", tamanho = OdTamanhoLeitura.Destaque)
-        }) { OdEscalaArco(dif.coerceAtMost(100f), 0f, 100f, faixas = listOf(OdFaixa(8f, 100f, OdTipoFaixa.Ok))) }
+        }) { OdEscalaArco(dif.coerceAtMost(100f), 0f, 100f, passoMenor = 10f, passoMaior = 20f, faixas = listOf(OdFaixa(8f, 100f, OdTipoFaixa.Ok))) }
         FtGraficoAoVivo(listOf(serie.linha("Diferença")), "Diferença do campo para a referência (µT)", minimo = -60f, maximo = 60f)
         FtInfos(null, listOf("Campo total" to "${num(total, 1)} µT", "Referência" to "${num(base, 1)} µT"))
         FtBotoes {

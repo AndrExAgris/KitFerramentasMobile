@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.calculadoras
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -187,6 +188,7 @@ private fun DoisCampos(a: String, aoA: (String) -> Unit, rotuloA: String, b: Str
 private fun Porcentagem() {
     var escolhido by rememberSaveable { mutableStateOf<String?>(null) }
     val calculo = CALCULOS_PORCENTAGEM.firstOrNull { it.id == escolhido }
+    BackHandler(calculo != null) { escolhido = null }
     FtColuna {
         if (calculo == null) {
             Text("Que conta você quer fazer?", style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)

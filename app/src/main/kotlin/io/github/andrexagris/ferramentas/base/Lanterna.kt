@@ -18,7 +18,12 @@ object Lanterna {
     private fun gerenciador(c: Context) = c.getSystemService(CameraManager::class.java)
 
     /** Id da câmera com flash (traseira, de preferência). */
-    fun idCamera(c: Context): String? = runCatching {
+    fun idCamera(c: Context): String? = idGuardado ?: acharCamera(c).also { idGuardado = it }
+
+    // A câmera com flash não muda: procurar a cada piscada atrasava o estroboscópio e o Morse.
+    @Volatile private var idGuardado: String? = null
+
+    private fun acharCamera(c: Context): String? = runCatching {
         val cm = gerenciador(c)
         cm.cameraIdList.sortedBy { id -> if (cm.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK) 0 else 1 }
             .firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }

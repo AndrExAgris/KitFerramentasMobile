@@ -42,7 +42,7 @@ class ServicoVpnDns : VpnService() {
         if (intent?.action == ACAO_PARAR) { parar(); return START_NOT_STICKY }
         val n = NotificationCompat.Builder(this, Canais.MEDICOES).setSmallIcon(R.drawable.ic_notificacao)
             .setContentTitle("Vendo conexões por app").setContentText("VPN local só para DNS, sem servidor externo.")
-            .setOngoing(true).setContentIntent(intentAbrirApp())
+            .setOngoing(true).setContentIntent(intentAbrirApp("internet.conexoes"))
             .addAction(0, "Parar", PendingIntent.getService(this, 3, Intent(this, ServicoVpnDns::class.java).setAction(ACAO_PARAR), PendingIntent.FLAG_IMMUTABLE))
             .build()
         ServiceCompat.startForeground(this, IdsNotificacao.SERVICO_VPN, n, io.github.andrexagris.ferramentas.base.TIPO_USO_ESPECIAL)

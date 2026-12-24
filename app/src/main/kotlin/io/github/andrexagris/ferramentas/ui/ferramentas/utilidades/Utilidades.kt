@@ -1,5 +1,11 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.utilidades
 
+import io.github.andrexagris.opendesign.odClicavel
+import io.github.andrexagris.ferramentas.base.copiarTexto
+import io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts
+import io.github.andrexagris.ferramentas.logica.CronometroSalvo
+import io.github.andrexagris.ferramentas.dados.rememberTextoSalvo
+import androidx.activity.compose.BackHandler
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import io.github.andrexagris.ferramentas.dados.rememberAjusteTexto
 import io.github.andrexagris.ferramentas.catalogo.Permissao
@@ -7,7 +13,6 @@ import io.github.andrexagris.ferramentas.base.podeNotificar
 import io.github.andrexagris.ferramentas.base.rememberComPermissao
 import io.github.andrexagris.ferramentas.servicos.TimerSistema
 import android.media.RingtoneManager
-import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.view.KeyEvent
@@ -22,9 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,12 +79,13 @@ private fun Contador() {
     var valor by rememberAjusteFloat("utilidades.contador.valor", 0f)
     var passo by rememberSaveable { mutableStateOf(1) }
     val c = LocalContext.current
+    val toasts = LocalToasts.current
     val vib = remember { c.getSystemService(VibratorManager::class.java).defaultVibrator }
     fun mudar(d: Int) { valor += d; runCatching { vib.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)) } }
     CapturarTeclas { e ->
         when (e.keyCode) {
-            KeyEvent.KEYCODE_VOLUME_UP -> { if (e.action == KeyEvent.ACTION_DOWN) mudar(passo); true }
-            KeyEvent.KEYCODE_VOLUME_DOWN -> { if (e.action == KeyEvent.ACTION_DOWN) mudar(-passo); true }
+            KeyEvent.KEYCODE_VOLUME_UP -> { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) mudar(passo); true }
+            KeyEvent.KEYCODE_VOLUME_DOWN -> { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) mudar(-passo); true }
             else -> false
         }
     }
@@ -94,7 +97,7 @@ private fun Contador() {
         ) { FtLeitura(valor.toInt().toString(), tamanho = OdTamanhoLeitura.Destaque) }
         FtBotoes {
             OdBotao("−$passo", { mudar(-passo) }, Modifier.weight(1f))
-            OdBotao("Zerar", { valor = 0f }, Modifier.weight(1f))
+            OdBotao("Zerar", { val antes = valor; valor = 0f; toasts.mostrar("Contador zerado.", acao = "Desfazer", aoAgir = { valor = antes }) }, Modifier.weight(1f), habilitado = valor != 0f)
         }
         OdSegmentado(listOf(1 to "Passo 1", 5 to "5", 10 to "10"), passo, { passo = it })
         FtNota("Toque na área grande ou use os botões de volume (+ soma, − subtrai), sem olhar para a tela.")
@@ -112,21 +115,21 @@ private fun CronometroTimer() {
 
 @Composable
 private fun Cronometro() {
-    var inicio by rememberSaveable { mutableLongStateOf(0L) }
-    var acumulado by rememberSaveable { mutableLongStateOf(0L) }
-    var rodando by rememberSaveable { mutableStateOf(false) }
-    var agora by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    val voltas = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf<Long>() }
-    LaunchedEffect(rodando) { while (rodando) { agora = SystemClock.elapsedRealtime(); delay(31) } }
-    val tempo = acumulado + if (rodando) agora - inicio else 0
+    // Guardado: antes, sair da ferramenta para ver outra coisa zerava a contagem.
+    var salvo by rememberTextoSalvo("utilidades.cronometro.estado")
+    val estado = remember(salvo) { CronometroSalvo.de(salvo) }
+    val rodando = estado.rodando
+    var agora by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(rodando) { while (rodando) { agora = System.currentTimeMillis(); delay(31) } }
+    val tempo = estado.tempo(maxOf(agora, estado.inicio))
+    val voltas = estado.voltas
     FtPainel { FtLeitura(formatarCronometro(tempo), tamanho = OdTamanhoLeitura.Destaque) }
     FtBotoes {
-        OdBotao(if (rodando) "Pausar" else if (tempo > 0) "Continuar" else "Iniciar", {
-            if (rodando) { acumulado += SystemClock.elapsedRealtime() - inicio } else inicio = SystemClock.elapsedRealtime()
-            rodando = !rodando
-        }, Modifier.weight(1f), tipo = OdTipoBotao.Primario)
-        OdBotao(if (rodando) "Volta" else "Zerar", { if (rodando) voltas.add(0, tempo) else { acumulado = 0; voltas.clear() } }, Modifier.weight(1f))
+        OdBotao(if (rodando) "Pausar" else if (tempo > 0) "Continuar" else "Iniciar", { salvo = estado.alternar(System.currentTimeMillis()).texto() },
+            Modifier.weight(1f), tipo = OdTipoBotao.Primario)
+        OdBotao(if (rodando) "Volta" else "Zerar", { salvo = if (rodando) estado.volta(System.currentTimeMillis()).texto() else "" }, Modifier.weight(1f), habilitado = rodando || tempo > 0)
     }
+    if (rodando) FtNota("Continua contando mesmo se você sair daqui.")
     if (voltas.isNotEmpty()) OdGrupoConfig("Voltas") {
         voltas.forEachIndexed { i, t ->
             val anterior = voltas.getOrNull(i + 1) ?: 0
@@ -138,8 +141,8 @@ private fun Cronometro() {
 @Composable
 private fun Timer() {
     val c = LocalContext.current
-    var minutos by rememberSaveable { mutableStateOf("5") }
-    var segundos by rememberSaveable { mutableStateOf("0") }
+    var minutos by rememberTextoSalvo("utilidades.cronometro.minutos", "5")
+    var segundos by rememberTextoSalvo("utilidades.cronometro.segundos", "0")
     // Fim no relógio de parede, guardado no DataStore: o alarme do sistema toca com o app fechado (TimerSistema).
     var fimTexto by rememberAjusteTexto(TimerSistema.CHAVE_FIM, "")
     val fim = fimTexto.toLongOrNull() ?: 0L
@@ -172,6 +175,9 @@ private fun Timer() {
         FtCampo(minutos, { minutos = it }, "Minutos", Modifier.weight(1f), numerico = true)
         FtCampo(segundos, { segundos = it }, "Segundos", Modifier.weight(1f), numerico = true)
     }
+    if (!rodando && !tocando) FtBotoes {
+        listOf(1, 5, 10, 30).forEach { m -> OdBotao("$m min", { minutos = "$m"; segundos = "0" }, Modifier.weight(1f)) }
+    }
     FtBotaoMedir(rodando, { liga ->
         if (liga) {
             val duracao = ((minutos.numero() ?: 0.0) * 60_000 + (segundos.numero() ?: 0.0) * 1000).toLong()
@@ -199,7 +205,7 @@ private val CATEGORIAS: Map<String, List<Unidade>> = linkedMapOf(
     "Temperatura" to listOf(Unidade("Celsius", 0.0), Unidade("Fahrenheit", 0.0), Unidade("Kelvin", 0.0)),
     "Volume" to listOf(Unidade("Mililitro", 0.001), Unidade("Litro", 1.0), Unidade("Metro cúbico", 1000.0), Unidade("Xícara (240 ml)", 0.24), Unidade("Colher de sopa", 0.015), Unidade("Colher de chá", 0.005),
         Unidade("Galão americano", 3.785411784), Unidade("Galão imperial", 4.54609), Unidade("Pint americano", 0.473176473), Unidade("Onça fluida", 0.0295735295625), Unidade("Barril de petróleo", 158.987294928)),
-    "Área" to listOf(Unidade("Metro quadrado", 1.0), Unidade("Hectare", 10_000.0), Unidade("Quilômetro quadrado", 1e6), Unidade("Alqueire paulista", 24_200.0), Unidade("Acre", 4046.8564224), Unidade("Pé quadrado", 0.09290304)),
+    "Área" to listOf(Unidade("Metro quadrado", 1.0), Unidade("Hectare", 10_000.0), Unidade("Quilômetro quadrado", 1e6), Unidade("Alqueire paulista", 24_200.0), Unidade("Alqueire mineiro", 48_400.0), Unidade("Acre", 4046.8564224), Unidade("Pé quadrado", 0.09290304)),
     "Velocidade" to listOf(Unidade("m/s", 1.0), Unidade("km/h", 1 / 3.6), Unidade("mph", 0.44704), Unidade("Nó", 0.514444), Unidade("Pé por segundo", 0.3048), Unidade("Mach (ao nível do mar)", 340.29)),
     "Dados" to listOf(Unidade("Bit", 0.125), Unidade("Byte", 1.0), Unidade("Kilobyte (kB)", 1e3), Unidade("Megabyte (MB)", 1e6), Unidade("Gigabyte (GB)", 1e9), Unidade("Terabyte (TB)", 1e12),
         Unidade("Kibibyte (KiB)", 1024.0), Unidade("Mebibyte (MiB)", 1048576.0), Unidade("Gibibyte (GiB)", 1073741824.0)),
@@ -225,35 +231,42 @@ private fun converterConsumo(v: Double, de: String, para: String): Double {
     return when (para) { "L/100 km" -> 100 / kmL; "mpg (EUA)" -> kmL / 0.425143707; "mpg (Reino Unido)" -> kmL / 0.354006189; else -> kmL }
 }
 
-private fun formatar(v: Double): String = BigDecimal(v).round(MathContext(10)).stripTrailingZeros().let {
+private fun formatar(v: Double): String = if (v.isNaN() || v.isInfinite()) "—" else BigDecimal(v).round(MathContext(10)).stripTrailingZeros().let {
     if (kotlin.math.abs(v) >= 1e12 || (kotlin.math.abs(v) < 1e-6 && v != 0.0)) String.format(localeBr, "%.6e", v) else String.format(localeBr, "%,.${it.scale().coerceIn(0, 10)}f", it)
 }
 
 @Composable
 private fun Conversor() {
-    var categoria by rememberSaveable { mutableStateOf("Comprimento") }
+    var categoriaSalva by rememberTextoSalvo("utilidades.conversor.categoria", "Comprimento")
+    val categoria = categoriaSalva.takeIf { it in CATEGORIAS } ?: "Comprimento"
     var valor by rememberSaveable { mutableStateOf("1") }
-    var de by rememberSaveable { mutableStateOf("Metro") }
-    var escolhendo by remember { mutableStateOf(false) }
+    var de by rememberTextoSalvo("utilidades.conversor.de", "Metro")
+    var escolhendo by rememberSaveable { mutableStateOf(false) }
+    var escolhendoDe by rememberSaveable { mutableStateOf(false) }
+    val contexto = LocalContext.current
+    val toasts = LocalToasts.current
+    BackHandler(escolhendo || escolhendoDe) { escolhendo = false; escolhendoDe = false }
     val unidades = CATEGORIAS.getValue(categoria)
     val origem = unidades.firstOrNull { it.nome == de } ?: unidades.first()
     val v = valor.numero()
     FtColuna {
         if (escolhendo) {
-            OdGrupoConfig("Categoria") { CATEGORIAS.keys.forEach { k -> OdLinhaOpcao(k, k == categoria, { categoria = k; de = CATEGORIAS.getValue(k)[if (k == "Temperatura" || k == "Consumo") 0 else 2.coerceAtMost(CATEGORIAS.getValue(k).size - 1)].nome; escolhendo = false }) } }
+            OdGrupoConfig("Categoria") { CATEGORIAS.keys.forEach { k -> OdLinhaOpcao(k, k == categoria, { categoriaSalva = k; de = CATEGORIAS.getValue(k)[if (k == "Temperatura" || k == "Consumo") 0 else 2.coerceAtMost(CATEGORIAS.getValue(k).size - 1)].nome; escolhendo = false }) } }
             return@FtColuna
         }
         OdBotao("Categoria: $categoria", { escolhendo = true }, Modifier.fillMaxWidth())
         FtCampo(valor, { valor = it }, "Valor", numerico = true)
-        OdGrupoConfig("De") { unidades.forEach { u -> OdLinhaOpcao(u.nome, u.nome == origem.nome, { de = u.nome }) } }
-        if (v != null) OdGrupoConfig("Para") {
+        // Recolhida: com até 14 unidades abertas, o resultado ficava duas telas abaixo do valor.
+        if (escolhendoDe) OdGrupoConfig("Converter de") { unidades.forEach { u -> OdLinhaOpcao(u.nome, u.nome == origem.nome, { de = u.nome; escolhendoDe = false }) } }
+        else OdBotao("Converter de: ${origem.nome}", { escolhendoDe = true }, Modifier.fillMaxWidth())
+        if (v != null && !escolhendoDe) OdGrupoConfig("Resultado (toque para copiar)") {
             unidades.filter { it.nome != origem.nome }.forEach { u ->
                 val r = when (categoria) {
                     "Temperatura" -> converterTemperatura(v, origem.nome, u.nome)
                     "Consumo" -> converterConsumo(v, origem.nome, u.nome)
                     else -> v * origem.fator / u.fator
                 }
-                OdLinhaConfig(u.nome) { Text(formatar(r), style = OdTema.tipografia.uiSubtitulo.copy(fontFeatureSettings = "tnum"), color = OdTema.cores.texto) }
+                OdLinhaConfig(u.nome, Modifier.odClicavel({ copiarTexto(contexto, formatar(r)); toasts.mostrar("${formatar(r)} copiado.") })) { Text(formatar(r), style = OdTema.tipografia.uiSubtitulo.copy(fontFeatureSettings = "tnum"), color = OdTema.cores.texto) }
             }
         }
     }

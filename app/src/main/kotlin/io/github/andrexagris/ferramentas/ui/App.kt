@@ -122,7 +122,7 @@ fun App(prefs: OdPreferencias, ferramentaPedida: String? = null, aoAbrirPedida: 
         }
         navigation(startDestination = Aba.Buscar.raiz, route = Aba.Buscar.rota) {
             composable(Aba.Buscar.raiz) {
-                TelaBuscar(estado, aoAbrirFerramenta = { nav.navigate(rotaFerramenta(Aba.Buscar, it.id)) }, barraInferior = barra)
+                TelaBuscar(estado, aoAbrirFerramenta = { nav.navigate(rotaFerramenta(Aba.Buscar, it.id)) }, aoVoltar = { nav.irParaAba(Aba.Inicio, Aba.Buscar) }, barraInferior = barra)
             }
             telaFerramenta(Aba.Buscar, nav, estado)
         }
@@ -203,7 +203,7 @@ private fun ConfigSegundoPlano() {
     OdGrupoConfig("Ferramentas em segundo plano") {
         OdLinhaInterruptor(
             "Medir com o app aberto", aberto, { aberto = it },
-            "Enquanto o app está aberto, mesmo em outra tela, o GPS já procura sinal e a bateria e o Wi-Fi já vão medindo, para os dados estarem prontos ao abrir a ferramenta. Gasta um pouco mais de bateria.",
+            "GPS, bateria e Wi-Fi já vão medindo em qualquer tela, para a ferramenta abrir com os dados prontos. Gasta mais bateria.",
             FtIcones.Satellite,
         )
         if (gps) OdLinhaInterruptor("GPS com o app fechado", true, { if (!it) desligarFechado(io.github.andrexagris.ferramentas.servicos.ChavesColeta.FECHADO_GPS) },
@@ -212,7 +212,13 @@ private fun ConfigSegundoPlano() {
             "Ligado em Corrente e potência. Toque para parar.", FtIcones.Bolt)
         if (!gps && !bateria) io.github.andrexagris.opendesign.OdLinhaConfig(
             "Com o app fechado: nada coleta",
-            descricao = "Para continuar com o app fechado, ligue a opção dentro da ferramenta (Status do GNSS, Coordenadas, Corrente e potência, Tendência do tempo pela pressão, Aviso de app novo usando rede, Monitor de disponibilidade de hosts).",
+            descricao = "Para medir com o app fechado, ligue a opção dentro da própria ferramenta (GPS, corrente da bateria, pressão, aviso de app novo, monitor de hosts).",
+        )
+        io.github.andrexagris.opendesign.OdLinhaValor(
+            "Permissões e bateria", null, {
+                runCatching { c.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", c.packageName, null))) }
+            },
+            descricao = "Abre os ajustes do Android para este app. Se os avisos atrasarem, deixe a bateria como \"Sem restrições\".",
         )
     }
 }

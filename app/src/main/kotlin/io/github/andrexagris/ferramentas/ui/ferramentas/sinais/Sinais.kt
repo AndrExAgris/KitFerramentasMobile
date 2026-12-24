@@ -1,5 +1,8 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.sinais
 
+import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.activity.compose.BackHandler
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import androidx.core.util.isNotEmpty
 import android.annotation.SuppressLint
@@ -141,6 +144,7 @@ private fun InfoCelular() {
         else {
             FtPainel(titulo = "Sinal da célula atual (${principal.tecnologia})") {
                 FtLeitura((principal.rsrp ?: principal.dbm)?.toString() ?: "—", unidade = if (principal.rsrp != null) "dBm RSRP" else "dBm", tamanho = OdTamanhoLeitura.Destaque)
+                Text(when { principal.nivel >= 4 -> "Sinal ótimo"; principal.nivel == 3 -> "Sinal bom"; principal.nivel == 2 -> "Sinal médio"; principal.nivel == 1 -> "Sinal fraco"; else -> "Quase sem sinal" }, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
                 FtGraficoAoVivo(listOf(serie.linha("Sinal")), "Sinal da célula (dBm)", minimo = -140f, maximo = -40f)
             }
             celulas.forEach { cel ->
@@ -152,7 +156,7 @@ private fun InfoCelular() {
                 ))
             }
         }
-        FtNota("RSRP acima de −90 dBm é sinal ótimo; abaixo de −110 dBm, fraco. O detalhe disponível varia conforme o chip do aparelho.")
+        FtNota("RSRP acima de −90 dBm é sinal ótimo; abaixo de −110 dBm, fraco. O sinal é sempre negativo: quanto mais perto de zero, melhor. O detalhe disponível varia conforme o chip do aparelho.")
     }
 }
 
@@ -203,13 +207,16 @@ data class AparelhoBle(val endereco: String, val nome: String?, val rssi: Int, v
 fun rememberScanBle(ativo: Boolean): Map<String, AparelhoBle> {
     val c = LocalContext.current
     val mapa = remember { mutableStateMapOf<String, AparelhoBle>() }
+    // O rádio entrega dezenas de anúncios por segundo: junta e publica 2 vezes por segundo, para a tela não travar nem pular.
+    val chegando = remember { java.util.concurrent.ConcurrentHashMap<String, AparelhoBle>() }
+    LaunchedEffect(ativo) { while (ativo) { delay(500); chegando.keys.forEach { k -> chegando.remove(k)?.let { mapa[k] = it } } } }
     DisposableEffect(ativo) {
         val adaptador = c.getSystemService(BluetoothManager::class.java)?.adapter
         val scanner = adaptador?.bluetoothLeScanner
         val cb = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, r: ScanResult) {
                 val sr = r.scanRecord
-                mapa[r.device.address] = AparelhoBle(
+                chegando[r.device.address] = AparelhoBle(
                     r.device.address, sr?.deviceName ?: runCatching { r.device.name }.getOrNull(), r.rssi, System.currentTimeMillis(),
                     sr?.manufacturerSpecificData?.takeIf { it.isNotEmpty() }?.keyAt(0), r.isConnectable,
                 )
@@ -267,11 +274,17 @@ private fun AcharDispositivo() {
     val aparelhos = rememberScanBle(true)
     var alvo by rememberSaveable { mutableStateOf<String?>(null) }
     var som by rememberSaveable { mutableStateOf(true) }
+    BackHandler(alvo != null) { alvo = null }
     val a = alvo?.let { aparelhos[it] }
+    val agora by produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }
+    // Sem anúncio há 10 s o último valor não diz mais nada: avisa em vez de continuar apitando como se estivesse perto.
+    val perdido = a == null || agora - a.visto > 10_000
+    val perdidoAtual by rememberUpdatedState(perdido)
     var suave by remember { mutableStateOf(-100f) }
     LaunchedEffect(a?.rssi, a?.visto) { a?.let { suave = if (suave <= -100f) it.rssi.toFloat() else suave * 0.7f + it.rssi * 0.3f } }
     LaunchedEffect(alvo, som) {
         while (alvo != null && som) {
+            if (perdidoAtual) { delay(500); continue }
             val forca = ((suave + 100) / 70f).coerceIn(0f, 1f)
             Sons.bipe(600.0 + 900 * forca, 60)
             delay((1200 - 1050 * forca).toLong())
@@ -286,11 +299,11 @@ private fun AcharDispositivo() {
                 }
             }
         } else {
-            val estado = when { suave > -55 -> "Muito quente: está bem perto"; suave > -70 -> "Quente"; suave > -85 -> "Morno"; else -> "Frio: longe" }
-            OdInstrumento(estado, suave > -55, leitura = { OdLeitura(odFormatar(suave.toDouble(), 0), unidade = "dBm", largura = 4, tamanho = OdTamanhoLeitura.Destaque) }) {
-                OdEscalaArco(suave, -100f, -30f, faixas = listOf(OdFaixa(-55f, -30f, OdTipoFaixa.Ok)))
+            val estado = when { perdido -> "Sem sinal: ande devagar pelo lugar"; suave > -55 -> "Muito quente: está bem perto"; suave > -70 -> "Quente"; suave > -85 -> "Morno"; else -> "Frio: longe" }
+            OdInstrumento(estado, !perdido && suave > -55, leitura = { OdLeitura(odFormatar(suave.toDouble(), 0), unidade = "dBm", largura = 4, tamanho = OdTamanhoLeitura.Destaque) }) {
+                OdEscalaArco(suave, -100f, -30f, passoMenor = 5f, passoMaior = 10f, faixas = listOf(OdFaixa(-55f, -30f, OdTipoFaixa.Ok)))
             }
-            FtInfos(null, listOf("Aparelho" to (a?.nome ?: alvo), "Último sinal" to a?.let { "${((System.currentTimeMillis() - it.visto) / 1000)} s atrás" }))
+            FtInfos(null, listOf("Aparelho" to (a?.nome ?: alvo), "Último sinal" to a?.let { "há ${((agora - it.visto) / 1000).coerceAtLeast(0)} s" }))
             OdGrupoConfig(null) { OdLinhaInterruptor("Bipe de proximidade", som, { som = it }, "Mais rápido e agudo quanto mais perto") }
             io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoVolume(som)
             OdBotao("Escolher outro aparelho", { alvo = null }, Modifier.fillMaxWidth())
@@ -304,7 +317,8 @@ private fun InfoBluetooth() {
     val c = LocalContext.current
     val adaptador = remember { c.getSystemService(BluetoothManager::class.java)?.adapter }
     if (!bluetoothLigado()) return
-    val pareados = remember { adaptador?.bondedDevices?.toList().orEmpty() }
+    val retomadas = io.github.andrexagris.ferramentas.base.rememberAoRetomar()
+    val pareados = remember(retomadas) { adaptador?.bondedDevices?.toList().orEmpty() }
     FtColuna {
         FtInfos("Adaptador", listOf(
             "Nome" to runCatching { adaptador?.name }.getOrNull(),

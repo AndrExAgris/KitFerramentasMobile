@@ -89,10 +89,11 @@ fun rememberGps(): EstadoGps {
 
 /**
  * O que mostrar enquanto não há posição do GPS: localização desligada (com botão para ligar) ou a busca em
- * andamento, com satélites, tempo e o motivo provável da demora (sem chip, dentro de casa).
+ * andamento (detalhes = true acrescenta a tabela da busca, para o Status do GNSS; nas outras ela só empurrava
+ * a ferramenta para fora da tela), com satélites, tempo e o motivo provável da demora (sem chip, dentro de casa).
  */
 @Composable
-fun FtEstadoGps(e: EstadoGps) {
+fun FtEstadoGps(e: EstadoGps, detalhes: Boolean = false) {
     if (!e.localizacaoLigada || !e.gpsLigado) {
         AvisoLocalizacaoDesligada("O GPS só funciona com a localização do aparelho ligada.")
         return
@@ -111,9 +112,8 @@ fun FtEstadoGps(e: EstadoGps) {
         else append(" A céu aberto, a primeira posição costuma sair em até um minuto.")
     }
     Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
-        OdEstadoRecurso(OdTipoEstado.Medindo, "Procurando sinal do GPS", texto)
-        FtInfos("Busca", listOf(
-            "Procurando há" to formatarDuracao(e.procurandoMs.coerceAtLeast(1000)),
+        OdEstadoRecurso(OdTipoEstado.Medindo, "Procurando sinal do GPS há ${formatarDuracao(e.procurandoMs.coerceAtLeast(1000))}", texto)
+        if (detalhes) FtInfos("Busca", listOf(
             "Satélites à vista" to e.vistos.toString(),
             "Usados na posição" to e.usados.toString(),
             "Sinal médio" to e.sinalMedio?.let { "${num(it, 0)} dB-Hz" },

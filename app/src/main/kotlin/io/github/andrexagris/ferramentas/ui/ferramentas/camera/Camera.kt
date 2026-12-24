@@ -600,6 +600,7 @@ private fun Estroboscopio() {
         }
         FtBotaoMedir(ligado, { ligado = it }, iniciar = "Ligar estroboscópio", parar = "Desligar")
         FtNota("Ilumine algo que gira (ventilador) e ajuste até ele parecer parado: a frequência vira a rotação em RPM. O flash do celular não pisca de forma exata acima de uns 20 Hz.")
+        FtNota("Luz piscando pode provocar crises em quem tem epilepsia fotossensível. Não use perto de quem tem.")
     }
 }
 

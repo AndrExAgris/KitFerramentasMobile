@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.internet
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.ImageBitmap
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import io.github.andrexagris.ferramentas.base.iconeDoApp
@@ -98,6 +99,7 @@ private fun ConexoesPorApp() {
     val consultas by ServicoVpnDns.consultas.collectAsState()
     val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
     var app by rememberSaveable { mutableStateOf<Int?>(null) }
+    BackHandler(app != null) { app = null }
     val nomes = remember { HashMap<Int, Pair<String, String?>>() }
     fun nome(uid: Int) = nomes.getOrPut(uid) { c.nomeDoUid(uid) }
     FtColuna {

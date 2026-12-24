@@ -72,6 +72,10 @@ class CatalogoTest {
         assertTrue(buscar("bussola").any { it.id == "localizacao.bussola" })
         assertTrue(buscar("WI-FI qr").any { it.id == "internet.wifi-qr" })
         assertTrue(buscar("").isEmpty())
+        // Com um erro de digitação.
+        listOf("decibelimtro", "decibellimetro", "decibelimetor", "decibelinetro").forEach { p -> assertTrue(p, buscar(p).any { it.id == "som.decibelimetro" }) }
+        assertTrue(buscar("bateira").any { it.grupo == Grupo.Bateria })
+        assertTrue(buscar("xyzabc").isEmpty())
         // Pelo uso, não só pelo nome.
         assertTrue(buscar("onde estacionei").any { it.id == "localizacao.voltar-ponto" })
         assertTrue(buscar("internet lenta").any { it.id == "internet.velocidade" })

@@ -200,3 +200,14 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Timer:** `TimerSistema` agenda o alarme exato (`USE_EXACT_ALARM`); o fim fica no DataStore; a notificação do canal `timer` é insistente.
 - **Banco:** nada foi migrado; constantes sem uso saíram. Séries antigas (`bateria`, `host`) expiram em 90 dias.
 - **Teste:** as 138 abertas no emulador Android 15 sem travar; release com R8 testado no emulador (DNS, OCR, mapa, PDF); scanner e timer com o app em segundo plano exercitados.
+
+## Regras da v0.12.0 (sessão de melhorias, 24/12/2026; diário em `PROGRESSO.md`)
+
+- **Capturas de tela:** `./gradlew testDebugUnitTest --tests '*CapturasTest' -Pcapturas=<ids|inicio|mais|grupo:som|todas> -PcapturasPasta=<nome>` grava PNG em `app/build/capturas/<nome>`. Compare antes e depois ao mexer em tela.
+- **Leitura:** use `FtLeitura` (largura natural, "—" discreto) fora dos instrumentos; `OdLeitura` só dentro de `OdInstrumento`. Endereço digitado: `FtCampoEndereco` + `limparEndereco`. Ligação entre ferramentas: `FtVerTambem(ids)`.
+- **Voltar:** ferramenta com passo interno (item escolhido, pasta, categoria) precisa de `BackHandler`.
+- **Catálogo:** toda ferramenta tem descrição (teste). Nome com mais de 20 letras ganha título curto em `catalogo/Sinonimos.kt`, onde ficam também as palavras da busca.
+- **Notificação:** passe a ferramenta (`intentAbrirApp("id")`, `notificar(…, ferramenta = "id")`).
+- **GPS:** distância só com `deslocou()` (`logica/Posicao.kt`); rumo entre pontos é pelo norte verdadeiro, então some a declinação à bússola. Trajetos em `files/trajetos/*.gpx` (`base/Trajetos.kt`).
+- **Tempo por app:** `usoDosApps` (eventos do sistema), nunca o agregado do `UsageStatsManager`.
+- **Servidor:** um Gradle por vez, contando as outras sessões. Dois juntos enchem a memória e o swap.

@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.aparelho
 
+import androidx.activity.compose.BackHandler
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import io.github.andrexagris.ferramentas.base.usoDosApps
 import androidx.core.net.toUri
@@ -81,7 +82,8 @@ private fun InfoHardware() {
     val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
     val dm = c.resources.displayMetrics
     val display = c.display
-    val polegadas = sqrt((dm.widthPixels / dm.xdpi).let { it * it } + (dm.heightPixels / dm.ydpi).let { it * it })
+    // Pela tela inteira: displayMetrics desconta as barras do sistema e dava uma tela menor.
+    val polegadas = sqrt(((display?.mode?.physicalWidth ?: dm.widthPixels) / dm.xdpi).let { it * it } + ((display?.mode?.physicalHeight ?: dm.heightPixels) / dm.ydpi).let { it * it })
     val nucleos = Runtime.getRuntime().availableProcessors()
     val freqs = (0 until nucleos).mapNotNull { lerArquivo("/sys/devices/system/cpu/cpu$it/cpufreq/cpuinfo_max_freq")?.toLongOrNull() }
     val dados = StatFs(Environment.getDataDirectory().path)
@@ -109,8 +111,8 @@ private fun InfoHardware() {
         ))
         FtInfos("Memória e armazenamento", listOf("RAM" to formatarBytes(mem.totalMem), "Armazenamento interno" to formatarBytes(dados.totalBytes), "Livre" to formatarBytes(dados.availableBytes)))
         FtInfos("Tela", listOf(
-            "Resolução" to "${dm.widthPixels} × ${dm.heightPixels}", "Tamanho" to "${num(polegadas, 1)}\"", "Densidade" to "${dm.densityDpi} dpi (${num(dm.xdpi, 0)} ppi reais)",
-            "Taxas de atualização" to display?.supportedModes?.map { it.refreshRate.toInt() }?.distinct()?.sorted()?.joinToString { "$it Hz" },
+            "Resolução" to (display?.mode?.let { "${it.physicalWidth} × ${it.physicalHeight}" } ?: "${dm.widthPixels} × ${dm.heightPixels}"), "Tamanho" to "${num(polegadas, 1)}\"", "Densidade" to "${dm.densityDpi} dpi (${num(dm.xdpi, 0)} ppi reais)",
+            "Taxas de atualização" to display?.supportedModes?.map { Math.round(it.refreshRate) }?.distinct()?.sorted()?.joinToString { "$it Hz" },
             "HDR" to display?.hdrCapabilities?.supportedHdrTypes?.isNotEmpty()?.let { if (it) "Sim" else "Não" },
         ))
         FtInfos("Câmeras", cameras.mapIndexed { i, s -> "Câmera ${i + 1}" to s })
@@ -142,6 +144,7 @@ private fun ListaSensores() {
     val sensores = remember { sm.getSensorList(Sensor.TYPE_ALL).sortedBy { it.type } }
     var aberto by rememberSaveable { mutableStateOf<Int?>(null) }
     FtColuna {
+        BackHandler(aberto != null) { aberto = null }
         val s = aberto?.let { i -> sensores.getOrNull(i) }
         if (s != null) {
             val l by produceState<FloatArray?>(null, s) {
@@ -187,7 +190,7 @@ private fun Temperaturas() {
         PowerManager.THERMAL_STATUS_SEVERE -> "Muito quente: desempenho reduzido"; PowerManager.THERMAL_STATUS_CRITICAL -> "Crítico"; else -> "Emergência" }
     FtColuna {
         FtPainel(titulo = "Bateria") { FtLeitura(dados.first?.let { num(it, 1) } ?: "—", unidade = "°C", tamanho = OdTamanhoLeitura.Destaque) }
-        FtInfos("Estado térmico do sistema", listOf("Situação" to estado, "Margem até limitar" to dados.third?.let { "${num((1 - it) * 100, 0)}%" }))
+        FtInfos("Estado térmico do sistema", listOf("Situação" to estado, "Margem até limitar" to dados.third?.let { if (it >= 1) "Nenhuma: já está limitando" else "${num((1 - it) * 100, 0)}%" }))
         if (zonas.isNotEmpty()) FtInfos("Sensores internos", zonas.map { (n, t) -> n to "${num(t, 1)} °C" })
         else FtNota("Este aparelho não deixa apps lerem a temperatura da CPU. A margem térmica do Android indica quanto falta para o sistema reduzir o desempenho.")
     }
@@ -255,6 +258,7 @@ private fun Armazenamento() {
             File(atual).listFiles().orEmpty().map { f -> ItemPasta(f.name, f.absolutePath, tamanho(f), f.isDirectory) }.sortedByDescending { it.bytes }
         }
     }
+    BackHandler(atual != raiz) { atual = File(atual).parent ?: raiz }
     FtColuna {
         FtPainel(titulo = "Armazenamento interno") {
             FtBarra("Usado", (stat.totalBytes - stat.availableBytes).toFloat(), stat.totalBytes.toFloat(), "${formatarBytes(stat.totalBytes - stat.availableBytes)} de ${formatarBytes(stat.totalBytes)}")
@@ -264,9 +268,9 @@ private fun Armazenamento() {
         val l = itens
         if (l == null) FtNota("Calculando tamanhos…")
         else OdGrupoConfig(null) {
-            val max = l.firstOrNull()?.bytes?.coerceAtLeast(1) ?: 1
+            val soma = l.sumOf { it.bytes }.coerceAtLeast(1)
             l.take(80).forEach { i ->
-                if (i.pasta) OdLinhaValor(i.nome, formatarBytes(i.bytes), { atual = i.caminho }, descricao = "${num(i.bytes * 100.0 / max, 0)}% da maior")
+                if (i.pasta) OdLinhaValor(i.nome, formatarBytes(i.bytes), { atual = i.caminho }, descricao = "${num(i.bytes * 100.0 / soma, 0)}% desta pasta")
                 else OdLinhaConfig(i.nome) { Text(formatarBytes(i.bytes), style = OdTema.tipografia.ui) }
             }
         }
@@ -281,7 +285,8 @@ private fun GerenciadorApps() {
     val c = LocalContext.current
     var filtro by rememberSaveable { mutableStateOf("usuario") }
     var busca by rememberSaveable { mutableStateOf("") }
-    val apps by produceState<List<AppInstalado>?>(null) {
+    val retomadas = io.github.andrexagris.ferramentas.base.rememberAoRetomar() // desinstalou nos ajustes e voltou: some da lista
+    val apps by produceState<List<AppInstalado>?>(null, retomadas) {
         value = withContext(Dispatchers.IO) {
             c.packageManager.getInstalledPackages(0).mapNotNull { p ->
                 val ai = p.applicationInfo ?: return@mapNotNull null
@@ -295,11 +300,12 @@ private fun GerenciadorApps() {
         FtCampo(busca, { busca = it }, "Buscar app")
         val l = apps?.filter { (filtro == "todos" || (filtro == "sistema") == it.sistema) && (busca.isBlank() || it.nome.contains(busca, true) || it.pacote.contains(busca, true)) }
         if (l == null) FtNota("Carregando apps…")
-        else OdGrupoConfig("${l.size} apps") {
+        else OdGrupoConfig(if (l.size == 1) "1 app" else "${l.size} apps") {
+            if (l.size > 150) OdLinhaConfig("Mostrando os 150 primeiros", descricao = "Use a busca acima para achar os outros.")
             l.take(150).forEach { a ->
-                OdLinhaValor(a.nome, a.versao?.take(14), {
+                OdLinhaValor(a.nome, null, {
                     c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${a.pacote}".toUri()))
-                }, descricao = "${a.pacote} · APK ${formatarBytes(a.tamanhoApk)} · atualizado ${formatarDataHora(a.atualizado)} · alvo API ${a.alvo}")
+                }, descricao = "${a.versao?.let { "versão ${it.take(20)} · " } ?: ""}${a.pacote} · APK ${formatarBytes(a.tamanhoApk)} · atualizado ${formatarDataHora(a.atualizado)} · alvo API ${a.alvo}")
             }
         }
         FtNota("Toque num app para abrir os detalhes do Android (armazenamento, permissões, desinstalar, forçar parada).")

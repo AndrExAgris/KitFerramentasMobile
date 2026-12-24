@@ -320,7 +320,7 @@ private fun PontoCego() {
     val estado = qualidadeWifi(rssi.toInt()).let { if (it == "Muito fraco") "Ponto cego" else it }
     FtColuna {
         OdInstrumento(estado, rssi > -67, leitura = { OdLeitura(odFormatar(rssi.toDouble(), 0), unidade = "dBm", tamanho = OdTamanhoLeitura.Destaque, largura = 4) }) {
-            OdEscalaArco(rssi, -95f, -30f, faixas = listOf(OdFaixa(-67f, -30f, OdTipoFaixa.Ok), OdFaixa(-80f, -67f, OdTipoFaixa.Atencao)))
+            OdEscalaArco(rssi, -90f, -30f, passoMenor = 5f, passoMaior = 10f, faixas = listOf(OdFaixa(-67f, -30f, OdTipoFaixa.Ok), OdFaixa(-80f, -67f, OdTipoFaixa.Atencao)))
         }
         FtGraficoAoVivo(listOf(serie.linha("Sinal")), "Sinal do Wi-Fi, RSSI (dBm)", minimo = -100f, maximo = -20f)
         OdGrupoConfig(null) { OdLinhaInterruptor("Som do sinal", som, { som = it }, "Mais agudo com sinal mais forte") }

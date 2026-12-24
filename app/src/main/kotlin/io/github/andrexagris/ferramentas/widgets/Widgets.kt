@@ -15,7 +15,7 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
-import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.background
 import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider as TipoCor
@@ -58,7 +58,7 @@ class WidgetBateria : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val e = context.estadoBateriaAgora()
         provideContent {
-            Cartao(GlanceModifier.clickable(actionStartActivity<MainActivity>())) {
+            Cartao(GlanceModifier.clickable(actionStartActivity(android.content.Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_FERRAMENTA, "bateria.painel")))) {
                 Text("${e?.nivel?.toInt() ?: "—"}%", style = TextStyle(color = CoresWidget.texto, fontSize = 28.sp, fontWeight = FontWeight.Medium))
                 Text(e?.let { "${textoStatus(it.status)} · ${num(it.temperatura, 0)} °C" } ?: "Bateria", style = TextStyle(color = CoresWidget.texto2, fontSize = 12.sp))
             }

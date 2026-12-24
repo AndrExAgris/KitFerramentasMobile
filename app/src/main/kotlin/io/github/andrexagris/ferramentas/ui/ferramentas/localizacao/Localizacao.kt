@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.localizacao
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.mutableLongStateOf
 import io.github.andrexagris.opendesign.odClicavel
@@ -127,7 +128,7 @@ private fun StatusGnss() {
     val medidor = rememberTextMeasurer()
     val estilo = OdTema.tipografia.uiPequeno.copy(fontSize = 10.sp, color = c.graficoRotulo)
     FtColuna {
-        if (local == null) FtEstadoGps(gps)
+        if (local == null) FtEstadoGps(gps, detalhes = true)
         FtInfos(null, listOf(
             "Satélites usados" to "${sats.count { it.usado }} de ${sats.size}",
             "Primeira posição em" to gps.primeiroFixMs?.let { "${num(it / 1000.0, 1)} s" },
@@ -314,6 +315,7 @@ private fun VoltarAoPonto() {
     val escopo = rememberCoroutineScope()
     val toasts = LocalToasts.current
     val p = pontos.firstOrNull { it.id == alvo }
+    BackHandler(alvo != null) { alvo = null }
     FtColuna {
         val l = local
         if (p != null && l != null) {
@@ -370,10 +372,13 @@ private fun Velocimetro() {
         else if (deslocou(a.distanceTo(l).toDouble(), l.accuracy, vel)) { distancia += a.distanceTo(l); movendoMs += (l.time - a.time).coerceIn(0, 60_000); anterior = l }
         else if (vel != null && vel < VELOCIDADE_PARADO) anterior = Location(a).apply { time = l.time } // parado: o tempo não entra na média
     }
-    val kmh = local?.takeIf { it.hasSpeed() }?.speed?.takeIf { it >= VELOCIDADE_PARADO }?.times(3.6f) ?: 0f
+    // O GPS para de mandar posição quando perde o sinal (túnel): sem isto, a última velocidade ficava congelada na tela.
+    val semSinal = local != null && android.os.SystemClock.elapsedRealtimeNanos() - local.elapsedRealtimeNanos > 5_000_000_000L
+    val kmh = local?.takeIf { it.hasSpeed() && !semSinal }?.speed?.takeIf { it >= VELOCIDADE_PARADO }?.times(3.6f) ?: 0f
     FtColuna {
         if (local == null) FtEstadoGps(gps)
-        FtLeitura(num(kmh, 0), unidade = "km/h", tamanho = OdTamanhoLeitura.Destaque)
+        if (semSinal) FtNota("Sinal do GPS perdido. A velocidade volta quando ele voltar.")
+        FtLeitura(if (local == null || semSinal) "—" else num(kmh, 0), unidade = "km/h", tamanho = OdTamanhoLeitura.Destaque)
         OdEscalaArco(kmh, 0f, if (maxima > 120) 240f else 120f)
         FtInfos(null, listOf("Máxima" to "${num(maxima, 0)} km/h", "Distância" to "${num(distancia / 1000, 2)} km",
             "Média em movimento" to if (movendoMs > 0) "${num(distancia / (movendoMs / 1000.0) * 3.6, 0)} km/h" else "—", "Precisão" to local?.let { "± ${num(it.accuracy, 0)} m" }))
@@ -401,8 +406,8 @@ private fun MedidorArea() {
     FtColuna {
         if (local == null) FtEstadoGps(gps)
         FtPainel(titulo = "Área") {
-            FtLeitura(if (area >= 10000) num(area / 10000, 3) else num(area, 0), unidade = if (area >= 10000) "hectares" else "m²", tamanho = OdTamanhoLeitura.Destaque)
-            FtLeitura(num(perimetro, 0), unidade = "m de perímetro")
+            FtLeitura(if (pontos.size < 3) "—" else if (area >= 10000) num(area / 10000, 3) else num(area, 0), unidade = if (area >= 10000) "hectares" else "m²", tamanho = OdTamanhoLeitura.Destaque)
+            if (pontos.size >= 3) FtLeitura(num(perimetro, 0), unidade = "m de perímetro")
         }
         FtInfos(null, listOf("Pontos" to pontos.size.toString(), "Precisão do GPS agora" to local?.let { "± ${num(it.accuracy, 0)} m" }))
         FtBotoes {

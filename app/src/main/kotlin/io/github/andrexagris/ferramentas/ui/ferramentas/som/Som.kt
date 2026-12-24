@@ -124,11 +124,11 @@ private fun Decibelimetro() {
         }
     }
     val leq = if (n > 0) 10 * log10(energia / n) else 0.0
-    val estado = when { nivel < 40 -> "Silencioso"; nivel < 60 -> "Conversa"; nivel < 75 -> "Barulhento"; nivel < 85 -> "Muito barulhento"; else -> "Prejudicial com o tempo" }
+    val estado = when { n == 0 -> "Ouvindo…"; nivel < 40 -> "Silencioso"; nivel < 60 -> "Conversa"; nivel < 75 -> "Barulhento"; nivel < 85 -> "Muito barulhento"; else -> "Prejudicial com o tempo" }
     FtColuna {
         io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoMicrofone()
-        OdInstrumento(estado, nivel < 75, leitura = { OdLeitura(odFormatar(nivel, 0), unidade = "dB($ponderacao)", largura = 4, tamanho = OdTamanhoLeitura.Destaque) }) {
-            OdEscalaArco(nivel.toFloat().coerceIn(20f, 120f), 20f, 120f, faixas = listOf(OdFaixa(20f, 75f, OdTipoFaixa.Ok), OdFaixa(75f, 85f, OdTipoFaixa.Atencao), OdFaixa(85f, 120f, OdTipoFaixa.Perigo)))
+        OdInstrumento(estado, n > 0 && nivel < 75, leitura = { if (n == 0) FtLeitura("—", tamanho = OdTamanhoLeitura.Destaque) else OdLeitura(odFormatar(nivel, 0), unidade = "dB($ponderacao)", largura = 4, tamanho = OdTamanhoLeitura.Destaque) }) {
+            OdEscalaArco(nivel.toFloat().coerceIn(20f, 120f), 20f, 120f, faixas = listOf(OdFaixa(20f, 75f, OdTipoFaixa.Ok), OdFaixa(75f, 85f, OdTipoFaixa.Atencao), OdFaixa(85f, 120f, OdTipoFaixa.Perigo)), passoMenor = 10f, passoMaior = 20f)
         }
         FtGraficoAoVivo(listOf(serie.linha("Nível")), "Nível sonoro, dB($ponderacao)", minimo = 20f, maximo = 120f)
         FtInfos(null, listOf("Máximo" to if (n > 0) "${num(max, 0)} dB($ponderacao)" else "—", "Média do período (Leq)" to if (n > 0) "${num(leq, 0)} dB($ponderacao)" else "—"))

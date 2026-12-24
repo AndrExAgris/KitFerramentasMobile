@@ -1,5 +1,9 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.saude
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import io.github.andrexagris.ferramentas.dados.Ajustes
+import io.github.andrexagris.ferramentas.logica.PassosDoDia
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import android.hardware.Sensor
 import androidx.compose.foundation.layout.Arrangement
@@ -48,17 +52,20 @@ fun telasSaude(): Map<String, TelaDeFerramenta> = mapOf(
 @Composable
 private fun Pedometro() {
     val l by rememberSensor(Sensor.TYPE_STEP_COUNTER)
-    var dia by rememberAjusteTexto("saude.pedometro.dia", "")
-    var base by rememberAjusteFloat("saude.pedometro.base", -1f)
+    val c = LocalContext.current
+    var estado by remember { mutableStateOf<PassosDoDia?>(null) }
     var passo by rememberAjusteFloat("saude.pedometro.passo", 0.75f)
     val total = l?.get(0)
     LaunchedEffect(total) {
         total ?: return@LaunchedEffect
-        val hoje = LocalDate.now().toString()
-        // O contador do Android soma desde que o aparelho ligou; guarda o valor do começo do dia.
-        if (dia != hoje || base < 0 || total < base) { dia = hoje; base = total }
+        // Lê o guardado antes de contar: usar o valor padrão enquanto o arquivo carrega zerava os passos do dia.
+        val atual = estado ?: PassosDoDia.de(Ajustes.texto(c, "saude.pedometro.estado", ""))
+            ?: PassosDoDia(Ajustes.texto(c, "saude.pedometro.dia", ""), Ajustes.float(c, "saude.pedometro.base", -1f))
+        val novo = atual.com(total, LocalDate.now().toString())
+        estado = novo
+        Ajustes.definirTexto(c, "saude.pedometro.estado", novo.texto())
     }
-    val hoje = if (total != null && base >= 0) (total - base).coerceAtLeast(0f) else null
+    val hoje = estado?.takeIf { it.ultimo >= 0 }?.passos
     FtColuna {
         FtPainel(titulo = "Passos hoje") { FtLeitura(hoje?.let { num(it, 0) } ?: "—", tamanho = OdTamanhoLeitura.Destaque) }
         FtInfos(null, listOf(

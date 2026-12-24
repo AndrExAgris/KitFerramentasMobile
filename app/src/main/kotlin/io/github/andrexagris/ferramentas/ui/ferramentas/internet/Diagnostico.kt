@@ -175,7 +175,7 @@ private fun ScannerLan() {
                                 achados[ip] = Dispositivo(ip, null, ms, emptyList(), ip == rede.gateway?.hostAddress, ip == rede.ipv4.hostAddress)
                                 val nome = nomeReverso(ip)
                                 val portas = portasTeste.filter { tcpAberta(ip, it, 300) != null }
-                                achados[ip] = achados[ip]!!.copy(nome = nome, portas = portas)
+                                achados[ip]?.let { achados[ip] = it.copy(nome = nome, portas = portas) }
                             }
                             progresso = feitos.incrementAndGet().toFloat() / total
                         }
