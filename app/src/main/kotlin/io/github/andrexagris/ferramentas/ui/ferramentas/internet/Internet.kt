@@ -1,5 +1,8 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.internet
 
+import androidx.compose.ui.graphics.ImageBitmap
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
+import io.github.andrexagris.ferramentas.base.iconeDoApp
 import io.github.andrexagris.ferramentas.base.RedeUso
 import io.github.andrexagris.ferramentas.base.usoPorAppDetalhado
 import android.graphics.drawable.Drawable
@@ -53,11 +56,19 @@ fun telasInternet(): Map<String, TelaDeFerramenta> = mapOf(
     "internet.app-novo".com(listOf(Permissao.UsoDoApp)) { AvisoAppNovo() },
 ) + telasWifi() + telasDiagnostico()
 
-/** Ícone de um app como imagem do Compose. */
+/** Ícones de apps já carregados. Uns 100 ícones de 64 px, menos de 2 MB. */
+private val iconesDeApps = android.util.LruCache<String, ImageBitmap>(100)
+
+/** Ícone de um app, carregado fora da thread da tela (uma lista de 50 travava a rolagem ao abrir). */
 @Composable
-fun IconeApp(icone: Drawable?) {
-    val bmp = remember(icone) { icone?.toBitmap(64, 64)?.asImageBitmap() } ?: return
-    Image(bmp, null, Modifier.size(24.dp))
+fun IconeApp(pacote: String?) {
+    val c = LocalContext.current
+    val bmp by produceState(pacote?.let { iconesDeApps.get(it) }, pacote) {
+        value = if (pacote == null) null else iconesDeApps.get(pacote) ?: withContext(Dispatchers.IO) {
+            c.iconeDoApp(pacote)?.toBitmap(64, 64)?.asImageBitmap()?.also { iconesDeApps.put(pacote, it) }
+        }
+    }
+    bmp?.let { Image(it, null, Modifier.size(24.dp)) }
 }
 
 @Composable
@@ -70,11 +81,11 @@ private fun VelocidadeNaBarra() {
         OdGrupoConfig(null) {
             OdLinhaInterruptor("Mostrar velocidade na barra", ativo, { liga ->
                 if (liga) comNotificacao { ServicoVelocidade.iniciar(c) } else ServicoVelocidade.parar(c)
-            }, "O ícone da notificação vira o número, atualizado a cada segundo")
+            }, "O ícone da notificação vira o número, atualizado a cada segundo. Com a tela apagada, para sozinho para poupar bateria.")
         }
         if (ativo) FtPainel(titulo = "Agora") {
-            OdLeitura(formatarVelocidade(v.descida), unidade = "descida", tamanho = OdTamanhoLeitura.Destaque)
-            OdLeitura(formatarVelocidade(v.subida), unidade = "subida")
+            FtLeitura(formatarVelocidade(v.descida), unidade = "descida", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(formatarVelocidade(v.subida), unidade = "subida")
         }
         FtNota("Também dá para ligar pelo bloco \"Velocidade\" no painel rápido (deslize a barra de status para baixo e edite os blocos). Sem permissão de notificação, o número não aparece.")
     }
@@ -121,7 +132,7 @@ private fun AvisoAppNovo() {
     val c = LocalContext.current
     var ativo by rememberAjusteBool(ChavesPeriodicas.APP_NOVO, false)
     val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
-    val recentes by produceState(emptyList<Pair<String, Long>>()) {
+    val lidos by produceState<List<Pair<String, Long>>?>(null) {
         value = withContext(Dispatchers.IO) {
             val agora = System.currentTimeMillis()
             c.usoPorAppDetalhado(agora - 7L * 24 * 3600 * 1000, agora).map { it.nome to it.de(RedeUso.Ambas).total }
@@ -130,11 +141,12 @@ private fun AvisoAppNovo() {
     }
     FtColuna {
         OdGrupoConfig(null) {
-            OdLinhaInterruptor("Avisar quando um app novo usar a rede", ativo, { v -> comNotificacao { ativo = v; TrabalhoPeriodico.agendar(c) } })
+            OdLinhaInterruptor("Avisar quando um app novo usar a rede", ativo, { v -> if (v) comNotificacao { ativo = true; TrabalhoPeriodico.agendar(c) } else ativo = false })
         }
         FtNota("Na primeira verificação o app aprende quem já usa a rede. Depois, avisa quando aparecer alguém novo, com até 15 minutos de atraso. Para ver na hora, use \"Conexões por app em tempo real\".")
+        val recentes = lidos ?: run { FtNota("Lendo quem usou a rede…"); return@FtColuna }
         if (recentes.isNotEmpty()) OdGrupoConfig("Usaram a rede nos últimos 7 dias (${recentes.size})") {
-            recentes.take(30).forEach { (nome, bytes) -> OdLinhaConfig(nome, descricao = formatarBytes(bytes)) }
+            recentes.take(30).forEach { (nome, bytes) -> OdLinhaConfig(nome) { androidx.compose.material3.Text(formatarBytes(bytes), style = io.github.andrexagris.opendesign.OdTema.tipografia.ui) } }
         }
     }
 }

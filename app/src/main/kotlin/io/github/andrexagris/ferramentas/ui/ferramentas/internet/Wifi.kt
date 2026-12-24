@@ -1,5 +1,16 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.internet
 
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.foundation.layout.Column
+import io.github.andrexagris.opendesign.OdTipoEstado
+import io.github.andrexagris.opendesign.OdEstadoRecurso
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtVerTambem
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
+import io.github.andrexagris.ferramentas.logica.textoOcupacao
+import io.github.andrexagris.ferramentas.logica.canais5
+import io.github.andrexagris.ferramentas.logica.canais24
+import io.github.andrexagris.ferramentas.logica.RedeNoAr
+import io.github.andrexagris.ferramentas.logica.qualidadeWifi
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -64,8 +75,6 @@ import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.OdTipoFaixa
 import io.github.andrexagris.opendesign.odFormatar
 import kotlinx.coroutines.delay
-import kotlin.math.log10
-import kotlin.math.pow
 
 fun telasWifi(): Map<String, TelaDeFerramenta> = mapOf(
     "internet.wifi-info" com { InfoWifi() },
@@ -110,14 +119,15 @@ private fun InfoWifi() {
     val serie = MotorWifi.rssi
     if (!portaWifi(wifi, precisaSinal = false)) return
     val info = wifi.info
-    val rede = c.infoRede()
+    val rede = remember(wifi.bssid, wifi.conectado, io.github.andrexagris.ferramentas.base.rememberAoRetomar()) { c.infoRede() }
     FtColuna {
         if (wifi.dadosEscondidos) {
             if (!wifi.localizacaoLigada) AvisoLocalizacaoDesligada("O Android esconde o nome da rede e o BSSID quando a localização está desligada.")
             else FtNota("O Android escondeu o nome da rede e o BSSID. Isso acontece quando o app tem só a localização aproximada: permita a localização precisa nas configurações do app.")
         }
         FtPainel(titulo = wifi.ssid ?: "Rede Wi-Fi") {
-            OdLeitura(wifi.rssi?.toString() ?: "—", unidade = "dBm", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(wifi.rssi?.let { io.github.andrexagris.ferramentas.base.leitura(it.toFloat()) } ?: "—", unidade = "dBm", tamanho = OdTamanhoLeitura.Destaque)
+            wifi.rssi?.let { androidx.compose.material3.Text("Sinal ${qualidadeWifi(it).lowercase()}. Quanto mais perto de zero, mais forte.", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2) }
             FtGraficoAoVivo(listOf(serie.linha("Sinal")), "Sinal do Wi-Fi, RSSI (dBm)", minimo = -100f, maximo = -20f)
         }
         if (info != null) FtInfos("Conexão", listOf(
@@ -135,6 +145,7 @@ private fun InfoWifi() {
             "IPv6" to rede?.ipv6?.firstOrNull()?.hostAddress,
             "MTU" to rede?.mtu?.takeIf { it > 0 }?.toString(),
         ))
+        FtVerTambem("internet.melhor-canal", "internet.ponto-cego", "internet.velocidade")
     }
 }
 
@@ -144,46 +155,79 @@ private fun segurancaAtual(t: Int): String = when (t) {
     else -> "Outra"
 }
 
-/** Varredura de redes Wi-Fi (o Android limita a 4 a cada 2 minutos). A tela pede a busca com a localização ligada. */
+/** Busca de redes Wi-Fi em andamento: o que foi lido e quando. */
+class VarreduraWifi(val redes: List<ScanResult>, val buscando: Boolean, val ultima: Long?, val procurar: () -> Boolean)
+
+private const val INTERVALO_BUSCA_MS = 35_000L // o Android só aceita 4 buscas a cada 2 minutos
+
+/**
+ * Varredura de redes Wi-Fi: procura ao abrir e de novo a cada 35 s com a tela na frente, dentro do limite do Android.
+ * Só busca com a localização ligada ([ligada]).
+ */
 @SuppressLint("MissingPermission")
 @Composable
-fun rememberVarreduraWifi(): Pair<List<ScanResult>, () -> Boolean> {
+fun rememberVarreduraWifi(ligada: Boolean): VarreduraWifi {
     val c = LocalContext.current
     val wm = remember { c.applicationContext.getSystemService(WifiManager::class.java) }
-    var resultados by remember { mutableStateOf(runCatching { wm.scanResults }.getOrDefault(emptyList())) }
+    fun ler(): List<ScanResult> = runCatching { wm.scanResults }.getOrNull().orEmpty()
+    var resultados by remember { mutableStateOf(ler()) }
+    var buscando by remember { mutableStateOf(false) }
+    var ultima by remember { mutableStateOf<Long?>(null) }
     DisposableEffect(Unit) {
         val r = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context, i: Intent) { resultados = runCatching { wm.scanResults }.getOrDefault(emptyList()) }
+            override fun onReceive(ctx: Context, i: Intent) {
+                resultados = ler(); buscando = false
+                if (i.getBooleanExtra(WifiManager.EXTRA_RESULTS_UPDATED, false)) ultima = System.currentTimeMillis()
+            }
         }
         c.registerReceiver(r, IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION))
         onDispose { c.unregisterReceiver(r) }
     }
     @Suppress("DEPRECATION")
-    return resultados to { wm.startScan() }
+    val procurar = { runCatching { wm.startScan() }.getOrDefault(false).also { if (it) buscando = true } }
+    val dono = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(ligada) {
+        if (ligada) dono.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) { if (!procurar()) resultados = ler(); delay(8000); buscando = false; delay(INTERVALO_BUSCA_MS - 8000) }
+        }
+    }
+    return VarreduraWifi(resultados, buscando, ultima, procurar)
 }
+
+private fun nomeDaRede(r: ScanResult): String? = r.wifiSsid?.toString()?.trim('"')?.ifBlank { null }
 
 @Composable
 private fun RedesProximas() {
-    val (redes, varrer) = rememberVarreduraWifi()
-    var banda by rememberSaveable { mutableStateOf("2,4 GHz") }
-    val toasts = io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts.current
-    val daBanda = redes.filter { bandaDe(it.frequency) == banda }.sortedByDescending { it.level }
     val c = LocalContext.current
     val localLigada = io.github.andrexagris.ferramentas.base.rememberEstadoDoSistema(android.location.LocationManager.MODE_CHANGED_ACTION) { c.localizacaoLigada() }
-    LaunchedEffect(localLigada) { if (localLigada) varrer() }
+    val v = rememberVarreduraWifi(localLigada)
+    val wifi = rememberEstadoWifi(5000)
+    var banda by rememberSaveable { mutableStateOf("2,4 GHz") }
+    val toasts = io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts.current
+    val porBanda = remember(v.redes) { v.redes.groupBy { bandaDe(it.frequency) }.mapValues { (_, l) -> l.sortedByDescending { it.level } } }
+    val daBanda = porBanda[banda].orEmpty()
     if (!localLigada) { AvisoLocalizacaoDesligada("Sem a localização do aparelho, o Android não entrega a lista de redes Wi-Fi para apps."); return }
     FtColuna {
-        OdSegmentado(listOf("2,4 GHz" to "2,4 GHz", "5 GHz" to "5 GHz", "6 GHz" to "6 GHz"), banda, { banda = it })
-        FtPainel(titulo = "Canais") { GraficoCanais(daBanda, banda) }
-        OdBotao("Procurar de novo", { if (!varrer()) toasts.mostrar("O Android limita a 4 buscas a cada 2 minutos. Tente daqui a pouco.", io.github.andrexagris.opendesign.OdTipoToast.Aviso) }, Modifier.fillMaxWidth())
-        OdGrupoConfig("${daBanda.size} redes") {
+        OdSegmentado(listOf("2,4 GHz", "5 GHz", "6 GHz").map { it to (porBanda[it]?.let { l -> "$it (${l.size})" } ?: it) }, banda, { banda = it })
+        if (daBanda.isEmpty()) {
+            if (v.buscando) OdEstadoRecurso(OdTipoEstado.Medindo, "Procurando redes", "Leva alguns segundos.")
+            else OdEstadoRecurso(OdTipoEstado.Indisponivel, "Nenhuma rede em $banda", if (v.redes.isEmpty()) "Confira se o Wi-Fi está ligado." else "As redes por perto estão nas outras faixas, ou o celular não alcança esta.")
+        } else FtPainel(titulo = "Canais") { GraficoCanais(daBanda, banda) }
+        OdBotao("Procurar de novo", { if (!v.procurar()) toasts.mostrar("O Android limita a 4 buscas a cada 2 minutos. Tente daqui a pouco.", io.github.andrexagris.opendesign.OdTipoToast.Aviso) }, Modifier.fillMaxWidth(), carregando = v.buscando)
+        if (daBanda.isNotEmpty()) OdGrupoConfig(if (daBanda.size == 1) "1 rede" else "${daBanda.size} redes") {
             daBanda.forEach { r ->
-                OdLinhaConfig(r.wifiSsid?.toString()?.trim('"')?.ifBlank { null } ?: "Rede oculta",
-                    descricao = listOfNotNull("canal ${canalDe(r.frequency)}", "${larguraCanal(r)} MHz", seguranca(r.capabilities), padraoWifi(r.wifiStandard), r.BSSID).joinToString(" · ")) {
-                    androidx.compose.material3.Text("${r.level} dBm", style = OdTema.tipografia.ui.copy(fontFeatureSettings = "tnum"))
+                val minha = wifi.bssid != null && r.BSSID == wifi.bssid
+                OdLinhaConfig(nomeDaRede(r) ?: "Rede oculta",
+                    descricao = listOfNotNull(if (minha) "conectada" else null, "canal ${canalDe(r.frequency)}", "${larguraCanal(r)} MHz", seguranca(r.capabilities), padraoWifi(r.wifiStandard)).joinToString(" · "),
+                    icone = if (minha) io.github.andrexagris.opendesign.OdIcones.Marca else io.github.andrexagris.ferramentas.ui.FtIcones.Wifi) {
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                        androidx.compose.material3.Text(qualidadeWifi(r.level), style = OdTema.tipografia.ui, color = OdTema.cores.texto)
+                        androidx.compose.material3.Text("${r.level} dBm", style = OdTema.tipografia.uiPequeno.copy(fontFeatureSettings = "tnum"), color = OdTema.cores.texto2)
+                    }
                 }
             }
         }
+        FtNota("A lista se atualiza sozinha a cada 35 segundos${v.ultima?.let { ", a última às ${io.github.andrexagris.ferramentas.base.formatarHora(it)}" } ?: ""}. O Android não permite buscar mais rápido.")
     }
 }
 
@@ -223,29 +267,40 @@ private fun GraficoCanais(redes: List<ScanResult>, banda: String) {
 
 @Composable
 private fun MelhorCanal() {
-    val (redes, varrer) = rememberVarreduraWifi()
     val c = LocalContext.current
     val localLigada = io.github.andrexagris.ferramentas.base.rememberEstadoDoSistema(android.location.LocationManager.MODE_CHANGED_ACTION) { c.localizacaoLigada() }
-    LaunchedEffect(localLigada) { if (localLigada) varrer() }
+    val v = rememberVarreduraWifi(localLigada)
+    val wifi = rememberEstadoWifi(5000)
     if (!localLigada) { AvisoLocalizacaoDesligada("Sem a localização do aparelho, o Android não entrega a lista de redes Wi-Fi para apps."); return }
-    // 2,4 GHz: só 1, 6 e 11 não se sobrepõem. Pontuação = soma da potência (mW) das redes que invadem ±20 MHz.
-    val pontos24 = listOf(1, 6, 11).associateWith { ch ->
-        val f = 2407 + ch * 5
-        redes.filter { it.frequency < 3000 }.sumOf { r ->
-            val sobrepoe = kotlin.math.abs(r.frequency - f) < 20 + (larguraCanal(r) - 20) / 2
-            if (sobrepoe) 10.0.pow(r.level / 10.0) else 0.0
-        }
-    }
-    val melhor24 = pontos24.minByOrNull { it.value }?.key
-    val canais5 = listOf(36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 149, 153, 157, 161, 165)
-    val ocupacao5 = canais5.associateWith { ch -> redes.count { it.frequency in 5000..5900 && kotlin.math.abs(canalDe(it.frequency) - ch) < larguraCanal(it) / 10 } }
-    val melhor5 = ocupacao5.minByOrNull { it.value }?.key
+    // A própria rede não conta: ela muda de canal junto com o roteador.
+    val vizinhas = v.redes.filter { r -> r.BSSID != wifi.bssid && (wifi.ssid == null || nomeDaRede(r) != wifi.ssid) }
+    fun noAr(l: List<ScanResult>) = l.map { r -> RedeNoAr(if (r.centerFreq0 > 0 && larguraCanal(r) > 20) r.centerFreq0 else r.frequency, larguraCanal(r), r.level) }
+    val meuCanal = wifi.frequencia?.let { canalDe(it) }
+    val minhaBanda = wifi.frequencia?.let { bandaDe(it) }
     FtColuna {
-        FtPainel(titulo = "Melhor canal em 2,4 GHz") { OdLeitura(melhor24?.toString() ?: "—", unidade = "canal", tamanho = OdTamanhoLeitura.Destaque) }
-        FtInfos("Ocupação em 2,4 GHz", pontos24.map { (ch, mw) -> "Canal $ch" to (if (mw == 0.0) "Livre" else "${num(10 * log10(mw), 0)} dBm somados") })
-        FtPainel(titulo = "Melhor canal em 5 GHz") { OdLeitura(melhor5?.toString() ?: "—", unidade = "canal", tamanho = OdTamanhoLeitura.Destaque) }
-        FtInfos("Redes por canal em 5 GHz", ocupacao5.filter { it.value > 0 }.map { (ch, n) -> "Canal $ch" to "$n" })
-        FtNota("Em 2,4 GHz use só 1, 6 ou 11. Em 5 GHz, os canais de 52 a 144 (DFS) podem demorar a ligar no roteador. Troque o canal nas configurações do roteador.")
+        if (v.redes.isEmpty()) {
+            if (v.buscando || v.ultima == null) OdEstadoRecurso(OdTipoEstado.Medindo, "Procurando redes", "Leva alguns segundos. O Wi-Fi precisa estar ligado.")
+            else OdEstadoRecurso(OdTipoEstado.Indisponivel, "Nenhuma rede encontrada", "Sem redes por perto, qualquer canal serve. Se houver redes, confira se o Wi-Fi está ligado.")
+            return@FtColuna
+        }
+        listOf("2,4 GHz" to canais24(noAr(vizinhas.filter { it.frequency < 3000 })), "5 GHz" to canais5(noAr(vizinhas.filter { it.frequency in 5000..5924 }))).forEach { (banda, opcoes) ->
+            val melhor = opcoes.first()
+            val atual = if (banda == minhaBanda && meuCanal != null) opcoes.firstOrNull { meuCanal in it.canal..it.ate } else null
+            FtPainel(titulo = "Melhor canal em $banda") {
+                FtLeitura(melhor.canal.toString(), unidade = if (melhor.ate == melhor.canal) "canal" else "canal (ocupa até o ${melhor.ate})", tamanho = OdTamanhoLeitura.Destaque)
+                if (banda == minhaBanda && meuCanal != null) androidx.compose.material3.Text(when {
+                    atual == null -> "Seu roteador está no canal $meuCanal, que divide espaço com os vizinhos."
+                    atual.canal == melhor.canal -> "Seu roteador já está no melhor lugar (canal $meuCanal)."
+                    (atual.interferenciaDbm ?: -100.0) - (melhor.interferenciaDbm ?: -100.0) < 6 -> "Seu roteador está no canal $meuCanal. A diferença é pequena: não compensa trocar."
+                    else -> "Seu roteador está no canal $meuCanal. Trocar deve melhorar a conexão."
+                }, style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
+            }
+            FtInfos("Ocupação em $banda", opcoes.sortedBy { it.canal }.map { o ->
+                o.nome + (if (o.dfs) " (DFS)" else "") to textoOcupacao(o.interferenciaDbm) + (o.interferenciaDbm?.let { " (${num(it, 0)} dBm)" } ?: "")
+            })
+        }
+        FtNota("A conta soma a força das redes vizinhas em cada canal, sem contar a sua. A troca é feita nas configurações do roteador. Os canais DFS dividem espaço com radares: o roteador demora a ligar neles e pode trocar sozinho.")
+        FtVerTambem("internet.redes-proximas")
     }
 }
 
@@ -262,7 +317,7 @@ private fun PontoCego() {
     io.github.andrexagris.ferramentas.base.ManterTelaLigada()
     if (!portaWifi(wifi)) return
     val rssi = (wifi.rssi ?: return).toFloat()
-    val estado = when { rssi > -55 -> "Ótimo"; rssi > -67 -> "Bom"; rssi > -75 -> "Fraco"; else -> "Ponto cego" }
+    val estado = qualidadeWifi(rssi.toInt()).let { if (it == "Muito fraco") "Ponto cego" else it }
     FtColuna {
         OdInstrumento(estado, rssi > -67, leitura = { OdLeitura(odFormatar(rssi.toDouble(), 0), unidade = "dBm", tamanho = OdTamanhoLeitura.Destaque, largura = 4) }) {
             OdEscalaArco(rssi, -95f, -30f, faixas = listOf(OdFaixa(-67f, -30f, OdTipoFaixa.Ok), OdFaixa(-80f, -67f, OdTipoFaixa.Atencao)))
@@ -284,14 +339,17 @@ private fun WifiQr() {
     var senha by rememberSaveable { mutableStateOf("") }
     var tipo by rememberSaveable { mutableStateOf("WPA") }
     var oculta by rememberSaveable { mutableStateOf(false) }
+    // WPA exige de 8 a 63 caracteres: um código com senha menor abre no outro celular e falha sem explicar.
+    val erroSenha = when { tipo == "WPA" && senha.length !in 8..63 -> "A senha do Wi-Fi tem de 8 a 63 caracteres."; tipo == "WEP" && senha.isEmpty() -> "Digite a senha."; else -> null }
+    val pronto = ssid.isNotBlank() && erroSenha == null
     val texto = textoQrWifi(ssid, senha, tipo, oculta)
-    val bmp = remember(texto) { runCatching { gerarCodigo(texto) }.getOrNull() }
+    val bmp = remember(texto, pronto) { if (pronto) runCatching { gerarCodigo(texto) }.getOrNull() else null }
     FtColuna {
         FtCampo(ssid, { ssid = it }, "Nome da rede (SSID)")
         OdSegmentado(listOf("WPA" to "WPA/WPA3", "WEP" to "WEP", "nopass" to "Aberta"), tipo, { tipo = it })
-        if (tipo != "nopass") FtCampo(senha, { senha = it }, "Senha")
+        if (tipo != "nopass") FtCampo(senha, { senha = it }, "Senha", teclado = androidx.compose.ui.text.input.KeyboardType.Ascii, erro = if (senha.isNotEmpty()) erroSenha else null, ajuda = "O código aparece quando a senha estiver completa. Ela não sai do celular.")
         OdGrupoConfig(null) { OdLinhaInterruptor("Rede oculta", oculta, { oculta = it }) }
-        if (bmp != null && ssid.isNotBlank()) {
+        if (bmp != null) {
             FtPainel { Image(bmp.asImageBitmap(), "QR Code da rede $ssid", Modifier.fillMaxWidth().aspectRatio(1f)) }
             OdBotao("Compartilhar imagem", { compartilharImagem(c, "wifi-$ssid.png", bmp) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
         }

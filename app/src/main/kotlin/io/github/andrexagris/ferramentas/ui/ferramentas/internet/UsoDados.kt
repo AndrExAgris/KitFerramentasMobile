@@ -1,5 +1,12 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.internet
 
+import io.github.andrexagris.opendesign.odClicavel
+import androidx.core.net.toUri
+import android.provider.Settings
+import android.content.Intent
+import io.github.andrexagris.ferramentas.logica.textoComparacao
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
+import io.github.andrexagris.ferramentas.base.rememberAoRetomar
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -111,7 +118,14 @@ internal fun janela(escala: EscalaUso, atras: Int, hoje: LocalDate = LocalDate.n
     }
 }
 
-private class DadosUso(val barras: List<Trafego>, val porRede: Map<RedeUso, Trafego>, val apps: List<UsoAppDetalhado>)
+/** Tudo de um período, já separado por rede: trocar entre móvel, Wi-Fi e ambos não consulta o Android de novo. */
+private class DadosUso(val janela: JanelaUso, val movel: List<Trafego>, val wifi: List<Trafego>, val anterior: Map<RedeUso, Trafego>, val apps: List<UsoAppDetalhado>) {
+    fun barras(r: RedeUso): List<Trafego> = when (r) { RedeUso.Movel -> movel; RedeUso.Wifi -> wifi; RedeUso.Ambas -> movel.zip(wifi) { a, b -> a + b } }
+    fun total(r: RedeUso): Trafego = barras(r).fold(Trafego()) { a, b -> a + b }
+    fun antes(r: RedeUso): Long = r.partes.sumOf { anterior.getValue(it).total }
+}
+
+private val RedeUso.partes: List<RedeUso> get() = if (this == RedeUso.Ambas) listOf(RedeUso.Movel, RedeUso.Wifi) else listOf(this)
 
 /**
  * Uso de dados no estilo dos monitores de rede: período (dia, semana, mês) e rede (móvel, Wi-Fi, ambos) em cima,
@@ -126,17 +140,18 @@ internal fun UsoPorApp() {
     val rede = RedeUso.entries.firstOrNull { it.name == redeNome } ?: RedeUso.Ambas
     var atras by rememberSaveable(escala) { mutableStateOf(0) }
     var tocada by remember(escala, atras) { mutableStateOf<Int?>(null) }
-    val j = remember(escala, atras) { janela(escala, atras) }
-    val dados by produceState<DadosUso?>(null, escala, atras, rede) {
-        value = null
+    val retomadas = rememberAoRetomar()
+    val pedida = remember(escala, atras, retomadas) { janela(escala, atras) }
+    val lidos by produceState<DadosUso?>(null, pedida) {
         value = withContext(Dispatchers.IO) {
             val agora = System.currentTimeMillis()
-            val barras = j.colunas.map { col ->
-                if (col.inicio > agora) Trafego() else rede.tipos.fold(Trafego()) { acc, t -> acc + ctx.trafegoAparelho(t, col.inicio, minOf(col.fim, agora)) }
-            }
-            val fim = minOf(j.fim, agora)
-            val porRede = listOf(RedeUso.Movel, RedeUso.Wifi).associateWith { r -> ctx.trafegoAparelho(r.tipos.first(), j.inicio, fim) }
-            DadosUso(barras, porRede, ctx.usoPorAppDetalhado(j.inicio, fim))
+            fun barras(r: RedeUso) = pedida.colunas.map { col -> if (col.inicio > agora) Trafego() else ctx.trafegoAparelho(r.tipos.first(), col.inicio, minOf(col.fim, agora)) }
+            val fim = minOf(pedida.fim, agora)
+            // Período anterior até o mesmo ponto: no dia 10, compara com os 10 primeiros dias do mês passado.
+            val antes = janela(escala, atras + 1)
+            val fimAntes = minOf(antes.fim, antes.inicio + (fim - pedida.inicio))
+            val anterior = RedeUso.Ambas.partes.associateWith { r -> ctx.trafegoAparelho(r.tipos.first(), antes.inicio, fimAntes) }
+            DadosUso(pedida, barras(RedeUso.Movel), barras(RedeUso.Wifi), anterior, ctx.usoPorAppDetalhado(pedida.inicio, fim))
         }
     }
     val c = OdTema.cores
@@ -147,20 +162,27 @@ internal fun UsoPorApp() {
         OdSegmentado(listOf(RedeUso.Movel to "Móvel", RedeUso.Wifi to "Wi-Fi", RedeUso.Ambas to "Ambos"), rede, { redeNome = it.name })
         Row(verticalAlignment = Alignment.CenterVertically) {
             OdBotaoIcone(FtIcones.ChevronLeft, "Período anterior", { atras++ })
-            Text(j.titulo, style = OdTema.tipografia.uiTitulo, color = c.texto, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            Text(pedida.titulo, style = OdTema.tipografia.uiTitulo, color = c.texto, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             OdBotaoIcone(FtIcones.ChevronRight, "Próximo período", { atras-- }, habilitado = atras > 0)
         }
-        val d = dados
+        // Enquanto o novo período carrega, o anterior continua na tela: sem piscar nem pular.
+        val d = lidos
         if (d == null) { FtNota("Calculando…"); return@FtColuna }
-        val total = d.barras.fold(Trafego()) { a, b -> a + b }
+        val j = d.janela
+        val barras = d.barras(rede)
+        val total = d.total(rede)
+        if (total.total == 0L) {
+            OdEstadoRecurso(OdTipoEstado.Indisponivel, "Sem uso registrado", "Nada passou ${if (rede == RedeUso.Ambas) "pela internet" else if (rede == RedeUso.Movel) "pelos dados móveis" else "pelo Wi-Fi"} neste período. O Android guarda uns 3 meses de histórico.")
+            return@FtColuna
+        }
         FtPainel {
-            val sel = tocada
+            val sel = tocada?.takeIf { it < barras.size }
             Text(
-                if (sel == null) "Toque numa barra para ver o dia ou a hora."
-                else "${j.colunas[sel].longo}: ↓ ${formatarBytes(d.barras[sel].baixado)}, ↑ ${formatarBytes(d.barras[sel].enviado)}",
+                if (sel == null) if (escala == EscalaUso.Dia) "Toque numa barra para ver o horário." else "Toque numa barra para ver o dia."
+                else "${j.colunas[sel].longo}: ↓ ${formatarBytes(barras[sel].baixado)}, ↑ ${formatarBytes(barras[sel].enviado)}",
                 style = OdTema.tipografia.uiPequeno, color = c.texto2,
             )
-            GraficoBarrasUso(j, d.barras, corBaixado, corEnviado, sel) { tocada = it }
+            GraficoBarrasUso(j, barras, corBaixado, corEnviado, sel) { tocada = it }
             Row(horizontalArrangement = Arrangement.spacedBy(OdEspacos.e4)) {
                 Legenda(corBaixado, FtIcones.ArrowDown, "Baixados")
                 Legenda(corEnviado, FtIcones.ArrowUp, "Enviados")
@@ -177,15 +199,22 @@ internal fun UsoPorApp() {
                 listOf(RedeUso.Movel to FtIcones.Antenna, RedeUso.Wifi to FtIcones.Wifi).forEach { (r, icone) ->
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         Icon(icone, null, tint = c.texto2, modifier = Modifier.size(18.dp))
-                        Text(" ${r.rotulo}: ${formatarBytes(d.porRede.getValue(r).total)}", style = OdTema.tipografia.ui, color = if (rede == r || rede == RedeUso.Ambas) c.texto else c.texto2)
+                        Text(" ${r.rotulo}: ${formatarBytes(d.total(r).total)}", style = OdTema.tipografia.ui, color = if (rede == r || rede == RedeUso.Ambas) c.texto else c.texto2)
                     }
                 }
             }
         }
+        val dias = ((minOf(j.fim, System.currentTimeMillis()) - j.inicio) / 86_400_000.0).coerceAtLeast(1.0)
+        FtInfos(null, listOf(
+            "Média por dia" to if (escala == EscalaUso.Dia) null else formatarBytes((total.total / dias).toLong()),
+            (when (escala) { EscalaUso.Dia -> "Comparado ao dia anterior"; EscalaUso.Semana -> "Comparado à semana anterior"; EscalaUso.Mes -> "Comparado ao mês anterior" } +
+                if (atras == 0) ", até este ponto" else "") to textoComparacao(total.total, d.antes(rede)),
+        ))
         val apps = d.apps.map { it to it.de(rede) }.filter { it.second.total > 0 }.sortedByDescending { it.second.total }
         if (apps.isEmpty()) OdEstadoRecurso(OdTipoEstado.Indisponivel, "Sem uso registrado", "Nenhum app usou ${if (rede == RedeUso.Ambas) "a internet" else "esta rede"} neste período.")
         else FtPainel(titulo = "Apps") {
             val max = apps.first().second.total.toFloat()
+            Text("Toque num app para abrir os ajustes dele no Android.", style = OdTema.tipografia.uiPequeno, color = c.texto2)
             apps.take(50).forEach { (u, t) -> LinhaApp(u, t, max, corBaixado, corEnviado) }
         }
         FtNota("Os números são os que o Android guarda, em blocos de cerca de 2 horas; os mesmos de Configurações > Uso de dados. O histórico costuma ir até uns 3 meses.")
@@ -286,12 +315,15 @@ private fun LinhaApp(u: UsoAppDetalhado, t: Trafego, max: Float, corBaixado: Col
     val ctx = LocalContext.current
     val c = OdTema.cores
     Row(
-        Modifier.fillMaxWidth().padding(vertical = OdEspacos.e2).semantics(mergeDescendants = true) {
+        Modifier.fillMaxWidth().then(
+            // Toque: detalhes do app no Android, onde dá para limitar os dados em segundo plano.
+            if (u.pacote == null) Modifier else Modifier.odClicavel({ runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${u.pacote}".toUri())) } }, navega = true),
+        ).padding(vertical = OdEspacos.e2).semantics(mergeDescendants = true) {
             contentDescription = "${u.nome}: ${formatarBytes(t.total)}, ${formatarBytes(t.baixado)} baixados e ${formatarBytes(t.enviado)} enviados"
         },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e3),
     ) {
-        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { IconeApp(remember(u.pacote) { ctx.iconeDoApp(u.pacote) }) }
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { IconeApp(u.pacote) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
             Text(u.nome, style = OdTema.tipografia.ui, color = c.texto, maxLines = 1)
             val frac = (t.total / max).coerceIn(0.02f, 1f)

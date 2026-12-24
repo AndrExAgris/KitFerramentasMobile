@@ -1,5 +1,8 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas
 
+import io.github.andrexagris.ferramentas.base.semFolga
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -82,6 +85,41 @@ fun FtPainel(modifier: Modifier = Modifier, titulo: String? = null, conteudo: @C
     }
 }
 
+/**
+ * Leitura alinhada à esquerda, com a largura natural do número. OdLeitura reserva um dígito inteiro para a vírgula e
+ * alinha à direita, então "31,2" começava deslocado da margem. Use OdLeitura quando o número precisa ficar centralizado e parado.
+ */
+@Composable
+fun FtLeitura(valor: String, modifier: Modifier = Modifier, unidade: String? = null, tamanho: io.github.andrexagris.opendesign.OdTamanhoLeitura = io.github.andrexagris.opendesign.OdTamanhoLeitura.Padrao) {
+    val t = OdTema.tipografia
+    val estilo = when (tamanho) {
+        io.github.andrexagris.opendesign.OdTamanhoLeitura.Destaque -> t.leituraDestaque
+        io.github.andrexagris.opendesign.OdTamanhoLeitura.Padrao -> t.leitura
+        io.github.andrexagris.opendesign.OdTamanhoLeitura.Pequena -> t.leituraPequena
+    }
+    val falado = listOfNotNull(valor.replace('−', '-'), unidade).joinToString(" ")
+    Row(modifier.clearAndSetSemantics { contentDescription = falado }, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+        Text(valor.semFolga(), style = estilo, color = OdTema.cores.texto, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+        if (unidade != null) Text(unidade, style = estilo.copy(fontSize = maxOf(estilo.fontSize.value / 2, t.uiPequeno.fontSize.value).sp, fontWeight = FontWeight.Medium, fontFeatureSettings = null),
+            color = OdTema.cores.texto2, modifier = Modifier.alignByBaseline().weight(1f, fill = false))
+    }
+}
+
+/** Cartão de leitura com FtLeitura: rótulo, valor e uma frase que explica o valor. */
+@Composable
+fun FtCartaoLeitura(rotulo: String, valor: String, unidade: String? = null, detalhe: String? = null, icone: ImageVector? = null, chip: (@Composable () -> Unit)? = null) {
+    val c = OdTema.cores
+    Column(Modifier.fillMaxWidth().background(c.superficie, RoundedCornerShape(OdRaios.painel)).padding(OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+            if (icone != null) Icon(icone, null, Modifier.size(16.dp), tint = c.texto2)
+            Text(rotulo, style = OdTema.tipografia.uiPequeno.copy(fontWeight = FontWeight.Medium), color = c.texto2, maxLines = 1, modifier = Modifier.weight(1f))
+            chip?.invoke()
+        }
+        FtLeitura(valor, unidade = unidade)
+        if (detalhe != null) Text(detalhe, style = OdTema.tipografia.uiPequeno, color = c.texto2)
+    }
+}
+
 /** Lista de pares rótulo/valor (informações técnicas), no estilo das linhas de configuração. */
 @Composable
 fun FtInfos(titulo: String?, itens: List<Pair<String, String?>>, icone: ImageVector? = null) {
@@ -156,6 +194,13 @@ fun FtBotaoMedir(medindo: Boolean, aoMudar: (Boolean) -> Unit, modifier: Modifie
         tipo = if (medindo) OdTipoBotao.Secundario else OdTipoBotao.Primario,
         icone = if (medindo) OdIcones.Parar else OdIcones.Iniciar,
     )
+}
+
+/** Campo de endereço (site ou IP): teclado de link, sem correção, e a tecla "Ir" começa. Aceita um link colado inteiro. */
+@Composable
+fun FtCampoEndereco(valor: String, aoMudar: (String) -> Unit, modifier: Modifier = Modifier, rotulo: String = "Site ou IP", erro: String? = null, aoEnviar: () -> Unit) {
+    val invalido = valor.isNotBlank() && io.github.andrexagris.ferramentas.logica.limparEndereco(valor) == null
+    FtCampo(valor, aoMudar, rotulo, modifier, teclado = KeyboardType.Uri, aoEnviar = aoEnviar, erro = erro ?: if (invalido) "Endereço inválido. Exemplos: google.com, 192.168.0.1." else null)
 }
 
 /** "Ver também": ferramentas parentes a um toque, só as que funcionam neste aparelho. */
