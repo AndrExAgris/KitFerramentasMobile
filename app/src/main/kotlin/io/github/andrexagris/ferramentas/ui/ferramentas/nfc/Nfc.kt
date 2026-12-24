@@ -1,5 +1,25 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.nfc
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.core.net.toUri
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.andrexagris.opendesign.odClicavel
+import io.github.andrexagris.opendesign.OdLinhaValor
+import io.github.andrexagris.opendesign.OdItemFolha
+import io.github.andrexagris.opendesign.OdFolhaInferior
+import io.github.andrexagris.opendesign.OdEspacos
+import io.github.andrexagris.opendesign.OdBotaoIcone
+import io.github.andrexagris.ferramentas.ui.FtIcones
+import io.github.andrexagris.ferramentas.base.rotulo
+import io.github.andrexagris.ferramentas.logica.completarLink
 import android.content.Intent
 import android.net.Uri
 import android.nfc.NdefMessage
@@ -66,34 +86,50 @@ fun telasNfc(): Map<String, TelaDeFerramenta> = mapOf(
     "nfc.gatilho" com { TagGatilho() },
 )
 
+/** Mostra o que impede o NFC de funcionar. true = ligado, pode seguir. */
+@Composable
+private fun portaNfc(): Boolean {
+    val c = LocalContext.current
+    when (estadoNfc()) {
+        EstadoNfc.SemNfc -> OdEstadoRecurso(OdTipoEstado.Indisponivel, "Sem NFC", "Este aparelho não tem NFC.")
+        EstadoNfc.Desligado -> OdEstadoRecurso(OdTipoEstado.Indisponivel, "NFC desligado", "Ligue o NFC para usar esta ferramenta. Ele também fica nas configurações rápidas.", acao = "Abrir configurações de NFC", aoAgir = {
+            c.startActivity(Intent(Settings.ACTION_NFC_SETTINGS))
+        })
+        EstadoNfc.Ligado -> return true
+    }
+    return false
+}
+
+/** Erro da conversa com a tag, em português e com o que fazer (o Android manda "Tag was lost."). */
+private fun explicarErroNfc(e: Throwable): String = "Falhou: " + when (e) {
+    is android.nfc.TagLostException, is SecurityException -> "a tag saiu do alcance. Encoste de novo e segure parada."
+    is android.nfc.FormatException -> "a tag recusou esse conteúdo."
+    is java.io.IOException -> "a comunicação com a tag caiu. Segure parada e tente de novo."
+    is NumberFormatException -> "há um dígito que não é hexadecimal (use 0 a 9 e A a F)."
+    else -> e.message ?: "erro inesperado. Tente de novo."
+}
+
 /**
  * Estrutura comum das ferramentas de NFC: confere se o NFC está ligado, liga o modo leitor e mostra
  * "Aproxime a tag". aoLer roda na thread do NFC (pode conversar com a tag direto) e devolve uma mensagem
- * curta para o toast, ou null.
+ * curta para o toast, ou null. falta: o que ainda precisa ser preenchido; enquanto houver, nenhuma tag é usada.
+ * formulario = true põe o conteúdo antes da instrução (primeiro preencher, depois encostar).
  */
 @Composable
-private fun SessaoNfc(instrucao: String, aoLer: (Tag) -> String?, conteudo: @Composable () -> Unit = {}) {
-    val c = LocalContext.current
+private fun SessaoNfc(instrucao: String, aoLer: (Tag) -> String?, formulario: Boolean = false, falta: String? = null, conteudo: @Composable () -> Unit = {}) {
     val toasts = LocalToasts.current
-    when (estadoNfc()) {
-        EstadoNfc.SemNfc -> { OdEstadoRecurso(OdTipoEstado.Indisponivel, "Sem NFC", "Este aparelho não tem NFC."); return }
-        EstadoNfc.Desligado -> {
-            OdEstadoRecurso(OdTipoEstado.Indisponivel, "NFC desligado", "Ligue o NFC nas configurações para usar esta ferramenta.", acao = "Abrir configurações de NFC", aoAgir = {
-                c.startActivity(Intent(Settings.ACTION_NFC_SETTINGS))
-            })
-            return
-        }
-        EstadoNfc.Ligado -> {}
-    }
+    if (!portaNfc()) return
     val principal = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    val faltaAgora by rememberUpdatedState(falta)
     LeitorNfc { tag ->
-        val msg = runCatching { aoLer(tag) }.getOrElse { "Falhou: ${it.message ?: it.javaClass.simpleName}. Segure a tag parada e tente de novo." }
+        val msg = faltaAgora?.let { "Falhou: $it" } ?: runCatching { aoLer(tag) }.getOrElse(::explicarErroNfc)
         // A leitura roda na thread do NFC; o toast mexe na lista da tela, então vai para a thread principal.
-        if (msg != null) principal.post { toasts.mostrar(msg, if (msg.startsWith("Falhou")) OdTipoToast.Erro else OdTipoToast.Sucesso) }
+        if (msg != null) principal.post { toasts.mostrar(msg.removePrefix("Falhou: ").replaceFirstChar { it.uppercase() }, if (msg.startsWith("Falhou")) OdTipoToast.Erro else OdTipoToast.Sucesso) }
     }
     FtColuna {
-        OdEstadoRecurso(OdTipoEstado.Medindo, "Aproxime a tag", instrucao)
-        conteudo()
+        if (formulario) conteudo()
+        if (falta != null) FtNota(falta) else OdEstadoRecurso(OdTipoEstado.Medindo, "Aproxime a tag", instrucao)
+        if (!formulario) conteudo()
     }
 }
 
@@ -136,8 +172,10 @@ private val PREFIXOS_URI = listOf("", "http://www.", "https://www.", "http://", 
     "smb://", "nfs://", "ftp://", "dav://", "news:", "telnet://", "imap:", "rtsp://", "urn:", "pop:", "sip:", "sips:", "tftp:", "btspp://", "btl2cap://",
     "btgoep://", "tcpobex://", "irdaobex://", "file://", "urn:epc:id:", "urn:epc:tag:", "urn:epc:pat:", "urn:epc:raw:", "urn:epc:", "urn:nfc:")
 
-/** Descrição legível de um registro NDEF. */
-fun descreverRegistro(r: NdefRecord): Pair<String, String> {
+/** Descrição legível de um registro NDEF. Registro malformado aparece em hexadecimal em vez de derrubar a leitura. */
+fun descreverRegistro(r: NdefRecord): Pair<String, String> = runCatching { descrever(r) }.getOrElse { "Registro ilegível" to r.payload.hex(" ").take(300).ifEmpty { "Vazio" } }
+
+private fun descrever(r: NdefRecord): Pair<String, String> {
     val tipo = String(r.type, Charsets.US_ASCII)
     return when {
         r.tnf == NdefRecord.TNF_WELL_KNOWN && tipo == "U" -> "Link" to (PREFIXOS_URI.getOrElse(r.payload[0].toInt() and 0xFF) { "" } + String(r.payload, 1, r.payload.size - 1, Charsets.UTF_8))
@@ -156,29 +194,61 @@ fun descreverRegistro(r: NdefRecord): Pair<String, String> {
     }
 }
 
+/** Um registro para mostrar: tipo, texto e, se for um link que dá para abrir, o endereço. */
+private data class RegistroLido(val tipo: String, val valor: String, val link: String?)
+
+private fun NdefMessage.lidos(): List<RegistroLido> = records.map { r ->
+    val (t, v) = descreverRegistro(r)
+    RegistroLido(t, v, v.takeIf { t == "Link" || t == "Endereço" }?.takeIf { l -> listOf("http://", "https://", "tel:", "mailto:", "geo:").any { l.startsWith(it, true) } })
+}
+
+/** Registros da tag: tocar copia; link tem o botão de abrir ao lado, para a pessoa ver o endereço antes. */
+@Composable
+private fun RegistrosNdef(titulo: String, registros: List<RegistroLido>) {
+    val c = LocalContext.current
+    val toasts = LocalToasts.current
+    OdGrupoConfig(titulo) {
+        registros.forEach { r ->
+            OdLinhaConfig(r.tipo, Modifier.odClicavel({ copiarTexto(c, r.valor); toasts.mostrar("Copiado.") }), descricao = r.valor) {
+                if (r.link != null) OdBotaoIcone(FtIcones.ExternalLink, "Abrir ${r.link}", {
+                    runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, r.link.toUri())) }.onFailure { toasts.mostrar("Nenhum app abre este endereço.", OdTipoToast.Erro) }
+                }, navega = true)
+            }
+        }
+    }
+}
+
+private fun contarRegistros(n: Int) = if (n == 1) "Conteúdo: 1 registro" else "Conteúdo: $n registros"
+
 @Composable
 private fun LerTag() {
     var info by remember { mutableStateOf<List<Pair<String, String?>>?>(null) }
+    var registros by remember { mutableStateOf<List<RegistroLido>>(emptyList()) }
     val c = LocalContext.current
-    SessaoNfc("Encoste a tag na parte de trás do celular, perto da câmera.", { tag -> info = infoTag(tag); "Tag lida." }) {
+    val toasts = LocalToasts.current
+    SessaoNfc("Encoste a tag na parte de trás do celular, perto da câmera.", { tag ->
+        info = infoTag(tag)
+        registros = Ndef.get(tag)?.cachedNdefMessage?.lidos().orEmpty()
+        "Tag lida."
+    }) {
         info?.let { i ->
+            if (registros.isNotEmpty()) RegistrosNdef(contarRegistros(registros.size), registros)
             FtInfos("Tag", i)
-            OdBotao("Copiar UID", { copiarTexto(c, i.first().second ?: "") }, Modifier.fillMaxWidth())
+            OdBotao("Copiar UID", { copiarTexto(c, i.first().second ?: ""); toasts.mostrar("UID copiado.") }, Modifier.fillMaxWidth())
         }
     }
 }
 
 @Composable
 private fun LerNdef() {
-    var registros by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    var registros by remember { mutableStateOf<List<RegistroLido>?>(null) }
     SessaoNfc("Aproxime uma tag com conteúdo gravado.", { tag ->
-        val m = lerNdef(tag)
-        registros = m?.records?.map { descreverRegistro(it) } ?: emptyList()
-        if (m == null) "A tag não tem conteúdo NDEF." else "Tag lida."
+        registros = lerNdef(tag)?.lidos().orEmpty()
+        if (registros!!.isEmpty()) "Tag lida, sem conteúdo." else "Tag lida."
     }) {
         registros?.let { r ->
-            if (r.isEmpty()) FtNota("Nenhum registro NDEF.")
-            else OdGrupoConfig("${r.size} registros") { r.forEach { (t, v) -> OdLinhaConfig(t, descricao = v) } }
+            if (r.isEmpty()) FtNota("Esta tag está vazia ou não usa o formato NDEF.")
+            else { RegistrosNdef(contarRegistros(r.size), r); FtNota("Toque num registro para copiar. Confira o endereço antes de abrir um link de uma tag que não é sua.") }
         }
     }
 }
@@ -214,12 +284,12 @@ private fun select(aid: ByteArray) = byteArrayOf(0x00, 0xA4.toByte(), 0x04, 0x00
 
 /** Lê só dados públicos do cartão (rede, rótulo, final do número e validade). Nada é guardado. */
 fun lerEmv(tag: Tag): List<Pair<String, String?>> {
-    val d = IsoDep.get(tag) ?: return listOf("Erro" to "Não é um cartão por aproximação (ISO-DEP).")
+    val d = IsoDep.get(tag) ?: error("Não é um cartão por aproximação (ISO-DEP).")
     d.connect(); d.timeout = 5000
     try {
-        val ppse = d.cmd(select("2PAY.SYS.DDF01".toByteArray())) ?: return listOf("Erro" to "O cartão não respondeu ao pagamento por aproximação.")
-        val aid = tlv(ppse)["4F"] ?: return listOf("Erro" to "Nenhum aplicativo de pagamento encontrado.")
-        val resp = d.cmd(select(aid)) ?: return listOf("Erro" to "O cartão recusou o aplicativo.")
+        val ppse = d.cmd(select("2PAY.SYS.DDF01".toByteArray())) ?: error("O cartão não respondeu ao pagamento por aproximação.")
+        val aid = tlv(ppse)["4F"] ?: error("Nenhum aplicativo de pagamento encontrado.")
+        val resp = d.cmd(select(aid)) ?: error("O cartão recusou o aplicativo.")
         val t = tlv(resp)
         val rotulo = (t["50"] ?: tlv(ppse)["50"])?.let { String(it, Charsets.ISO_8859_1).trim() }
         val pdol = t["9F38"]
@@ -272,33 +342,71 @@ private fun registroWifi(ssid: String, senha: String): NdefRecord {
     return NdefRecord.createMime("application/vnd.wfa.wsc", campo(0x100E, cred))
 }
 
+/** O que falta para a tag poder ser gravada; null = pronto. Sem isto, encostar cedo demais gravava "https://" ou um texto vazio. */
+private fun faltaParaGravar(tipo: TipoConteudo, a: String, b: String, tel: String): String? = when (tipo) {
+    TipoConteudo.Link -> if (completarLink(a) == null) "Digite o endereço completo, como site.com.br." else null
+    TipoConteudo.Texto -> if (a.isBlank()) "Digite o texto." else null
+    TipoConteudo.Contato -> if (a.isBlank()) "Digite o nome do contato." else if (tel.isBlank() && b.isBlank()) "Digite o telefone ou o e-mail." else null
+    TipoConteudo.Wifi -> if (a.isBlank()) "Digite o nome da rede." else if (b.isNotEmpty() && b.length !in 8..63) "A senha do Wi-Fi tem de 8 a 63 caracteres (deixe vazia se a rede for aberta)." else null
+    TipoConteudo.App -> if (a.isBlank()) "Escolha o app." else null
+}
+
+private fun vcard(v: String) = v.trim().replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
 @Composable
 private fun EscreverNdef() {
     var tipo by rememberSaveable { mutableStateOf(TipoConteudo.Link) }
-    var a by rememberSaveable { mutableStateOf("https://") }
+    var a by rememberSaveable { mutableStateOf("") }
     var b by rememberSaveable { mutableStateOf("") }
     var cTel by rememberSaveable { mutableStateOf("") }
-    val mensagem: NdefMessage? = runCatching {
+    val falta = faltaParaGravar(tipo, a, b, cTel)
+    val mensagem: NdefMessage? = if (falta != null) null else runCatching {
         when (tipo) {
-            TipoConteudo.Link -> NdefMessage(NdefRecord.createUri(a.trim()))
+            TipoConteudo.Link -> NdefMessage(NdefRecord.createUri(completarLink(a)))
             TipoConteudo.Texto -> NdefMessage(registroTexto(a))
-            TipoConteudo.Contato -> NdefMessage(NdefRecord.createMime("text/vcard", "BEGIN:VCARD\nVERSION:3.0\nFN:$a\nTEL:$cTel\nEMAIL:$b\nEND:VCARD".toByteArray()))
+            TipoConteudo.Contato -> NdefMessage(NdefRecord.createMime("text/vcard", listOfNotNull("BEGIN:VCARD", "VERSION:3.0", "FN:${vcard(a)}", cTel.ifBlank { null }?.let { "TEL:${vcard(it)}" }, b.ifBlank { null }?.let { "EMAIL:${vcard(it)}" }, "END:VCARD").joinToString("\n").toByteArray()))
             TipoConteudo.Wifi -> NdefMessage(registroWifi(a, b))
             TipoConteudo.App -> NdefMessage(NdefRecord.createApplicationRecord(a.trim()))
         }
     }.getOrNull()
-    SessaoNfc("Preencha o conteúdo e aproxime a tag para gravar.", { tag -> mensagem?.let { gravarNdef(tag, it) } ?: "Falhou: confira os campos." }) {
+    fun trocar(t: TipoConteudo) { if (t != tipo) { tipo = t; a = ""; b = ""; cTel = "" } }
+    SessaoNfc("Pronto para gravar. O conteúdo que estiver na tag será substituído.", { tag -> mensagem?.let { gravarNdef(tag, it) } ?: "Falhou: confira os campos." }, formulario = true, falta = falta) {
         Column2 {
-            OdSegmentado(TipoConteudo.entries.take(3).map { it to it.rotulo }, tipo.takeIf { it.ordinal < 3 } ?: TipoConteudo.Link, { tipo = it; a = if (it == TipoConteudo.Link) "https://" else "" })
-            OdSegmentado(TipoConteudo.entries.drop(3).map { it to it.rotulo }, tipo.takeIf { it.ordinal >= 3 } ?: TipoConteudo.Wifi, { tipo = it; a = "" })
+            OdSegmentado(TipoConteudo.entries.take(3).map { it to it.rotulo }, tipo, ::trocar)
+            OdSegmentado(TipoConteudo.entries.drop(3).map { it to it.rotulo }, tipo, ::trocar)
             when (tipo) {
-                TipoConteudo.Link -> FtCampo(a, { a = it }, "Endereço")
+                TipoConteudo.Link -> FtCampo(a, { a = it }, "Endereço", teclado = KeyboardType.Uri)
                 TipoConteudo.Texto -> FtCampo(a, { a = it }, "Texto", linhas = 3)
-                TipoConteudo.Contato -> { FtCampo(a, { a = it }, "Nome"); FtCampo(cTel, { cTel = it }, "Telefone"); FtCampo(b, { b = it }, "E-mail") }
-                TipoConteudo.Wifi -> { FtCampo(a, { a = it }, "Nome da rede"); FtCampo(b, { b = it }, "Senha") }
-                TipoConteudo.App -> FtCampo(a, { a = it }, "Pacote do app (ex.: com.spotify.music)")
+                TipoConteudo.Contato -> { FtCampo(a, { a = it }, "Nome"); FtCampo(cTel, { cTel = it }, "Telefone", teclado = KeyboardType.Phone); FtCampo(b, { b = it }, "E-mail", teclado = KeyboardType.Email) }
+                TipoConteudo.Wifi -> { FtCampo(a, { a = it }, "Nome da rede"); FtCampo(b, { b = it }, "Senha", teclado = KeyboardType.Ascii) }
+                TipoConteudo.App -> FtEscolherApp(a) { a = it }
             }
-            FtNota("Tamanho: ${mensagem?.byteArrayLength ?: 0} bytes. Uma NTAG213 guarda até 137 bytes; a NTAG215, 492.")
+            if (mensagem != null) FtNota("Ocupa ${mensagem.byteArrayLength} bytes. Uma NTAG213 guarda até 137; a NTAG215, 492; a NTAG216, 868.")
+        }
+    }
+}
+
+/** Linha que abre a lista de apps instalados (com busca), em vez de pedir o nome do pacote. */
+@Composable
+private fun FtEscolherApp(pacote: String, aoEscolher: (String) -> Unit) {
+    val c = LocalContext.current
+    var aberta by rememberSaveable { mutableStateOf(false) }
+    var busca by rememberSaveable { mutableStateOf("") }
+    val nome = remember(pacote) { if (pacote.isBlank()) null else c.packageManager.rotulo(pacote) }
+    OdGrupoConfig(null) { OdLinhaValor("App", nome ?: "Escolher", { aberta = true }) }
+    if (!aberta) return
+    val apps by produceState<List<Pair<String, String>>?>(null) {
+        value = withContext(Dispatchers.IO) {
+            c.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                .map { it.activityInfo.packageName }.distinct().map { it to c.packageManager.rotulo(it) }.sortedBy { it.second.lowercase() }
+        }
+    }
+    OdFolhaInferior({ aberta = false }, titulo = "Escolher app") {
+        androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = OdEspacos.e4)) { FtCampo(busca, { busca = it }, "Buscar app") }
+        val lista = apps?.filter { it.second.contains(busca.trim(), ignoreCase = true) }
+        if (lista == null) FtNota("Carregando apps…", Modifier.padding(OdEspacos.e4))
+        else LazyColumn(Modifier.heightIn(max = 420.dp)) {
+            items(lista, key = { it.first }) { (p, n) -> OdItemFolha(n) { aoEscolher(p); aberta = false; busca = "" } }
         }
     }
 }
@@ -310,9 +418,17 @@ private fun Column2(conteudo: @Composable () -> Unit) = androidx.compose.foundat
 
 @Composable
 private fun ApagarTag() {
-    SessaoNfc("Aproxime a tag para apagar o conteúdo. Tags novas são formatadas.", { tag ->
-        gravarNdef(tag, NdefMessage(NdefRecord(NdefRecord.TNF_EMPTY, ByteArray(0), ByteArray(0), ByteArray(0)))).replace("Gravado na tag.", "Tag apagada.")
-    })
+    var pronta by remember { mutableStateOf(false) }
+    var confirmar by remember { mutableStateOf(false) }
+    // Só apaga depois de confirmar, e uma tag por vez: antes, abrir a tela perto de uma tag já apagava tudo.
+    if (pronta) SessaoNfc("Aproxime a tag que será apagada.", { tag ->
+        gravarNdef(tag, NdefMessage(NdefRecord(NdefRecord.TNF_EMPTY, ByteArray(0), ByteArray(0), ByteArray(0)))).also { if (!it.startsWith("Falhou")) pronta = false }.replace("Gravado na tag.", "Tag apagada.")
+    }) { OdBotao("Cancelar", { pronta = false }, Modifier.fillMaxWidth()) }
+    else if (portaNfc()) FtColuna {
+        FtNota("Apaga o conteúdo gravado (link, texto, Wi-Fi…). Uma tag nova é formatada. Tag travada não pode ser apagada.")
+        OdBotao("Apagar uma tag", { confirmar = true }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Destrutivo, icone = OdIcones.Lixeira)
+    }
+    if (confirmar) OdDialogo("Apagar a próxima tag?", "O conteúdo da tag que você encostar será perdido. Se precisar dele, use antes a ferramenta de copiar.", "Apagar tag", { confirmar = false; pronta = true }, { confirmar = false }, destrutivo = true)
 }
 
 @Composable
@@ -342,7 +458,7 @@ private fun TravarTag() {
             else if (n.makeReadOnly()) { etapa = 0; "Tag travada como somente leitura." } else "Falhou: a tag recusou o travamento."
         } finally { runCatching { n.close() } }
     }) { OdBotao("Cancelar", { etapa = 0 }, Modifier.fillMaxWidth()) }
-    else FtColuna {
+    else if (portaNfc()) FtColuna {
         OdEstadoRecurso(OdTipoEstado.Indisponivel, "Travar é irreversível", "Depois de travada, a tag nunca mais pode ser gravada ou apagada, nem por este app.", icone = OdIcones.Cadeado)
         OdBotao("Travar uma tag", { etapa = 1 }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Destrutivo)
     }
@@ -407,15 +523,27 @@ private fun SenhaNtag() {
 
 // ---------- Avançado ----------
 
+/** Número de páginas de uma NTAG213/215/216 (GET_VERSION). null em outras; o comando desconhecido derruba a conversa, então reconecta. */
+private fun paginasDe(u: MifareUltralight): Int? {
+    val v = runCatching { u.transceive(byteArrayOf(0x60)) }.getOrNull()
+    if (v == null) { runCatching { u.close() }; u.connect(); return null }
+    return if (v.size < 8) null else when (v[6].toInt()) { 0x0F -> 45; 0x11 -> 135; 0x13 -> 231; else -> null }
+}
+
 fun dumpTag(tag: Tag): List<String> {
     MifareUltralight.get(tag)?.let { u ->
         u.connect()
         try {
             val linhas = mutableListOf<String>()
+            val total = paginasDe(u)
+            var primeira: ByteArray? = null
             var p = 0
-            while (p < 256) {
+            while (p < (total ?: 256)) {
                 val b = runCatching { u.readPages(p) }.getOrNull() ?: break
-                for (k in 0 until 4) { val pg = b.copyOfRange(k * 4, k * 4 + 4); linhas += "%03d  %s  %s".format(p + k, pg.hex(" "), pg.map { if (it in 32..126) it.toInt().toChar() else '.' }.joinToString("")) }
+                // Sem saber o tamanho: depois da última página a tag recomeça do zero.
+                if (total == null && primeira != null && b.contentEquals(primeira)) break
+                if (primeira == null) primeira = b
+                for (k in 0 until 4) if (total == null || p + k < total) { val pg = b.copyOfRange(k * 4, k * 4 + 4); linhas += "%03d  %s  %s".format(p + k, pg.hex(" "), pg.map { if (it in 32..126) it.toInt().toChar() else '.' }.joinToString("")) }
                 p += 4
             }
             return linhas
@@ -440,10 +568,11 @@ fun dumpTag(tag: Tag): List<String> {
 @Composable
 private fun DumpMemoria() {
     val c = LocalContext.current
+    val toasts = LocalToasts.current
     var linhas by remember { mutableStateOf<List<String>?>(null) }
     SessaoNfc("Aproxime e segure a tag parada até terminar.", { tag -> linhas = dumpTag(tag); "Memória lida: ${linhas?.size ?: 0} linhas." }) {
         linhas?.let { l ->
-            OdBotao("Copiar tudo", { copiarTexto(c, l.joinToString("\n")) }, Modifier.fillMaxWidth())
+            OdBotao("Copiar tudo", { copiarTexto(c, l.joinToString("\n")); toasts.mostrar("Copiado.") }, Modifier.fillMaxWidth())
             FtPainel { Text(l.joinToString("\n"), style = OdTema.tipografia.codigo, color = OdTema.cores.texto) }
         }
     }
@@ -535,6 +664,7 @@ private fun ComandosApdu() {
     val c = LocalContext.current
     var tecnologia by rememberSaveable { mutableStateOf("isodep") }
     var comandos by rememberSaveable { mutableStateOf("00A404000E325041592E5359532E444446303100") }
+    val toasts = LocalToasts.current
     var saida by remember { mutableStateOf<List<String>>(emptyList()) }
     SessaoNfc("Digite os comandos (um por linha, em hex) e aproxime a tag ou cartão.", { tag ->
         val linhas = comandos.lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -551,13 +681,13 @@ private fun ComandosApdu() {
             finally { runCatching { a.close() } }
         }
         saida = r
-        "${linhas.size} comandos enviados."
+        if (linhas.size == 1) "1 comando enviado." else "${linhas.size} comandos enviados."
     }) {
         OdSegmentado(listOf("isodep" to "ISO-DEP (APDU)", "nfca" to "NFC-A (bruto)"), tecnologia, { tecnologia = it })
         FtCampo(comandos, { comandos = it }, "Comandos (hex)", linhas = 4)
         if (saida.isNotEmpty()) {
             FtPainel { Text(saida.joinToString("\n"), style = OdTema.tipografia.codigo, color = OdTema.cores.texto) }
-            OdBotao("Copiar resultado", { copiarTexto(c, saida.joinToString("\n")) }, Modifier.fillMaxWidth())
+            OdBotao("Copiar resultado", { copiarTexto(c, saida.joinToString("\n")); toasts.mostrar("Copiado.") }, Modifier.fillMaxWidth())
         }
     }
 }
@@ -577,16 +707,19 @@ private fun TagGatilho() {
     var acao by rememberSaveable { mutableStateOf(AcaoGatilho.Lanterna) }
     var valor by rememberSaveable { mutableStateOf("") }
     var gravar by remember { mutableStateOf(false) }
+    val valorFinal = if (acao == AcaoGatilho.Link) completarLink(valor).orEmpty() else valor
+    val falta = when { acao == AcaoGatilho.App && valor.isBlank() -> "Escolha o app."; acao == AcaoGatilho.Link && valorFinal.isEmpty() -> "Digite o endereço completo, como site.com.br."; else -> null }
     if (gravar) SessaoNfc("Aproxime a tag para gravar o gatilho.", { tag ->
-        gravarNdef(tag, NdefMessage(NdefRecord.createUri(uriGatilho(acao, valor)), NdefRecord.createApplicationRecord(c.packageName))).also { if (!it.startsWith("Falhou")) gravar = false }
+        gravarNdef(tag, NdefMessage(NdefRecord.createUri(uriGatilho(acao, valorFinal)), NdefRecord.createApplicationRecord(c.packageName))).also { if (!it.startsWith("Falhou")) gravar = false }
     }) { OdBotao("Cancelar", { gravar = false }, Modifier.fillMaxWidth()) }
-    else FtColuna {
+    else if (portaNfc()) FtColuna {
         OdGrupoConfig("Ao encostar o celular na tag") {
             AcaoGatilho.entries.forEach { a -> OdLinhaOpcao(a.rotulo, acao == a, { acao = a; valor = "" }) }
         }
-        if (acao == AcaoGatilho.App) FtCampo(valor, { valor = it }, "Pacote do app (ex.: com.whatsapp)")
-        if (acao == AcaoGatilho.Link) FtCampo(valor, { valor = it }, "Endereço")
-        OdBotao("Gravar na tag", { gravar = true }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
+        if (acao == AcaoGatilho.App) FtEscolherApp(valor) { valor = it }
+        if (acao == AcaoGatilho.Link) FtCampo(valor, { valor = it }, "Endereço", teclado = KeyboardType.Uri)
+        if (falta != null) FtNota(falta)
+        OdBotao("Gravar na tag", { gravar = true }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = falta == null)
         FtNota("Com a tela desbloqueada, encostar o celular na tag dispara a ação, mesmo com o app fechado. Ações do sistema como modo avião não são permitidas sem root.")
     }
 }
