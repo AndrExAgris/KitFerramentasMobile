@@ -9,7 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.location.LocationManager
 import android.os.BatteryManager
-import io.github.andrexagris.ferramentas.base.correnteMa
+import io.github.andrexagris.ferramentas.base.temCorrente
 import io.github.andrexagris.ferramentas.base.saudeOficial
 import io.github.andrexagris.ferramentas.base.temPermissao
 import io.github.andrexagris.ferramentas.base.temChip
@@ -51,7 +51,7 @@ class VerificadorDisponibilidade(private val contexto: Context) {
 
     private fun atendeDinamico(r: Requisito.Dinamico): Boolean = runCatching {
         when (r) {
-            Requisito.CorrenteBateria -> contexto.correnteMa() != null
+            Requisito.CorrenteBateria -> contexto.temCorrente()
             Requisito.CiclosBateria -> Build.VERSION.SDK_INT >= 34 &&
                 (contexto.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1) ?: -1) >= 0
             Requisito.Chip -> contexto.temChip()

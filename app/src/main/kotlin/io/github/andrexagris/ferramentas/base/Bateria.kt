@@ -101,14 +101,23 @@ fun correnteEmMa(bruto: Int, microAmperes: Boolean, status: Int?): Float? {
 fun Context.correnteMa(estado: EstadoBateria? = estadoBateriaAgora()): Float? {
     val bm = getSystemService(BatteryManager::class.java)
     val bruto = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
-    val prefs = getSharedPreferences("bateria", Context.MODE_PRIVATE)
+    val prefs = prefsBateria()
     val micro = correnteEmMicro ?: prefs.getBoolean(CHAVE_MICRO, false).also { correnteEmMicro = it }
     if (!micro && bruto != Int.MIN_VALUE && abs(bruto) > LIMITE_MICRO) {
         correnteEmMicro = true
         prefs.edit { putBoolean(CHAVE_MICRO, true) }
     }
-    return correnteEmMa(bruto, correnteEmMicro == true, estado?.status)
+    val ma = correnteEmMa(bruto, correnteEmMicro == true, estado?.status)
+    if (ma != null && !informaCorrente) { informaCorrente = true; prefs.edit { putBoolean(CHAVE_INFORMA, true) } }
+    // 0 num aparelho que informa a corrente é medida de verdade (carga completa na tomada), não falta de dado.
+    return ma ?: if (bruto == 0 && (informaCorrente || prefs.getBoolean(CHAVE_INFORMA, false))) 0f else null
 }
+
+/** Um arquivo por modelo: o backup do Android pode levar as preferências para outro aparelho, com outra unidade. */
+private fun Context.prefsBateria() = getSharedPreferences("bateria-${Build.MODEL}", Context.MODE_PRIVATE)
+
+@Volatile private var informaCorrente = false
+private const val CHAVE_INFORMA = "informa_corrente"
 
 private const val CHAVE_MICRO = "corrente_em_microamperes"
 
@@ -136,6 +145,17 @@ fun textoStatus(s: Int) = when (s) {
     BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Conectado, sem carregar"
     else -> "Desconhecido"
 }
+
+/** Frase curta sobre a temperatura da bateria. O lítio sofre acima de uns 40 °C e não deve carregar perto de 0 °C. */
+fun textoTemperatura(t: Float) = when {
+    t < 5 -> "Fria: carga lenta"
+    t < 38 -> "Normal"
+    t < 43 -> "Morna"
+    else -> "Quente: deixe esfriar"
+}
+
+/** Conectado, mas a carga parou: bateria cheia ou o limite de proteção (80% ou 85% nos Galaxy). */
+val EstadoBateria.cargaParada: Boolean get() = conectado && status != BatteryManager.BATTERY_STATUS_CHARGING
 
 fun textoFonte(f: Int) = when (f) {
     BatteryManager.BATTERY_PLUGGED_AC -> "Tomada"
@@ -175,7 +195,7 @@ fun Context.saudeOficial(): Int? {
 }
 
 /** O aparelho informa a corrente instantânea? (Alguns devolvem 0 ou o valor mínimo de Int.) */
-fun Context.temCorrente(): Boolean = correnteMa() != null
+fun Context.temCorrente(): Boolean = correnteMa() != null || prefsBateria().getBoolean(CHAVE_INFORMA, false)
 
 /** Ajustes onde a medição de capacidade guarda o último resultado. */
 object ChavesCapacidade {

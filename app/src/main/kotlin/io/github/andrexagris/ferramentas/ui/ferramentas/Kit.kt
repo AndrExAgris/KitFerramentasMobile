@@ -41,6 +41,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.andrexagris.ferramentas.catalogo.Disponibilidade
+import io.github.andrexagris.ferramentas.catalogo.disponivel
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdGrupoConfig
@@ -115,18 +117,31 @@ fun FtCampo(
     linhas: Int = 1,
     erro: String? = null,
     acaoFinal: (@Composable () -> Unit)? = null,
+    /** Tecla do teclado para o caso (endereço, e-mail…). Sem isto: decimal se numerico, texto comum se não. */
+    teclado: KeyboardType? = null,
+    /** O que a tecla "Ir" do teclado faz (procurar, testar). Ela também fecha o teclado. */
+    aoEnviar: (() -> Unit)? = null,
+    ajuda: String? = null,
 ) {
+    val foco = androidx.compose.ui.platform.LocalFocusManager.current
+    val texto = erro ?: ajuda
     OutlinedTextField(
         valor, aoMudar, modifier.fillMaxWidth(),
         label = { Text(rotulo) },
         singleLine = linhas == 1, minLines = linhas,
         suffix = sufixo?.let { { Text(it) } },
         isError = erro != null,
-        supportingText = erro?.let { { Text(it) } },
+        supportingText = texto?.let { { Text(it) } },
         trailingIcon = acaoFinal,
         shape = RoundedCornerShape(OdRaios.controle),
         textStyle = OdTema.tipografia.ui.copy(fontSize = OdTema.tipografia.uiSubtitulo.fontSize),
-        keyboardOptions = if (numerico) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions.Default,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = teclado ?: if (numerico) KeyboardType.Decimal else KeyboardType.Unspecified,
+            imeAction = if (aoEnviar != null) androidx.compose.ui.text.input.ImeAction.Go else androidx.compose.ui.text.input.ImeAction.Unspecified,
+            // Endereço não tem maiúscula automática nem correção: "Google.com " atrapalhava mais do que ajudava.
+            autoCorrectEnabled = if (teclado == KeyboardType.Uri || teclado == KeyboardType.Ascii) false else null,
+        ),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { foco.clearFocus(); aoEnviar?.invoke() }),
     )
 }
 
@@ -141,6 +156,19 @@ fun FtBotaoMedir(medindo: Boolean, aoMudar: (Boolean) -> Unit, modifier: Modifie
         tipo = if (medindo) OdTipoBotao.Secundario else OdTipoBotao.Primario,
         icone = if (medindo) OdIcones.Parar else OdIcones.Iniciar,
     )
+}
+
+/** "Ver também": ferramentas parentes a um toque, só as que funcionam neste aparelho. */
+@Composable
+fun FtVerTambem(vararg ids: String) {
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as? io.github.andrexagris.ferramentas.FerramentasApp
+    val abrir = LocalAbrirFerramenta.current
+    val disponiveis = app?.disponibilidade?.collectAsState()?.value.orEmpty()
+    val lista = ids.mapNotNull { io.github.andrexagris.ferramentas.catalogo.Catalogo.porId(it) }.filter { (disponiveis[it.id] ?: Disponibilidade.Disponivel).disponivel }
+    if (lista.isEmpty()) return
+    OdGrupoConfig("Ver também") {
+        lista.forEach { f -> io.github.andrexagris.opendesign.OdLinhaValor(f.nome, null, { abrir(f.id) }, icone = f.icone) }
+    }
 }
 
 /** Fileira de botões que dividem a largura. */

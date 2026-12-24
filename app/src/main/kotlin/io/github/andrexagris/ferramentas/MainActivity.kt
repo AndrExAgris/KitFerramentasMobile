@@ -32,13 +32,14 @@ val PREFERENCIAS_PADRAO = io.github.andrexagris.opendesign.OdPreferencias()
 
 /** Única Activity do app. O fundo vai atrás das barras do sistema; o OdTelaApp cuida das áreas seguras. */
 class MainActivity : ComponentActivity() {
-    /** Só no build de debug: abre uma ferramenta direto (adb shell am start ... --es ferramenta <id>), para testes. */
+    /** Ferramenta a abrir direto: vem do toque numa notificação (intentAbrirApp) ou, nos testes, de adb shell am start ... --es ferramenta <id>. */
     private var ferramentaPedida by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        lerPedido(intent)
+        // Só na abertura de verdade: ao girar a tela, o mesmo pedido abriria a ferramenta de novo.
+        if (savedInstanceState == null) lerPedido(intent)
         // "Ferramentas em segundo plano": com o app na frente, GPS, bateria e Wi-Fi já vão medindo.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -65,8 +66,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun lerPedido(i: Intent?) {
-        if (BuildConfig.DEBUG) i?.getStringExtra("ferramenta")?.let { ferramentaPedida = it }
+        i?.getStringExtra(EXTRA_FERRAMENTA)?.let { ferramentaPedida = it }
     }
+
+    companion object { const val EXTRA_FERRAMENTA = "ferramenta" }
 
     override fun onResume() {
         super.onResume()

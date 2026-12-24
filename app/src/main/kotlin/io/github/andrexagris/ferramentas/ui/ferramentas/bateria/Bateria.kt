@@ -1,6 +1,15 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.bateria
 
-import android.app.usage.UsageStatsManager
+import io.github.andrexagris.opendesign.OdBotaoIcone
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtVerTambem
+import io.github.andrexagris.ferramentas.servicos.ResultadoStandby
+import io.github.andrexagris.ferramentas.base.rememberAoRetomar
+import io.github.andrexagris.ferramentas.base.usoDosApps
+import io.github.andrexagris.ferramentas.base.cargaParada
+import io.github.andrexagris.ferramentas.base.textoTemperatura
+import io.github.andrexagris.ferramentas.base.leitura
 import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -107,20 +116,24 @@ private fun PainelBateria() {
     FtColuna {
         OdGrade(comMargem = false) {
             celula(compacta = 4) {
-                OdCartaoLeitura("Nível", odFormatar(b.nivel.toDouble(), 0), unidade = "%", largura = 4, icone = OdIcones.Bateria, detalhe = textoStatus(b.status),
+                OdCartaoLeitura("Nível", leitura(b.nivel), unidade = "%", icone = OdIcones.Bateria, detalhe = textoStatus(b.status),
                     chip = { OdChipEstado(OdTipoChip.Medindo, "Ao vivo") })
             }
-            celula(compacta = 2) { OdCartaoLeitura("Temperatura", odFormatar(b.temperatura.toDouble(), 1), unidade = "°C", largura = 5) }
-            celula(compacta = 2) { OdCartaoLeitura("Voltagem", odFormatar(b.voltagem.toDouble(), 3), unidade = "V", largura = 6) }
-            celula(compacta = 2) { OdCartaoLeitura("Corrente", corrente?.let { odFormatar(it.toDouble(), 0, largura = 5) } ?: "—", unidade = "mA", largura = 5) }
+            celula(compacta = 2) { OdCartaoLeitura("Temperatura", leitura(b.temperatura, 1), unidade = "°C", detalhe = textoTemperatura(b.temperatura)) }
+            celula(compacta = 2) { OdCartaoLeitura("Voltagem", leitura(b.voltagem, 3), unidade = "V", detalhe = if (b.conectado) "Carregador ligado" else "Na bateria") }
+            celula(compacta = 2) { OdCartaoLeitura("Corrente", corrente?.let { leitura(it) } ?: "—", unidade = "mA", detalhe = corrente.sentido()) }
             celula(compacta = 2) {
-                OdCartaoLeitura("Potência", corrente?.let { odFormatar((it * b.voltagem / 1000).toDouble(), 2, largura = 6) } ?: "—", unidade = "W", largura = 6)
+                OdCartaoLeitura("Potência", corrente?.let { leitura(abs(it) * b.voltagem / 1000, 2) } ?: "—", unidade = "W", detalhe = corrente.sentido())
             }
         }
         FtInfos("Estado", listOf("Fonte" to textoFonte(b.fonte), "Alerta do sistema" to textoAlertaBateria(b.saude), "Tecnologia" to b.tecnologia))
-        FtNota("Corrente positiva entrando na bateria, negativa saindo. O app corrige a unidade e o sinal que cada fabricante usa. O alerta do sistema só acusa falhas como superaquecimento, não o desgaste: veja \"Tecnologia e saúde básica\".")
+        FtVerTambem("bateria.corrente", "bateria.teste-saude", "bateria.carregador", "bateria.standby")
+        FtNota("Corrente positiva entra na bateria, negativa sai. O alerta do sistema só acusa falhas, como superaquecimento: ele não mostra o desgaste.")
     }
 }
+
+/** O que o sinal da corrente quer dizer, por escrito. */
+private fun Float?.sentido() = when { this == null -> "Não informada"; this > 0 -> "Entrando"; this < 0 -> "Saindo"; else -> "Parada" }
 
 @Composable
 private fun CorrentePotencia() {
@@ -134,8 +147,9 @@ private fun CorrentePotencia() {
     val v = e?.voltagem ?: 0f
     FtColuna {
         FtPainel {
-            OdLeitura(atual?.let { odFormatar(it.toDouble(), 0, largura = 6) } ?: "—", unidade = "mA", largura = 6, tamanho = OdTamanhoLeitura.Destaque)
-            OdLeitura(atual?.let { odFormatar((it * v / 1000).toDouble(), 2, largura = 6) } ?: "—", unidade = "W", largura = 6)
+            OdLeitura(atual?.let { leitura(it) } ?: "—", unidade = "mA", tamanho = OdTamanhoLeitura.Destaque)
+            OdLeitura(atual?.let { leitura(abs(it) * v / 1000, 2) } ?: "—", unidade = "W")
+            Text(when { atual == null -> "Esperando a primeira leitura…"; atual > 0 -> "Carregando: a corrente está entrando na bateria."; atual < 0 -> "Descarregando: a corrente está saindo da bateria."; else -> "Sem corrente: a bateria está em repouso na tomada." }, style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
         }
         FtGraficoAoVivo(listOf(serie.linha("Corrente")), "Corrente (mA): positiva carregando, negativa descarregando", incluirZero = true)
         FtInfos("No período do gráfico", listOf(
@@ -206,6 +220,7 @@ private fun CapacidadeEstimada() {
     var mah by rememberSaveable { mutableFloatStateOf(0f) }
     val medindo = inicio > 0
     fun encerrar() { inicio = 0L; mah = 0f }
+    fun salvar(v: Float) { medida = v; quando = System.currentTimeMillis().toString(); encerrar() }
     val toasts = LocalToasts.current
     val b = e ?: return
     val m = modeloBateria()
@@ -220,21 +235,29 @@ private fun CapacidadeEstimada() {
                 anterior = agora
             }
         }
-        LaunchedEffect(b.carregando) { if (!b.carregando) { encerrar(); toasts.mostrar("Medição interrompida: o carregador foi desligado.") } }
     }
     val subiu = if (medindo) b.nivel - nivel0 else 0f
     val estimativa = if (medindo && subiu >= 10f) mah / subiu * 100f else null
+    // A carga acabou (carregador solto, bateria cheia ou "Proteger bateria"): aproveita o que já foi medido.
+    LaunchedEffect(medindo, b.carregando) {
+        if (!medindo || b.carregando) return@LaunchedEffect
+        delay(5000) // um mau contato ou a troca de fase do carregador não encerra
+        val motivo = if (b.conectado) "a carga parou em ${num(b.nivel, 0)}%" else "o carregador foi desligado"
+        val valor = if (subiu >= 10f) mah / subiu * 100f else null
+        if (valor != null) { salvar(valor); toasts.mostrar("Capacidade salva: $motivo.") }
+        else { encerrar(); toasts.mostrar("Medição encerrada: $motivo antes de subir 10 pontos.", io.github.andrexagris.opendesign.OdTipoToast.Aviso) }
+    }
     FtColuna {
         FtPainel(titulo = "Capacidade medida numa carga") {
             when {
                 medindo -> {
-                    OdLeitura(estimativa?.let { odFormatar(it.toDouble(), 0) } ?: "Medindo…", unidade = if (estimativa != null) "mAh (estimativa)" else null, tamanho = OdTamanhoLeitura.Destaque)
+                    OdLeitura(estimativa?.let { leitura(it) } ?: "Medindo…", unidade = if (estimativa != null) "mAh (estimativa)" else null, tamanho = OdTamanhoLeitura.Destaque)
                     Text("Subiu ${num(subiu, 0)} pontos de nível e entraram ${num(mah, 0)} mAh em ${formatarDuracao(SystemClock.elapsedRealtime() - inicio)}." +
                         if (estimativa == null) " O resultado aparece depois de 10 pontos; quanto mais a carga subir, mais preciso." else "",
                         style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
                 }
                 medida > 0 -> {
-                    OdLeitura(odFormatar(medida.toDouble(), 0), unidade = "mAh (estimativa)", tamanho = OdTamanhoLeitura.Destaque)
+                    OdLeitura(leitura(medida), unidade = "mAh (estimativa)", tamanho = OdTamanhoLeitura.Destaque)
                     if (m != null) OdLeitura("≈ " + odFormatar((medida / m.mah * 100).toDouble().coerceAtMost(100.0), 0), unidade = "% da capacidade de fábrica")
                     quando.toLongOrNull()?.let { Text("Medida em ${formatarDataHora(it)}.", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2) }
                 }
@@ -244,10 +267,11 @@ private fun CapacidadeEstimada() {
         when {
             medindo -> FtBotoes {
                 OdBotao("Salvar resultado", {
-                    estimativa?.let { medida = it; quando = System.currentTimeMillis().toString(); encerrar(); toasts.mostrar("Capacidade salva.") }
+                    estimativa?.let { salvar(it); toasts.mostrar("Capacidade salva.") }
                 }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, habilitado = estimativa != null)
                 OdBotao("Cancelar", { encerrar() }, Modifier.weight(1f))
             }
+            b.conectado && !b.carregando -> OdEstadoRecurso(OdTipoEstado.Indisponivel, "A carga está parada", "A bateria está em ${num(b.nivel, 0)}% e não está recebendo carga: está cheia ou a opção \"Proteger bateria\" do celular segurou o nível. Use o celular até ficar abaixo de 50% e conecte de novo.")
             !b.carregando -> OdEstadoRecurso(OdTipoEstado.Indisponivel, "Conecte o carregador", "Para medir, carregue com a bateria abaixo de 50% e deixe esta tela aberta até passar de 80%.")
             !c.temCorrente() -> OdEstadoRecurso(OdTipoEstado.Indisponivel, "Corrente indisponível", "Este aparelho não informa a corrente da bateria, então não dá para medir a capacidade.")
             else -> OdBotao("Medir nesta carga", { nivel0 = b.nivel; mah = 0f; inicio = SystemClock.elapsedRealtime() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar)
@@ -294,6 +318,8 @@ private fun TesteStandby() {
     val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
     val historico by produceState(emptyList<ItemSalvo>()) { BancoDados.de(c).itens().observar(Tipos.STANDBY).collect { value = it } }
     val t = tarefa as? TarefaMedicao.Standby
+    val bateria by rememberBateria()
+    val conectado = bateria?.conectado == true
     val linha = t?.let { listOf(FtLinha("Corrente", OdTema.cores.graficoResultante, it.leituras, true)) }
     FtColuna {
         when {
@@ -301,6 +327,11 @@ private fun TesteStandby() {
                 val r = t.resultado
                 FtPainel(titulo = "Resultado") {
                     OdLeitura(num(r.porcentoHora, 2), unidade = "% por hora", tamanho = OdTamanhoLeitura.Destaque)
+                    Text(when (r.fonte) {
+                        ResultadoStandby.Fonte.Contador -> "Pela carga gasta no contador da bateria."
+                        ResultadoStandby.Fonte.Corrente -> "Pela corrente média: o contador da bateria não mudou no período."
+                        ResultadoStandby.Fonte.Nivel -> "Pela queda do nível, que só anda de 1 em 1 ponto. Um teste mais longo dá um valor melhor."
+                    }, style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
                 }
                 FtInfos(null, listOf(
                     "Duração" to formatarDuracao(r.duracaoMs),
@@ -313,7 +344,9 @@ private fun TesteStandby() {
                 OdBotao("Fazer outro teste", { ServicoMedicao.limpar() }, Modifier.fillMaxWidth())
             }
             t != null -> {
-                OdEstadoRecurso(OdTipoEstado.Medindo, "Medindo", "Apague a tela e deixe o celular parado. ${t.amostras} leituras até agora, uma a cada ${t.intervaloMs / 1000} s.", acao = "Parar", aoAgir = { ServicoMedicao.parar(c) })
+                OdEstadoRecurso(OdTipoEstado.Medindo, "Medindo", "Apague a tela e deixe o celular parado. ${t.amostras} leituras até agora, uma a cada ${t.intervaloMs / 1000} s.", acao = "Encerrar agora", aoAgir = { ServicoMedicao.parar(c) })
+                FtInfos(null, listOf("Faltam" to formatarDuracao((t.inicio + t.duracaoMs - System.currentTimeMillis()).coerceAtLeast(0))))
+                FtNota("Encerrar depois de 5 minutos mostra e salva o resultado até ali. Antes disso, o teste é descartado.")
                 FtPainel { FtGraficoHistorico(linha!!, "Corrente (mA, negativa saindo da bateria)", inicio = t.inicio, fim = t.inicio + t.duracaoMs) }
             }
             else -> {
@@ -327,42 +360,59 @@ private fun TesteStandby() {
                         OdSegmentado(listOf(15f to "15 s", 30f to "30 s", 60f to "60 s"), intervalo, { intervalo = it })
                     }
                 }
+                if (conectado) OdEstadoRecurso(OdTipoEstado.Indisponivel, "Desconecte o carregador", "Com o carregador ligado não há consumo da bateria para medir.")
                 OdBotao("Iniciar teste", {
                     comNotificacao { ServicoMedicao.iniciar(c, ServicoMedicao.ACAO_STANDBY, minutos * 60_000L, intervalo.toLong() * 1000) }
-                }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar)
+                }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = OdIcones.Iniciar, habilitado = !conectado)
                 FtNota("Desconecte o carregador, inicie e apague a tela. O teste mede quanto o aparelho consome parado, não a saúde da bateria.")
-                FtNota("Para ler no intervalo escolhido com a tela apagada, o app mantém o processador acordado durante o teste (a tela continua apagada). Isso soma um pouco ao consumo medido. O resultado em %/hora e mAh vem do início e do fim do teste e não depende do intervalo.")
+                FtNota("Para ler no intervalo escolhido com a tela apagada, o app mantém o processador acordado durante o teste (a tela continua apagada). Isso soma um pouco ao consumo medido.")
             }
         }
         if (historico.isNotEmpty()) OdGrupoConfig("Testes anteriores") {
             historico.take(10).forEach { i ->
                 val f = i.campos()
                 val dur = f["duracao"]?.toLongOrNull() ?: 1
-                val pct = ((f["nivelInicio"]?.toFloatOrNull() ?: 0f) - (f["nivelFim"]?.toFloatOrNull() ?: 0f)) / (dur / 3_600_000f)
-                OdLinhaConfig(i.nome, descricao = "${formatarDataHora(i.criado)} · ${num(pct, 2)} %/hora")
+                val pct = f["pctHora"]?.toFloatOrNull() ?: ((f["nivelInicio"]?.toFloatOrNull() ?: 0f) - (f["nivelFim"]?.toFloatOrNull() ?: 0f)) / (dur / 3_600_000f)
+                OdLinhaConfig(i.nome, descricao = "${formatarDataHora(i.criado)} · ${num(pct, 2)}% por hora")
             }
         }
     }
 }
 
+private const val ESPERA_CARREGADOR_MS = 5_000L
+private const val MIN_LEITURAS_CARREGADOR = 10
+
 @Composable
 private fun TesteCarregador() {
     val c = LocalContext.current
     val e by rememberBateria()
-    val janela = remember { Serie(30) }
+    // Janela nova a cada vez que o carregador entra: leituras de antes (descarregando) puxavam a média para baixo.
+    val janela = remember(e?.conectado) { Serie(30) }
     val escopo = rememberCoroutineScope()
     val toasts = LocalToasts.current
     var nome by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(Unit) { while (true) { c.correnteMa()?.let { janela.add(it) }; delay(1000) } }
+    LaunchedEffect(janela) {
+        delay(ESPERA_CARREGADOR_MS) // o carregador e o celular levam alguns segundos para combinar a potência
+        while (true) { c.correnteMa()?.let { janela.add(it) }; delay(1000) }
+    }
     val historico by produceState(emptyList<ItemSalvo>()) { BancoDados.de(c).itens().observar(Tipos.CARREGADOR).collect { value = it } }
     val b = e ?: return
-    val media = janela.pontos.takeIf { it.isNotEmpty() }?.average()?.toFloat()
+    val leituras = janela.pontos
+    val media = leituras.takeIf { it.isNotEmpty() }?.average()?.toFloat()
+    val pronta = leituras.size >= MIN_LEITURAS_CARREGADOR
     FtColuna {
         if (!b.conectado) OdEstadoRecurso(OdTipoEstado.Indisponivel, "Conecte o carregador", "Ligue o carregador e o cabo que quer testar. A medição começa sozinha.")
         else {
             FtPainel(titulo = "Média dos últimos 30 s") {
-                OdLeitura(media?.let { odFormatar(it.toDouble(), 0) } ?: "—", unidade = "mA", tamanho = OdTamanhoLeitura.Destaque)
-                OdLeitura(media?.let { odFormatar((it * b.voltagem / 1000).toDouble(), 2) } ?: "—", unidade = "W")
+                OdLeitura(media?.let { leitura(it) } ?: "—", unidade = "mA", tamanho = OdTamanhoLeitura.Destaque)
+                OdLeitura(media?.let { leitura(it * b.voltagem / 1000, 2) } ?: "—", unidade = "W")
+                Text(when {
+                    leituras.isEmpty() -> "Esperando o carregador estabilizar…"
+                    !pronta -> "Medindo: ${leituras.size} de $MIN_LEITURAS_CARREGADOR leituras para salvar."
+                    media != null && media < 0 -> "O celular está gastando mais do que o carregador entrega."
+                    b.cargaParada -> "A carga está parada em ${num(b.nivel, 0)}%: teste com a bateria mais baixa."
+                    else -> "É o que chega à bateria. O carregador entrega um pouco mais, que o celular usa para funcionar."
+                }, style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
             }
             FtInfos(null, listOf("Fonte" to textoFonte(b.fonte), "Nível" to "${num(b.nivel, 0)}%", "Temperatura" to "${num(b.temperatura, 1)} °C"))
             FtCampo(nome, { nome = it }, "Nome do carregador ou cabo")
@@ -371,16 +421,28 @@ private fun TesteCarregador() {
                     BancoDados.de(c).itens().salvar(ItemSalvo.de(Tipos.CARREGADOR, nome.ifBlank { "Carregador" }, mapOf("ma" to media, "w" to media?.let { it * b.voltagem / 1000 }, "nivel" to b.nivel, "fonte" to textoFonte(b.fonte))))
                     toasts.mostrar("Resultado salvo.")
                 }
-            }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = media != null)
+            }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = pronta)
         }
-        FtNota("Compare carregadores e cabos na mesma faixa de nível (ex.: entre 20% e 50%) e com a tela apagada: perto de 100% todo carregador fica lento.")
+        FtNota("Compare carregadores e cabos na mesma faixa de nível (ex.: entre 20% e 50%) e com o mesmo brilho de tela: perto de 100% todo carregador fica lento.")
         if (historico.isNotEmpty()) {
             val max = historico.maxOf { it.campos()["ma"]?.toFloatOrNull() ?: 0f }.coerceAtLeast(1f)
             FtPainel(titulo = "Comparação") {
                 historico.forEach { i ->
                     val f = i.campos()
                     val ma = f["ma"]?.toFloatOrNull() ?: 0f
-                    FtBarra(i.nome, ma, max, "${num(ma, 0)} mA · ${num(f["w"]?.toFloatOrNull() ?: 0f, 1)} W (${f["nivel"]?.toFloatOrNull()?.toInt()}%)")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            FtBarra(i.nome, ma, max, "${num(f["w"]?.toFloatOrNull() ?: 0f, 1)} W")
+                            Text(listOfNotNull("${num(ma, 0)} mA", f["nivel"]?.toFloatOrNull()?.let { "bateria em ${it.toInt()}%" }, f["fonte"], formatarDataHora(i.criado)).joinToString(" · "),
+                                style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
+                        }
+                        OdBotaoIcone(OdIcones.Lixeira, "Apagar ${i.nome}", {
+                            escopo.launch {
+                                BancoDados.de(c).itens().apagar(i.id)
+                                toasts.mostrar("${i.nome} apagado.", acao = "Desfazer", aoAgir = { escopo.launch { BancoDados.de(c).itens().salvar(i) } })
+                            }
+                        })
+                    }
                 }
             }
         }
@@ -391,23 +453,23 @@ private fun TesteCarregador() {
 private fun ConsumoPorApp() {
     val c = LocalContext.current
     var dias by rememberSaveable { mutableStateOf(1) }
-    val lista by produceState(emptyList<Pair<String, Long>>(), dias) {
+    val retomadas = rememberAoRetomar()
+    val lidos by produceState<List<Pair<String, Long>>?>(null, dias, retomadas) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val usm = c.getSystemService(UsageStatsManager::class.java)
             val fim = System.currentTimeMillis()
             val ini = if (dias == 1) io.github.andrexagris.ferramentas.base.inicioDeHoje() else fim - dias * 24L * 3600 * 1000
-            usm.queryAndAggregateUsageStats(ini, fim).values.filter { it.totalTimeInForeground > 60_000 }
-                .sortedByDescending { it.totalTimeInForeground }.map { c.packageManager.rotulo(it.packageName) to it.totalTimeInForeground }
+            c.usoDosApps(ini, fim).porApp.filterValues { it > 60_000 }.entries.sortedByDescending { it.value }.map { c.packageManager.rotulo(it.key) to it.value }
         }
     }
     FtColuna {
         OdSegmentado(listOf(1 to "Hoje", 7 to "7 dias"), dias, { dias = it })
+        val lista = lidos ?: run { FtNota("Calculando…"); return@FtColuna }
         val total = lista.sumOf { it.second }.coerceAtLeast(1)
-        FtPainel(titulo = "Parcela estimada do consumo") {
+        FtPainel(titulo = "Parcela do tempo de tela") {
             if (lista.isEmpty()) io.github.andrexagris.opendesign.OdEstadoRecurso(OdTipoEstado.Indisponivel, "Sem uso registrado", "Nenhum app ficou mais de 1 minuto na tela neste período.")
             lista.take(25).forEach { (nome, ms) -> FtBarra(nome, ms.toFloat(), lista.first().second.toFloat(), "${num(ms * 100.0 / total, 0)}% · ${formatarDuracao(ms)}") }
         }
-        FtNota("O Android não informa o consumo de bateria por app para outros apps. A estimativa usa o tempo de cada app na tela, que é a maior parte do gasto.")
+        FtNota("O Android não informa a bateria gasta por cada app a outros apps. O tempo na tela dá uma ideia, porque a tela costuma ser o maior gasto. O que o app gasta em segundo plano não aparece aqui: veja em Configurações > Bateria.")
     }
 }
 

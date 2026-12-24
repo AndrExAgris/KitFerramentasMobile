@@ -64,7 +64,18 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true // Robolectric
+        // Capturas de tela sem emulador: ./gradlew testDebugUnitTest --tests '*CapturasTest' -Pcapturas=todas (veja CapturasTest)
+        unitTests.all { t ->
+            t.maxHeapSize = "1536m"
+            listOf("capturas", "capturasPasta", "capturasTela", "capturasFonte", "capturasPermissoes", "capturasTocar").forEach { nome ->
+                (findProperty(nome) as String?)?.let { t.systemProperty(nome, it) }
+            }
+            if (findProperty("capturas") != null) t.systemProperty("roborazzi.test.record", "true")
+        }
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -113,4 +124,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
 }

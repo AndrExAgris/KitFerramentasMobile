@@ -1,9 +1,8 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.aparelho
 
+import io.github.andrexagris.ferramentas.base.usoDosApps
 import androidx.core.net.toUri
 import android.app.ActivityManager
-import android.app.usage.UsageEvents
-import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -218,17 +217,13 @@ private fun MonitorRam() {
 private fun TempoDeTela() {
     val c = LocalContext.current
     var dias by rememberSaveable { mutableIntStateOf(1) }
-    val dados by produceState<Pair<List<Pair<String, Long>>, Int>?>(null, dias) {
+    val retomadas = io.github.andrexagris.ferramentas.base.rememberAoRetomar()
+    val dados by produceState<Pair<List<Pair<String, Long>>, Int>?>(null, dias, retomadas) {
         value = withContext(Dispatchers.IO) {
-            val usm = c.getSystemService(UsageStatsManager::class.java)
             val fim = System.currentTimeMillis()
             val ini = if (dias == 1) io.github.andrexagris.ferramentas.base.inicioDeHoje() else fim - dias * 86_400_000L
-            val lista = usm.queryAndAggregateUsageStats(ini, fim).values.filter { it.totalTimeInForeground > 30_000 }.sortedByDescending { it.totalTimeInForeground }
-                .map { c.packageManager.rotulo(it.packageName) to it.totalTimeInForeground }
-            var desbloqueios = 0
-            val ev = usm.queryEvents(ini, fim); val e = UsageEvents.Event()
-            while (ev.hasNextEvent()) { ev.getNextEvent(e); if (e.eventType == UsageEvents.Event.KEYGUARD_HIDDEN) desbloqueios++ }
-            lista to desbloqueios
+            val uso = c.usoDosApps(ini, fim)
+            uso.porApp.filterValues { it > 30_000 }.entries.sortedByDescending { it.value }.map { c.packageManager.rotulo(it.key) to it.value } to uso.desbloqueios
         }
     }
     FtColuna {

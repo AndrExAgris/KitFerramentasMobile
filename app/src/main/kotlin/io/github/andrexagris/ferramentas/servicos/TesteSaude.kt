@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.servicos
 
+import io.github.andrexagris.ferramentas.base.cargaParada
 import android.content.Context
 import android.os.SystemClock
 import io.github.andrexagris.ferramentas.base.Lanterna
@@ -73,6 +74,7 @@ private const val DELTA_CARGA = 20f
 private const val DELTA_USO = 10f
 private const val NIVEL_PARAR_CARGA = 95f
 private const val PASSO_MS = 5_000L
+private const val LEITURAS_CARGA_PARADA = 12 // 1 minuto
 
 /**
  * Roda o teste no escopo do serviço. atualizar recebe o estado a cada leitura; aviso mostra uma notificação
@@ -99,6 +101,9 @@ fun CoroutineScope.rodarTesteSaude(
         return c.correnteMa(e) to (e?.conectado == true)
     }
 
+    // Conectado sem carregar: bateria cheia ou "Proteger bateria" ligado (os Galaxy param em 80% ou 85%).
+    var leiturasParada = 0
+
     // Fase 1: carga.
     while (isActive) {
         delay(PASSO_MS)
@@ -111,11 +116,14 @@ fun CoroutineScope.rodarTesteSaude(
         estado = estado.copy(nivelAgora = nivel, mahFase = mah, leituras = leituras.takeLast(1500))
         atualizar(estado)
         val dur = agora - t0
-        val acabou = (dur >= MIN_FASE_MS && delta >= DELTA_CARGA) || nivel >= NIVEL_PARAR_CARGA || dur >= MAX_CARGA_MS || !conectado
+        leiturasParada = if (c.estadoBateriaAgora()?.cargaParada == true) leiturasParada + 1 else 0
+        val parou = leiturasParada >= LEITURAS_CARGA_PARADA
+        val acabou = parou || (dur >= MIN_FASE_MS && delta >= DELTA_CARGA) || nivel >= NIVEL_PARAR_CARGA || dur >= MAX_CARGA_MS || !conectado
         if (acabou) {
             if (delta < EstimativaSaude.MIN_DELTA) {
                 fim(null, when {
                     !conectado -> "O carregador foi desligado cedo demais (o nível subiu só ${delta.toInt()} pontos). Recomece com a bateria abaixo de 60%."
+                    parou -> "A carga parou em ${nivel.toInt()}% e o nível subiu só ${delta.toInt()} pontos. Se a opção \"Proteger bateria\" estiver ligada nas configurações do celular, comece com a bateria abaixo de 50%."
                     nivel >= NIVEL_PARAR_CARGA -> "A bateria chegou a ${nivel.toInt()}% com o nível subindo só ${delta.toInt()} pontos. Recomece com a bateria abaixo de 60%."
                     else -> "Em ${dur / 60_000} minutos o nível subiu só ${delta.toInt()} pontos: o carregador está fraco ou o celular está gastando muito. Use um carregador melhor e deixe o celular parado."
                 })

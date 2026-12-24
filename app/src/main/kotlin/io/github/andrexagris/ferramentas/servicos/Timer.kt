@@ -58,7 +58,7 @@ object TimerSistema {
             .setContentText("O timer terminou.")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setContentIntent(c.intentAbrirApp())
+            .setContentIntent(c.intentAbrirApp("utilidades.cronometro"))
             .setDeleteIntent(parar)
             .addAction(0, "Parar", parar)
             .setAutoCancel(true)

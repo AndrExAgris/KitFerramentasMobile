@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -161,17 +162,21 @@ internal fun GraficoBase(
     val t = OdTema.tipografia
     val medidor = rememberTextMeasurer()
     val estilo = t.uiPequeno.copy(fontFeatureSettings = "tnum", color = c.graficoRotulo)
+    // Onde começa e termina a área das barras, para o toque não contar a faixa dos números do eixo.
+    val faixaX = remember { FloatArray(2) }
+    val tocarAtual by rememberUpdatedState(aoTocar)
     Column(modifier.fillMaxWidth().semantics { contentDescription = descricao }, verticalArrangement = Arrangement.spacedBy(OdEspacos.e1)) {
         Text(eixoY, style = t.uiPequeno.copy(fontWeight = FontWeight.SemiBold), color = c.texto2)
         Canvas(
             Modifier.fillMaxWidth().height(altura).then(
-                if (aoTocar != null) Modifier.pointerInput(Unit) { detectTapGestures { p -> aoTocar(p.x / size.width) } } else Modifier,
+                if (aoTocar != null) Modifier.pointerInput(Unit) { detectTapGestures { p -> if (faixaX[1] > faixaX[0]) tocarAtual?.invoke(((p.x - faixaX[0]) / (faixaX[1] - faixaX[0])).coerceIn(0f, 1f)) } } else Modifier,
             ),
         ) {
             val rotulosY = marcasY.map { medidor.measure(num(it, casasY), estilo) }
             val esq = (rotulosY.maxOfOrNull { it.size.width } ?: 0) + 6.dp.toPx()
             val altTexto = medidor.measure("0", estilo).size.height.toFloat()
             val area = Rect(esq, altTexto / 2, size.width - 4.dp.toPx(), size.height - altTexto - 4.dp.toPx())
+            faixaX[0] = area.left; faixaX[1] = area.right
             fun y(v: Double): Float = (area.bottom - (v - yMin) / (yMax - yMin) * area.height).toFloat()
             marcasY.forEachIndexed { i, v ->
                 val yy = y(v)

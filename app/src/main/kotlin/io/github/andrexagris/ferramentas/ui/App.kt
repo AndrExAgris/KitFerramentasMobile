@@ -83,7 +83,13 @@ fun App(prefs: OdPreferencias, ferramentaPedida: String? = null, aoAbrirPedida: 
 
     LaunchedEffect(ferramentaPedida) {
         val id = ferramentaPedida ?: return@LaunchedEffect
-        if (Catalogo.porId(id) != null) nav.navigate(rotaFerramenta(Aba.Inicio, id)) { popUpTo(Aba.Inicio.raiz) }
+        val aba = Aba.entries.firstOrNull { it.raiz == id }
+        val grupo = Grupo.deId(id.removePrefix("grupo:"))
+        when {
+            Catalogo.porId(id) != null -> nav.navigate(rotaFerramenta(Aba.Inicio, id)) { popUpTo(Aba.Inicio.raiz) }
+            aba != null -> nav.irParaAba(aba, abaAtual)
+            grupo != null -> nav.navigate(rotaGrupo(Aba.Inicio, grupo.id)) { popUpTo(Aba.Inicio.raiz) }
+        }
         aoAbrirPedida()
     }
 

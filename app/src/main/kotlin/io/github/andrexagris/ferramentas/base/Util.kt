@@ -157,3 +157,10 @@ fun <T> rememberEstadoDoSistema(vararg acoes: String, ler: () -> T): T {
     }
     return androidx.compose.runtime.remember(retomadas, mudancas.intValue) { ler() }
 }
+
+/** Tira os espaços que odFormatar põe à esquerda para alinhar dígitos: em leituras alinhadas à esquerda eles deslocam o número. */
+fun String.semFolga(): String = trimStart('\u2007', '\u00A0', ' ')
+
+/** Número para uma leitura grande alinhada à esquerda: vírgula, ponto de milhar e sinal de menos de verdade. */
+fun leitura(v: Double, casas: Int = 0): String = if (v.isNaN() || v.isInfinite()) "—" else io.github.andrexagris.opendesign.odFormatar(v, casas).semFolga()
+fun leitura(v: Float, casas: Int = 0): String = leitura(v.toDouble(), casas)

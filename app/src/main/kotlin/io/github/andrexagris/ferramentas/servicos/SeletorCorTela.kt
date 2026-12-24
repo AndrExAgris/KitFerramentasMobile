@@ -219,7 +219,7 @@ class ServicoSeletorCor : Service() {
     private fun notificacao(): Notification = NotificationCompat.Builder(this, Canais.MEDICOES)
         .setSmallIcon(R.drawable.ic_notificacao).setContentTitle("Seletor de cor na tela")
         .setContentText("Arraste o marcador; toque na etiqueta para copiar a cor.")
-        .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(intentAbrirApp())
+        .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(intentAbrirApp("camera.cores"))
         .addAction(0, "Parar", PendingIntent.getService(this, 3, Intent(this, ServicoSeletorCor::class.java).setAction(ACAO_PARAR), PendingIntent.FLAG_IMMUTABLE))
         .build()
 

@@ -74,7 +74,7 @@ class ServicoVelocidade : Service() {
         .setContentTitle("↓ ${formatarVelocidade(v.descida)}   ↑ ${formatarVelocidade(v.subida)}")
         .setContentText("Velocidade da internet agora")
         .setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setShowWhen(false)
-        .setContentIntent(intentAbrirApp())
+        .setContentIntent(intentAbrirApp("internet.velocidade-barra"))
         .addAction(0, "Desligar", PendingIntent.getService(this, 2, Intent(this, ServicoVelocidade::class.java).setAction(ACAO_PARAR), PendingIntent.FLAG_IMMUTABLE))
         .build()
 

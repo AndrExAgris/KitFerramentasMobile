@@ -39,18 +39,23 @@ object Canais {
 
 fun Context.podeNotificar(): Boolean = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-fun Context.intentAbrirApp(): PendingIntent =
-    PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
+/** Abre o app; com [ferramenta] (id do catálogo), direto nela. Cada ferramenta tem o seu código para um aviso não trocar o destino do outro. */
+fun Context.intentAbrirApp(ferramenta: String? = null): PendingIntent =
+    PendingIntent.getActivity(
+        this, ferramenta?.hashCode() ?: 0,
+        Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { ferramenta?.let { putExtra(MainActivity.EXTRA_FERRAMENTA, it) } },
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
 /** Mostra um alerta. Sem permissão de notificação, não faz nada. */
-fun Context.notificar(id: Int, titulo: String, texto: String, canal: String = Canais.ALERTAS) {
+fun Context.notificar(id: Int, titulo: String, texto: String, canal: String = Canais.ALERTAS, ferramenta: String? = null) {
     if (!podeNotificar()) return
     val n = NotificationCompat.Builder(this, canal)
         .setSmallIcon(R.drawable.ic_notificacao)
         .setContentTitle(titulo)
         .setContentText(texto)
         .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
-        .setContentIntent(intentAbrirApp())
+        .setContentIntent(intentAbrirApp(ferramenta))
         .setAutoCancel(true)
         .build()
     getSystemService(NotificationManager::class.java).notify(id, n)

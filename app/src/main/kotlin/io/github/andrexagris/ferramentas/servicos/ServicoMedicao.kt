@@ -1,5 +1,8 @@
 package io.github.andrexagris.ferramentas.servicos
 
+import io.github.andrexagris.ferramentas.base.notificar
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CompletableDeferred
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.Service
@@ -47,8 +50,22 @@ data class PontoTrajeto(val tempo: Long, val lat: Double, val lon: Double, val a
 data class RegistroCelular(val tempo: Long, val lat: Double?, val lon: Double?, val celula: CelulaLida?)
 
 /** Resultado do teste de consumo em standby. */
-data class ResultadoStandby(val duracaoMs: Long, val nivelInicio: Float, val nivelFim: Float, val mahGastos: Float?, val correnteMediaMa: Float?) {
-    val porcentoHora: Float get() = (nivelInicio - nivelFim) / (duracaoMs / 3_600_000f)
+data class ResultadoStandby(val duracaoMs: Long, val nivelInicio: Float, val nivelFim: Float, val mahGastos: Float?, val correnteMediaMa: Float?, val capacidadeMah: Float? = null) {
+    /** De onde saiu o %/hora, do mais fino para o mais grosso. O nível só anda de 1 em 1 ponto: em 10 min daria 0 ou 6 %/h. */
+    enum class Fonte { Contador, Corrente, Nivel }
+
+    private val horas get() = duracaoMs / 3_600_000f
+    val fonte: Fonte get() = when {
+        capacidadeMah == null || capacidadeMah <= 0 -> Fonte.Nivel
+        mahGastos != null && mahGastos > 0 -> Fonte.Contador
+        correnteMediaMa != null && correnteMediaMa < 0 -> Fonte.Corrente
+        else -> Fonte.Nivel
+    }
+    val porcentoHora: Float get() = if (horas <= 0) 0f else when (fonte) {
+        Fonte.Contador -> mahGastos!! / horas / capacidadeMah!! * 100
+        Fonte.Corrente -> -correnteMediaMa!! / capacidadeMah!! * 100
+        Fonte.Nivel -> (nivelInicio - nivelFim) / horas
+    }
     val autonomiaH: Float? get() = porcentoHora.takeIf { it > 0.01f }?.let { 100f / it }
 }
 
@@ -98,10 +115,15 @@ class ServicoMedicao : Service() {
     private var trabalho: Job? = null
     private var ouvinteLocal: LocationListener? = null
     private var travaCpu: PowerManager.WakeLock? = null
+    /** Completado para o teste de standby terminar antes da hora aproveitando o que já mediu. */
+    private var fimAntecipado: CompletableDeferred<Unit>? = null
+
+    private var acaoAtual: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        intent?.action?.takeIf { it != ACAO_PARAR }?.let { acaoAtual = it }
         when (intent?.action) {
             ACAO_STANDBY -> iniciarStandby(intent.getLongExtra(EXTRA_DURACAO, 10 * 60_000L), intent.getLongExtra(EXTRA_INTERVALO, 60_000L))
             ACAO_TRAJETO -> iniciarTrajeto()
@@ -124,9 +146,14 @@ class ServicoMedicao : Service() {
 
     private fun notificacao(texto: String): Notification = NotificationCompat.Builder(this, Canais.MEDICOES)
         .setSmallIcon(R.drawable.ic_notificacao).setContentTitle("Medição em andamento").setContentText(texto)
-        .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(intentAbrirApp())
+        .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(intentAbrirApp(ferramentaDaTarefa()))
         .addAction(0, "Parar", android.app.PendingIntent.getService(this, 1, Intent(this, ServicoMedicao::class.java).setAction(ACAO_PARAR), android.app.PendingIntent.FLAG_IMMUTABLE))
         .build()
+
+    private fun ferramentaDaTarefa(): String? = when (acaoAtual) {
+        ACAO_STANDBY -> "bateria.standby"; ACAO_SAUDE -> "bateria.teste-saude"; ACAO_TRAJETO -> "localizacao.trajeto"; ACAO_LOG_CELULAR -> "sinais.log-celular"
+        else -> null
+    }
 
     private fun primeiroPlano(texto: String, tipo: Int) {
         ServiceCompat.startForeground(this, IdsNotificacao.SERVICO_MEDICAO, notificacao(texto), tipo)
@@ -158,8 +185,17 @@ class ServicoMedicao : Service() {
         trabalho = escopo.launch {
             val leituras = mutableListOf<Pair<Long, Float>>()
             var proxima = inicioRelogio + intervaloMs
+            val fimPedido = CompletableDeferred<Unit>().also { fimAntecipado = it }
             while (isActive && SystemClock.elapsedRealtime() - inicioRelogio < duracaoMs) {
-                delay((proxima - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+                if (withTimeoutOrNull((proxima - SystemClock.elapsedRealtime()).coerceAtLeast(1)) { fimPedido.await() } != null) break
+                // Carregador ligado no meio: o que vem depois não é consumo. Fecha com o que já mediu.
+                if (estadoBateriaAgora()?.conectado == true) {
+                    if (SystemClock.elapsedRealtime() - inicioRelogio - intervaloMs >= MIN_STANDBY_MS) break
+                    estado.value = TarefaMedicao.Nenhuma
+                    notificar(IdsNotificacao.FIM_STANDBY, "Teste de standby cancelado", "O carregador foi ligado antes de 5 minutos de teste.", ferramenta = "bateria.standby")
+                    pararServico()
+                    return@launch
+                }
                 proxima += intervaloMs
                 correnteMa()?.let { leituras += System.currentTimeMillis() to it }
                 estado.value = TarefaMedicao.Standby(inicio, duracaoMs, intervaloMs, leituras.toList())
@@ -172,18 +208,15 @@ class ServicoMedicao : Service() {
                 dur, nivel0, estadoBateriaAgora()?.nivel ?: nivel0,
                 if (carga0 != null && carga1 != null) carga0 - carga1 else null,
                 correntes.takeIf { it.isNotEmpty() }?.average()?.toFloat(),
+                io.github.andrexagris.ferramentas.base.modeloBateria()?.mah?.toFloat(),
             )
             BancoDados.de(this@ServicoMedicao).itens().salvar(
                 ItemSalvo.de(Tipos.STANDBY, "Standby de ${formatarDuracao(dur)}", mapOf(
-                    "duracao" to dur, "nivelInicio" to nivel0, "nivelFim" to r.nivelFim, "mah" to r.mahGastos, "corrente" to r.correnteMediaMa,
+                    "duracao" to dur, "nivelInicio" to nivel0, "nivelFim" to r.nivelFim, "mah" to r.mahGastos, "corrente" to r.correnteMediaMa, "pctHora" to r.porcentoHora,
                 )),
             )
             estado.value = TarefaMedicao.Standby(inicio, duracaoMs, intervaloMs, leituras.toList(), r)
-            getSystemService(android.app.NotificationManager::class.java).notify(
-                IdsNotificacao.FIM_STANDBY,
-                NotificationCompat.Builder(this@ServicoMedicao, Canais.ALERTAS).setSmallIcon(R.drawable.ic_notificacao)
-                    .setContentTitle("Teste de standby concluído").setContentText("${num(r.porcentoHora, 2)} %/hora").setContentIntent(intentAbrirApp()).setAutoCancel(true).build(),
-            )
+            notificar(IdsNotificacao.FIM_STANDBY, "Teste de standby concluído", "Gastou ${num(r.porcentoHora, 2)}% por hora.", ferramenta = "bateria.standby")
             pararServico()
         }
     }
@@ -208,7 +241,7 @@ class ServicoMedicao : Service() {
             aviso = { titulo, texto ->
                 getSystemService(android.app.NotificationManager::class.java).notify(IdsNotificacao.AVISO_SAUDE,
                     NotificationCompat.Builder(this, Canais.ALERTAS).setSmallIcon(R.drawable.ic_notificacao).setContentTitle(titulo).setContentText(texto)
-                        .setContentIntent(intentAbrirApp()).setAutoCancel(true).build())
+                        .setContentIntent(intentAbrirApp("bateria.teste-saude")).setAutoCancel(true).build())
             },
             fim = { r, erro ->
                 val atual = estado.value as? TarefaMedicao.SaudeBateria
@@ -226,7 +259,7 @@ class ServicoMedicao : Service() {
                     NotificationCompat.Builder(this, Canais.ALERTAS).setSmallIcon(R.drawable.ic_notificacao)
                         .setContentTitle(if (r != null) "Teste de saúde concluído" else "Teste de saúde interrompido")
                         .setContentText(r?.saudePct?.let { "Saúde estimada: ${num(it, 0)}%" } ?: r?.let { "Capacidade: ${num(it.capacidadeMah, 0)} mAh" } ?: erro)
-                        .setContentIntent(intentAbrirApp()).setAutoCancel(true).build())
+                        .setContentIntent(intentAbrirApp("bateria.teste-saude")).setAutoCancel(true).build())
                 pararServico()
             },
         )
@@ -278,7 +311,11 @@ class ServicoMedicao : Service() {
 
     private fun parar() {
         val e = estado.value
-        if (e is TarefaMedicao.Standby && e.resultado == null) estado.value = TarefaMedicao.Nenhuma
+        if (e is TarefaMedicao.Standby && e.resultado == null) {
+            // Com 5 minutos ou mais já dá um resultado: o próprio teste fecha a conta, salva e para o serviço.
+            if (System.currentTimeMillis() - e.inicio >= MIN_STANDBY_MS && trabalho?.isActive == true) { fimAntecipado?.complete(Unit); return }
+            estado.value = TarefaMedicao.Nenhuma
+        }
         if (e is TarefaMedicao.SaudeBateria && !e.terminou) estado.value = TarefaMedicao.Nenhuma
         pararServico()
     }
@@ -298,6 +335,8 @@ class ServicoMedicao : Service() {
     }
 
     companion object {
+        /** Tempo mínimo de standby para aproveitar um teste parado antes da hora. */
+        const val MIN_STANDBY_MS = 5 * 60_000L
         const val ACAO_STANDBY = "standby"
         const val ACAO_TRAJETO = "trajeto"
         const val ACAO_LOG_CELULAR = "log-celular"
