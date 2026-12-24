@@ -72,6 +72,12 @@ class CatalogoTest {
         assertTrue(buscar("bussola").any { it.id == "localizacao.bussola" })
         assertTrue(buscar("WI-FI qr").any { it.id == "internet.wifi-qr" })
         assertTrue(buscar("").isEmpty())
+        // Pelo uso, não só pelo nome.
+        assertTrue(buscar("onde estacionei").any { it.id == "localizacao.voltar-ponto" })
+        assertTrue(buscar("internet lenta").any { it.id == "internet.velocidade" })
+        assertEquals("bateria.painel", buscar("painel").first().id)
+        assertTrue(io.github.andrexagris.ferramentas.catalogo.sinonimos.keys.all { Catalogo.porId(it) != null })
+        assertTrue("ferramenta sem descrição", Catalogo.ferramentas.all { !it.descricao.isNullOrBlank() })
     }
 
     @Test

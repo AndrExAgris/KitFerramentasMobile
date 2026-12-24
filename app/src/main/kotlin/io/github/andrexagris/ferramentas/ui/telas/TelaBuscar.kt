@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.telas
 
+import io.github.andrexagris.ferramentas.catalogo.sinonimos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,23 +48,31 @@ fun normalizarBusca(texto: String): String =
 
 /**
  * Busca no catálogo inteiro. Cada palavra digitada precisa aparecer no nome, na descrição, no grupo ou na
- * seção; as que batem no nome vêm primeiro.
+ * seção (ou nos sinônimos); as que começam pelo que foi digitado vêm primeiro, depois as que batem no nome.
  */
 fun buscar(consulta: String): List<Ferramenta> {
     val palavras = normalizarBusca(consulta).split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (palavras.isEmpty()) return emptyList()
     return indice
         .filter { item -> palavras.all { it in item.tudo } }
-        .sortedBy { item -> if (palavras.all { it in item.nome }) 0 else 1 }
+        .sortedBy { item ->
+            when {
+                item.nome.startsWith(palavras.first()) && palavras.all { it in item.nome } -> 0
+                palavras.all { it in item.nome } -> 1
+                palavras.all { it in item.visivel } -> 2
+                else -> 3
+            }
+        }
         .map { it.ferramenta }
 }
 
-private class ItemIndice(val ferramenta: Ferramenta, val nome: String, val tudo: String)
+private class ItemIndice(val ferramenta: Ferramenta, val nome: String, val visivel: String, val tudo: String)
 
 private val indice: List<ItemIndice> by lazy {
     Catalogo.ferramentas.map { f ->
         // A API e a observação entram no índice: "gps" acha o Status do GNSS, "qr" acha o gerador de códigos.
-        ItemIndice(f, normalizarBusca(f.nome), normalizarBusca(listOfNotNull(f.nome, f.descricao, f.grupo.nome, f.secao, f.api, f.observacao).joinToString(" ")))
+        ItemIndice(f, normalizarBusca(f.nome), normalizarBusca(listOfNotNull(f.nome, f.descricao).joinToString(" ")),
+            normalizarBusca(listOfNotNull(f.nome, f.descricao, f.grupo.nome, f.secao, f.api, f.observacao, sinonimos[f.id]).joinToString(" ")))
     }
 }
 
@@ -97,13 +106,25 @@ fun TelaBuscar(estado: EstadoApp, aoAbrirFerramenta: (Ferramenta) -> Unit, barra
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { foco.clearFocus() }),
             )
             when {
-                consulta.isBlank() -> FtAviso(
-                    FtIcones.Search, "Buscar ferramentas",
-                    "Digite parte do nome para procurar entre as ${Catalogo.ferramentas.size} ferramentas de todos os grupos.",
-                )
+                consulta.isBlank() -> {
+                    // Antes de digitar, o que a pessoa mais provavelmente quer: o que usou por último.
+                    val recentes = estado.visiveis(estado.recentes.mapNotNull { Catalogo.porId(it) })
+                    if (recentes.isEmpty()) FtAviso(
+                        FtIcones.Search, "Buscar ferramentas",
+                        "Digite parte do nome ou para que serve: \"internet lenta\", \"barulho\", \"onde estacionei\".",
+                    )
+                    else OdGrupoConfig("Usadas por último") {
+                        recentes.forEach { f ->
+                            FtLinhaFerramenta(
+                                f, estado.disponibilidade(f), estado.favorita(f),
+                                aoAbrir = { aoAbrirFerramenta(f) }, aoAlternarFavorito = { estado.alternarFavorito(f.id) }, comContexto = true,
+                            )
+                        }
+                    }
+                }
                 encontradas.isEmpty() -> FtAviso(
                     FtIcones.SearchOff, "Nada encontrado para \"${consulta.trim()}\"",
-                    "Confira a grafia ou tente uma palavra mais curta, como \"wifi\" ou \"bateria\".",
+                    "Confira a grafia ou tente só uma palavra, como \"wifi\" ou \"bateria\".",
                 )
                 visiveis.isEmpty() -> FtAviso(
                     FtIcones.Filter, "Resultados escondidos pelo filtro",

@@ -20,11 +20,11 @@ object Catalogo {
             f("bateria.painel", "Painel ao vivo", "Nível, carregando ou descarregando, fonte, temperatura e voltagem", "Ao vivo", FtIcones.BatteryCharging, OsDois, "ACTION_BATTERY_CHANGED")
             f("bateria.corrente", "Corrente e potência", "Corrente e potência instantâneas, em mA e W", "Ao vivo", FtIcones.Bolt, OsDois, "BATTERY_PROPERTY_CURRENT_NOW",
                 "Sinal e unidade (µA ou mA) variam por fabricante: autodetectar", listOf(Requisito.CorrenteBateria))
-            f("bateria.tecnologia", "Tecnologia e saúde básica", null, "Saúde", FtIcones.Battery2, OsDois, "EXTRA_TECHNOLOGY, EXTRA_HEALTH",
+            f("bateria.tecnologia", "Tecnologia e saúde básica", "Tipo de bateria, capacidade de fábrica e alerta de falha do sistema", "Saúde", FtIcones.Battery2, OsDois, "EXTRA_TECHNOLOGY, EXTRA_HEALTH",
                 "O sistema só diz \"Li-ion\"; Li-Po e capacidade de fábrica vêm de uma tabela interna por modelo")
             f("bateria.capacidade", "Capacidade estimada", "mAh atuais contra os de fábrica", "Saúde", OdIcones.Medidor, OsDois, "Corrente somada durante uma carga + CHARGE_COUNTER",
                 "Estimativa: confiável numa carga longa (ex.: de 30% a 80%)", listOf(Requisito.CorrenteBateria))
-            f("bateria.ciclos", "Ciclos de carga", null, "Saúde", FtIcones.Refresh, SoA24, "EXTRA_CYCLE_COUNT (Android 14+)",
+            f("bateria.ciclos", "Ciclos de carga", "Quantas cargas completas a bateria já teve", "Saúde", FtIcones.Refresh, SoA24, "EXTRA_CYCLE_COUNT (Android 14+)",
                 "Samsung pode não preencher", requisitos = listOf(Req.Android14, Requisito.CiclosBateria))
             f("bateria.saude-oficial", "Saúde oficial (SoH)", "Percentual oficial de saúde da bateria", "Saúde", FtIcones.HeartRateMonitor, SoA24, "BATTERY_PROPERTY_STATE_OF_HEALTH (Android 14+)",
                 "Exige BATTERY_STATS via ADB ou Shizuku", requisitos = listOf(Req.Android14), permissoes = listOf(Permissao.EstatisticasBateria))
@@ -33,9 +33,9 @@ object Catalogo {
                 listOf(Requisito.CorrenteBateria), listOf(Permissao.Notificacoes))
             f("bateria.standby", "Teste de consumo em standby", "mA médio, %/hora e autonomia com a tela apagada", "Testes", FtIcones.Moon, OsDois, "Foreground service + CHARGE_COUNTER e CURRENT_NOW",
                 "Você escolhe a duração (ex.: 10 min) e apaga a tela. Mede consumo, não saúde", permissoes = listOf(Permissao.Notificacoes))
-            f("bateria.carregador", "Teste de carregador e cabo", null, "Testes", FtIcones.PlugConnected, OsDois, "CURRENT_NOW + voltagem",
+            f("bateria.carregador", "Teste de carregador e cabo", "Compara carregadores e cabos pela potência que chega", "Testes", FtIcones.PlugConnected, OsDois, "CURRENT_NOW + voltagem",
                 "Comparar na mesma faixa de nível", listOf(Requisito.CorrenteBateria))
-            f("bateria.por-app", "Consumo por app", null, "Histórico", FtIcones.Apps, OsDoisLimitado, "UsageStatsManager",
+            f("bateria.por-app", "Consumo por app", "Quais apps ficaram mais tempo abertos e gastaram mais", "Histórico", FtIcones.Apps, OsDoisLimitado, "UsageStatsManager",
                 "Sem API pública; aproximado pelo tempo em primeiro plano", permissoes = listOf(Permissao.UsoDoApp))
         }
 
@@ -43,31 +43,31 @@ object Catalogo {
             val wifiScan = listOf(Permissao.Localizacao, Permissao.WifiProximo)
             f("internet.uso-por-app", "Uso de dados", "Baixado e enviado por dia, semana e mês, por rede e por app", "Uso de dados", FtIcones.ChartPie, OsDois, "NetworkStatsManager + PACKAGE_USAGE_STATS",
                 "Números iguais aos do sistema, em blocos de tempo", permissoes = listOf(Permissao.UsoDoApp))
-            f("internet.velocidade-barra", "Velocidade ao vivo na barra", null, "Uso de dados", FtIcones.ArrowsDownUp, OsDois, "TrafficStats",
+            f("internet.velocidade-barra", "Velocidade ao vivo na barra", "Download e upload numa notificação enquanto usa o celular", "Uso de dados", FtIcones.ArrowsDownUp, OsDois, "TrafficStats",
                 permissoes = listOf(Permissao.Notificacoes))
-            f("internet.conexoes", "Conexões por app em tempo real", null, "Uso de dados", FtIcones.Network, OsDois, "VpnService local, sem servidor",
+            f("internet.conexoes", "Conexões por app em tempo real", "Com quais servidores cada app está falando agora", "Uso de dados", FtIcones.Network, OsDois, "VpnService local, sem servidor",
                 "Não roda junto com outra VPN. Base: PCAPdroid", permissoes = listOf(Permissao.Vpn))
-            f("internet.app-novo", "Aviso de app novo usando rede", null, "Uso de dados", OdIcones.Notificacoes, OsDois, "NetworkStatsManager periódico",
+            f("internet.app-novo", "Aviso de app novo usando rede", "Notifica quando um app usa a internet pela primeira vez", "Uso de dados", OdIcones.Notificacoes, OsDois, "NetworkStatsManager periódico",
                 "Com atraso; na hora só com a VPN local", permissoes = listOf(Permissao.UsoDoApp, Permissao.Notificacoes))
             f("internet.wifi-info", "Info da conexão Wi-Fi", "SSID, canal, RSSI, IP, gateway e DNS", "Wi-Fi", OdIcones.Wifi, OsDois, "WifiManager, ConnectivityManager",
                 "O nome da rede (SSID) exige localização", listOf(Req.Wifi), listOf(Permissao.Localizacao))
-            f("internet.redes-proximas", "Redes próximas e gráfico de canais", null, "Wi-Fi", FtIcones.Radar, OsDois, "WifiManager.startScan",
+            f("internet.redes-proximas", "Redes próximas e gráfico de canais", "Sinal, canal e segurança das redes em volta", "Wi-Fi", FtIcones.Radar, OsDois, "WifiManager.startScan",
                 "Limite de 4 varreduras a cada 2 min", listOf(Req.Wifi), wifiScan)
-            f("internet.melhor-canal", "Melhor canal", null, "Wi-Fi", FtIcones.TargetArrow, OsDois, "Dados da varredura", requisitos = listOf(Req.Wifi), permissoes = wifiScan)
+            f("internet.melhor-canal", "Melhor canal", "O canal menos ocupado para pôr no roteador", "Wi-Fi", FtIcones.TargetArrow, OsDois, "Dados da varredura", requisitos = listOf(Req.Wifi), permissoes = wifiScan)
             f("internet.ponto-cego", "Caça ao ponto cego", "Sinal do Wi-Fi enquanto você anda", "Wi-Fi", FtIcones.MapPinSearch, OsDois, "RSSI", requisitos = listOf(Req.Wifi))
-            f("internet.wifi-qr", "Compartilhar Wi-Fi por QR", null, "Wi-Fi", FtIcones.Qrcode, OsDois, "ZXing", "Você digita a senha")
-            f("internet.lan", "Scanner de dispositivos na LAN", null, "Diagnóstico", FtIcones.DevicesSearch, OsDoisLimitado, "Ping sweep, mDNS, NetBIOS, SSDP",
+            f("internet.wifi-qr", "Compartilhar Wi-Fi por QR", "A visita aponta a câmera e entra na rede", "Wi-Fi", FtIcones.Qrcode, OsDois, "ZXing", "Você digita a senha")
+            f("internet.lan", "Scanner de dispositivos na LAN", "Que aparelhos estão ligados na sua rede", "Diagnóstico", FtIcones.DevicesSearch, OsDoisLimitado, "Ping sweep, mDNS, NetBIOS, SSDP",
                 "Sem tabela ARP desde o Android 10: o MAC raramente aparece", permissoes = listOf(Permissao.RedeLocal))
             f("internet.ping", "Ping", "Latência, perda e jitter", "Diagnóstico", FtIcones.ActivityHeartbeat, OsDois, "ping do sistema / InetAddress")
-            f("internet.traceroute", "Traceroute", null, "Diagnóstico", FtIcones.Route2, OsDois, "Ping com TTL crescente")
-            f("internet.portas", "Scanner de portas", null, "Diagnóstico", FtIcones.LockOpen, OsDois, "Sockets TCP", "Só em redes próprias", permissoes = listOf(Permissao.RedeLocal))
-            f("internet.dns", "Consulta DNS", null, "Diagnóstico", FtIcones.WorldSearch, OsDois, "dnsjava", internet = true)
-            f("internet.whois", "Whois", null, "Diagnóstico", FtIcones.IdBadge, OsDois, "Socket na porta 43", internet = true)
-            f("internet.ip-externo", "IP externo e provedor", null, "Diagnóstico", FtIcones.World, OsDois, "Base GeoIP offline ou API", "Preferir base offline", internet = true)
-            f("internet.velocidade", "Teste de velocidade", null, "Diagnóstico", FtIcones.BrandSpeedtest, OsDois, "Servidores de teste da Cloudflare", internet = true)
-            f("internet.wake-on-lan", "Wake-on-LAN", null, "Diagnóstico", FtIcones.Power, OsDois, "UDP broadcast", permissoes = listOf(Permissao.RedeLocal))
+            f("internet.traceroute", "Traceroute", "Por onde os dados passam até chegar a um site", "Diagnóstico", FtIcones.Route2, OsDois, "Ping com TTL crescente")
+            f("internet.portas", "Scanner de portas", "Que portas estão abertas num aparelho seu", "Diagnóstico", FtIcones.LockOpen, OsDois, "Sockets TCP", "Só em redes próprias", permissoes = listOf(Permissao.RedeLocal))
+            f("internet.dns", "Consulta DNS", "Registros de um domínio: IP, e-mail e outros", "Diagnóstico", FtIcones.WorldSearch, OsDois, "dnsjava", internet = true)
+            f("internet.whois", "Whois", "Quem registrou um domínio e quando vence", "Diagnóstico", FtIcones.IdBadge, OsDois, "Socket na porta 43", internet = true)
+            f("internet.ip-externo", "IP externo e provedor", "Seu endereço na internet, provedor e cidade aproximada", "Diagnóstico", FtIcones.World, OsDois, "Base GeoIP offline ou API", "Preferir base offline", internet = true)
+            f("internet.velocidade", "Teste de velocidade", "Download, upload e latência da sua internet", "Diagnóstico", FtIcones.BrandSpeedtest, OsDois, "Servidores de teste da Cloudflare", internet = true)
+            f("internet.wake-on-lan", "Wake-on-LAN", "Liga pela rede um computador desligado", "Diagnóstico", FtIcones.Power, OsDois, "UDP broadcast", permissoes = listOf(Permissao.RedeLocal))
             f("internet.servicos", "Descoberta de serviços", "Impressoras, TVs e outros aparelhos da rede", "Diagnóstico", FtIcones.Printer, OsDois, "NsdManager, SSDP", permissoes = listOf(Permissao.RedeLocal))
-            f("internet.monitor-hosts", "Monitor de disponibilidade de hosts", null, "Diagnóstico", FtIcones.ServerCog, OsDois, "WorkManager",
+            f("internet.monitor-hosts", "Monitor de disponibilidade de hosts", "Avisa quando um site ou servidor sai do ar", "Diagnóstico", FtIcones.ServerCog, OsDois, "WorkManager",
                 "Verifica no mínimo a cada 15 min", permissoes = listOf(Permissao.Notificacoes))
         }
 
@@ -76,7 +76,7 @@ object Catalogo {
                 "Detalhe varia por chip", listOf(Req.Telefonia, Requisito.Chip), listOf(Permissao.Localizacao))
             f("sinais.log-celular", "Log de sinal celular", "Com posição do GPS e exportação em CSV", "Rede celular", FtIcones.FileSpreadsheet, OsDois, "CellInfo + GPS",
                 requisitos = listOf(Req.Telefonia, Requisito.Chip, Req.Gps), permissoes = listOf(Permissao.Localizacao))
-            f("sinais.ble", "Scanner Bluetooth LE", null, "Bluetooth", FtIcones.Bluetooth, OsDois, "BluetoothLeScanner",
+            f("sinais.ble", "Scanner Bluetooth LE", "Aparelhos Bluetooth em volta, com sinal e fabricante", "Bluetooth", FtIcones.Bluetooth, OsDois, "BluetoothLeScanner",
                 requisitos = listOf(Req.BluetoothLe), permissoes = listOf(Permissao.Bluetooth))
             f("sinais.achar", "Achar dispositivo perdido", "Quente ou frio pelo sinal do Bluetooth", "Bluetooth", FtIcones.BluetoothConnected, OsDois, "RSSI do BLE",
                 requisitos = listOf(Req.BluetoothLe), permissoes = listOf(Permissao.Bluetooth))
@@ -89,19 +89,19 @@ object Catalogo {
             val mifare = listOf(Req.Nfc, Req.MifareClassic)
             val obsA24 = "No A24 o NFC depende do mercado"
             f("nfc.ler-tag", "Ler tag", "UID, chip, tecnologias, ATQA/SAK e memória", "Ler", FtIcones.Nfc, Verificar, "NfcAdapter, Tag", obsA24, nfc)
-            f("nfc.ndef", "Ler conteúdo NDEF", null, "Ler", FtIcones.FileText, Verificar, "Ndef", obsA24, nfc)
+            f("nfc.ndef", "Ler conteúdo NDEF", "O link, texto ou contato gravado na tag", "Ler", FtIcones.FileText, Verificar, "Ndef", obsA24, nfc)
             f("nfc.cartao", "Leitor de cartão por aproximação", "Só os dados públicos", "Ler", FtIcones.CreditCard, Verificar, "IsoDep (EMV)", "Não guarda nada", nfc)
             f("nfc.escrever", "Escrever NDEF", "Link, texto, contato, Wi-Fi ou abrir app", "Gravar", FtIcones.Writing, Verificar, "Ndef.writeNdefMessage", obsA24, nfc)
-            f("nfc.apagar", "Apagar ou formatar tag", null, "Gravar", FtIcones.Eraser, Verificar, "Ndef, NdefFormatable", obsA24, nfc)
+            f("nfc.apagar", "Apagar ou formatar tag", "Deixa a tag vazia, pronta para gravar de novo", "Gravar", FtIcones.Eraser, Verificar, "Ndef, NdefFormatable", obsA24, nfc)
             f("nfc.copiar", "Copiar tag", "Copia o conteúdo, não o UID", "Gravar", FtIcones.Copy, Verificar, "Ndef", obsA24, nfc)
-            f("nfc.travar", "Travar como somente leitura", null, "Proteger", OdIcones.Cadeado, Verificar, "Ndef.makeReadOnly", "Irreversível: confirmação dupla", nfc)
-            f("nfc.senha", "Senha em NTAG21x", null, "Proteger", FtIcones.Key, Verificar, "NfcA.transceive (PWD_AUTH)", obsA24, nfc)
-            f("nfc.dump", "Dump de memória em hex", null, "Avançado", FtIcones.Binary, Verificar, "NfcA, MifareUltralight", obsA24, nfc)
-            f("nfc.mifare", "MIFARE Classic com chaves", null, "Avançado", FtIcones.Cards, Verificar, "MifareClassic",
+            f("nfc.travar", "Travar como somente leitura", "Ninguém mais altera a tag; não dá para desfazer", "Proteger", OdIcones.Cadeado, Verificar, "Ndef.makeReadOnly", "Irreversível: confirmação dupla", nfc)
+            f("nfc.senha", "Senha em NTAG21x", "Protege a tag contra gravação", "Proteger", FtIcones.Key, Verificar, "NfcA.transceive (PWD_AUTH)", obsA24, nfc)
+            f("nfc.dump", "Dump de memória em hex", "Todas as páginas da tag, em hexadecimal", "Avançado", FtIcones.Binary, Verificar, "NfcA, MifareUltralight", obsA24, nfc)
+            f("nfc.mifare", "MIFARE Classic com chaves", "Lê setores com chaves conhecidas", "Avançado", FtIcones.Cards, Verificar, "MifareClassic",
                 "Não funciona em muitos Galaxy por causa do controlador NFC. Base: MIFARE Classic Tool", mifare)
-            f("nfc.clonar-uid", "Clonar UID para tag \"mágica\"", null, "Avançado", FtIcones.Fingerprint, Verificar, "MifareClassic", null, mifare)
-            f("nfc.apdu", "Comandos brutos (APDU)", null, "Avançado", FtIcones.Terminal2, Verificar, "IsoDep, NfcA.transceive", obsA24, nfc)
-            f("nfc.gatilho", "Tag como gatilho de ação", null, "Automação", FtIcones.HandClick, Verificar, "Intent filter NDEF", "Ações de sistema limitadas sem root", nfc)
+            f("nfc.clonar-uid", "Clonar UID para tag \"mágica\"", "Grava um UID em tag própria para isso", "Avançado", FtIcones.Fingerprint, Verificar, "MifareClassic", null, mifare)
+            f("nfc.apdu", "Comandos brutos (APDU)", "Envia comandos à tag e mostra a resposta", "Avançado", FtIcones.Terminal2, Verificar, "IsoDep, NfcA.transceive", obsA24, nfc)
+            f("nfc.gatilho", "Tag como gatilho de ação", "Encostar na tag abre app, link ou liga a lanterna", "Automação", FtIcones.HandClick, Verificar, "Intent filter NDEF", "Ações de sistema limitadas sem root", nfc)
         }
 
         grupo(Grupo.Localizacao) {
@@ -111,50 +111,50 @@ object Catalogo {
                 internet = true)
             f("localizacao.gnss", "Status do GNSS", "Satélites, sinal, mapa do céu e precisão", "Posição", FtIcones.Satellite, OsDois, "GnssStatus, GnssMeasurement",
                 "Base: GPSTest", listOf(Req.Gps), local)
-            f("localizacao.coordenadas", "Coordenadas e altitude", null, "Posição", FtIcones.MapPin, OsDois, "LocationManager", "A altitude erra 10 m ou mais", listOf(Req.Gps), local)
-            f("localizacao.altimetro", "Altímetro barométrico", null, "Posição", FtIcones.Mountain, AparelhoFuturo, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
-            f("localizacao.dupla-frequencia", "GNSS de dupla frequência (L1/L5)", null, "Posição", FtIcones.Antenna, Verificar, "GnssMeasurement.getCarrierFrequencyHz",
+            f("localizacao.coordenadas", "Coordenadas e altitude", "Latitude, longitude e altitude para copiar ou compartilhar", "Posição", FtIcones.MapPin, OsDois, "LocationManager", "A altitude erra 10 m ou mais", listOf(Req.Gps), local)
+            f("localizacao.altimetro", "Altímetro barométrico", "Altitude pela pressão do ar", "Posição", FtIcones.Mountain, AparelhoFuturo, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
+            f("localizacao.dupla-frequencia", "GNSS de dupla frequência (L1/L5)", "Se o GPS recebe também o sinal L5, mais preciso", "Posição", FtIcones.Antenna, Verificar, "GnssMeasurement.getCarrierFrequencyHz",
                 "Depende do chip de GPS", listOf(Req.Gps, Requisito.GnssDuplaFrequencia), local)
             f("localizacao.bussola", "Bússola", "Norte magnético e verdadeiro", "Direção", FtIcones.Compass, OsDois, "Rotation vector + GeomagneticField",
                 "Calibrar movendo em 8", listOf(Req.Magnetometro, Req.Acelerometro))
-            f("localizacao.voltar-ponto", "Marcar e voltar ao ponto", null, "Direção", FtIcones.Flag, OsDois, "GPS + bússola",
+            f("localizacao.voltar-ponto", "Marcar e voltar ao ponto", "Guarda onde parou o carro e aponta o caminho de volta", "Direção", FtIcones.Flag, OsDois, "GPS + bússola",
                 requisitos = listOf(Req.Gps, Req.Magnetometro), permissoes = local)
-            f("localizacao.velocimetro", "Velocímetro GPS", null, "Trajeto", FtIcones.Gauge, OsDois, "Location.getSpeed", "Funciona melhor a céu aberto", listOf(Req.Gps), local)
-            f("localizacao.area", "Medidor de área", null, "Trajeto", FtIcones.Polygon, OsDois, "LocationManager", "O erro pesa em áreas pequenas", listOf(Req.Gps), local)
-            f("localizacao.trajeto", "Odômetro e trajeto em GPX", null, "Trajeto", FtIcones.Route, OsDois, "LocationManager", requisitos = listOf(Req.Gps), permissoes = local)
+            f("localizacao.velocimetro", "Velocímetro GPS", "Velocidade, máxima e distância pelo GPS", "Trajeto", FtIcones.Gauge, OsDois, "Location.getSpeed", "Funciona melhor a céu aberto", listOf(Req.Gps), local)
+            f("localizacao.area", "Medidor de área", "Área de um terreno marcando os cantos", "Trajeto", FtIcones.Polygon, OsDois, "LocationManager", "O erro pesa em áreas pequenas", listOf(Req.Gps), local)
+            f("localizacao.trajeto", "Odômetro e trajeto em GPX", "Grava o caminho com a tela apagada e exporta", "Trajeto", FtIcones.Route, OsDois, "LocationManager", requisitos = listOf(Req.Gps), permissoes = local)
         }
 
         grupo(Grupo.Medicao) {
             val cam = listOf(Permissao.Camera)
             f("medicao.regua", "Régua na tela", "Milímetros e polegadas", "Tela", FtIcones.Ruler, OsDois, "DisplayMetrics + calibração", "Calibrar com um cartão de 85,6 mm")
-            f("medicao.paquimetro", "Paquímetro de tela", null, "Tela", FtIcones.Ruler3, OsDois, "DPI calibrado")
-            f("medicao.transferidor", "Transferidor", null, "Tela", FtIcones.Angle, OsDois, "Tela, câmera")
-            f("medicao.nivel", "Nível de bolha", null, "Inclinação", FtIcones.Bubble, OsDois, "Sensor de gravidade", "Calibrar o zero", listOf(Req.Acelerometro))
-            f("medicao.inclinometro", "Inclinômetro pela câmera", null, "Inclinação", FtIcones.CameraRotate, OsDois, "Rotation vector + câmera",
+            f("medicao.paquimetro", "Paquímetro de tela", "Mede um objeto pequeno encostado na tela", "Tela", FtIcones.Ruler3, OsDois, "DPI calibrado")
+            f("medicao.transferidor", "Transferidor", "Mede ângulos em graus na tela", "Tela", FtIcones.Angle, OsDois, "Tela, câmera")
+            f("medicao.nivel", "Nível de bolha", "Mostra se uma superfície está nivelada", "Inclinação", FtIcones.Bubble, OsDois, "Sensor de gravidade", "Calibrar o zero", listOf(Req.Acelerometro))
+            f("medicao.inclinometro", "Inclinômetro pela câmera", "Ângulo do que você mira com a câmera", "Inclinação", FtIcones.CameraRotate, OsDois, "Rotation vector + câmera",
                 requisitos = listOf(Req.Acelerometro, Req.Camera), permissoes = cam)
-            f("medicao.altura", "Altura por trigonometria", null, "Distância e altura", FtIcones.BuildingSkyscraper, OsDois, "Rotation vector",
+            f("medicao.altura", "Altura por trigonometria", "Altura de prédio ou árvore, mirando base e topo", "Distância e altura", FtIcones.BuildingSkyscraper, OsDois, "Rotation vector",
                 "Precisa da distância até o objeto; mira pela câmera", listOf(Req.Acelerometro, Req.Camera), cam)
-            f("medicao.trena-profundidade", "Trena por sensor de profundidade", null, "Distância e altura", FtIcones.Scan, AparelhoFuturo, "Camera2 DEPTH16",
+            f("medicao.trena-profundidade", "Trena por sensor de profundidade", "Distância até um objeto pela câmera de profundidade", "Distância e altura", FtIcones.Scan, AparelhoFuturo, "Camera2 DEPTH16",
                 requisitos = listOf(Requisito.CameraProfundidade), permissoes = cam)
         }
 
         grupo(Grupo.Movimento) {
-            f("movimento.acelerometro", "Acelerômetro e medidor de G", null, "Sensores", FtIcones.ArrowsMove, OsDois, "TYPE_ACCELEROMETER",
+            f("movimento.acelerometro", "Acelerômetro e medidor de G", "Aceleração nos três eixos e força G", "Sensores", FtIcones.ArrowsMove, OsDois, "TYPE_ACCELEROMETER",
                 "Gráfico com eixos X, Y e Z", listOf(Req.Acelerometro))
-            f("movimento.vibrometro", "Vibrômetro e sismógrafo", null, "Sensores", FtIcones.WaveSine, OsDois, "Acelerômetro + FFT",
+            f("movimento.vibrometro", "Vibrômetro e sismógrafo", "Força e frequência de uma vibração", "Sensores", FtIcones.WaveSine, OsDois, "Acelerômetro + FFT",
                 "A taxa do sensor limita as frequências", listOf(Req.Acelerometro), listOf(Permissao.AltaTaxa))
-            f("movimento.velocidade", "Velocidade por acelerômetro", null, "Sensores", FtIcones.Run, OsDoisLimitado, "Acelerômetro", "O erro acumula em segundos", listOf(Req.Acelerometro))
-            f("movimento.giroscopio", "Giroscópio e rotação (RPM)", null, "Sensores", FtIcones.RotateClockwise2, OsDois, "TYPE_GYROSCOPE", requisitos = listOf(Req.Giroscopio))
-            f("movimento.andares", "Contador de andares", null, "Sensores", FtIcones.StairsUp, AparelhoFuturo, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
+            f("movimento.velocidade", "Velocidade por acelerômetro", "Velocidade de um movimento curto, sem GPS", "Sensores", FtIcones.Run, OsDoisLimitado, "Acelerômetro", "O erro acumula em segundos", listOf(Req.Acelerometro))
+            f("movimento.giroscopio", "Giroscópio e rotação (RPM)", "Velocidade de rotação em voltas por minuto", "Sensores", FtIcones.RotateClockwise2, OsDois, "TYPE_GYROSCOPE", requisitos = listOf(Req.Giroscopio))
+            f("movimento.andares", "Contador de andares", "Quantos andares você subiu ou desceu", "Sensores", FtIcones.StairsUp, AparelhoFuturo, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
         }
 
         grupo(Grupo.Ambiente) {
-            f("ambiente.metais", "Detector de metais", null, "Magnetismo", FtIcones.Magnet, OsDoisLimitado, "Magnetômetro (µT)", "Só metais ferromagnéticos", listOf(Req.Magnetometro))
-            f("ambiente.magnetometro", "Magnetômetro 3 eixos", null, "Magnetismo", FtIcones.CircleDashed, OsDois, "TYPE_MAGNETIC_FIELD", requisitos = listOf(Req.Magnetometro))
-            f("ambiente.luximetro", "Luxímetro", null, "Luz", FtIcones.SunHigh, OsDois, "TYPE_LIGHT", "Calibrável", listOf(Req.Luz))
+            f("ambiente.metais", "Detector de metais", "Acha ferro e aço, como pregos na parede", "Magnetismo", FtIcones.Magnet, OsDoisLimitado, "Magnetômetro (µT)", "Só metais ferromagnéticos", listOf(Req.Magnetometro))
+            f("ambiente.magnetometro", "Magnetômetro 3 eixos", "Campo magnético nos eixos X, Y e Z", "Magnetismo", FtIcones.CircleDashed, OsDois, "TYPE_MAGNETIC_FIELD", requisitos = listOf(Req.Magnetometro))
+            f("ambiente.luximetro", "Luxímetro", "Quanta luz há no lugar, em lux", "Luz", FtIcones.SunHigh, OsDois, "TYPE_LIGHT", "Calibrável", listOf(Req.Luz))
             f("ambiente.fotometro", "Fotômetro", "Abertura, velocidade e ISO", "Luz", FtIcones.Aperture, OsDois, "Sensor de luz ou câmera", requisitos = listOf(Req.Luz))
-            f("ambiente.barometro", "Barômetro", null, "Clima", FtIcones.Gauge, AparelhoFuturo, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
-            f("ambiente.tendencia", "Tendência do tempo pela pressão", null, "Clima", FtIcones.CloudRain, AparelhoFuturo, "TYPE_PRESSURE + histórico", requisitos = listOf(Req.Pressao))
+            f("ambiente.barometro", "Barômetro", "Pressão do ar agora", "Clima", FtIcones.Gauge, AparelhoFuturo, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
+            f("ambiente.tendencia", "Tendência do tempo pela pressão", "Se o tempo tende a firmar ou a virar", "Clima", FtIcones.CloudRain, AparelhoFuturo, "TYPE_PRESSURE + histórico", requisitos = listOf(Req.Pressao))
         }
 
         grupo(Grupo.Som) {
@@ -163,13 +163,13 @@ object Catalogo {
             f("som.decibelimetro", "Decibelímetro", "dB(A) e dB(Z)", "Medir", FtIcones.Ear, OsDois, "AudioRecord (fonte UNPROCESSED)",
                 "Calibrável; não é instrumento certificado", mic, permMic)
             f("som.espectro", "Analisador de espectro e espectrograma", "Frequências do som ao vivo, picos e espectrograma", "Medir", FtIcones.Waveform, OsDois, "AudioRecord + FFT", requisitos = mic, permissoes = permMic)
-            f("som.cronometro-acustico", "Cronômetro acústico", null, "Medir", FtIcones.Stopwatch, OsDois, "AudioRecord", requisitos = mic, permissoes = permMic)
+            f("som.cronometro-acustico", "Cronômetro acústico", "Começa e para com um som alto, como uma palma", "Medir", FtIcones.Stopwatch, OsDois, "AudioRecord", requisitos = mic, permissoes = permMic)
             f("som.afinador", "Afinador", "Cromático e corda a corda: violão, baixo, ukulele, cavaquinho e outros", "Música", FtIcones.GuitarPick, OsDois, "Pitch YIN", requisitos = mic, permissoes = permMic)
-            f("som.metronomo", "Metrônomo", null, "Música", FtIcones.Metronome, OsDois, "AudioTrack")
-            f("som.bpm", "Detector de BPM", null, "Música", FtIcones.Music, OsDois, "AudioRecord", requisitos = mic, permissoes = permMic)
-            f("som.tom", "Gerador de tom e varredura", null, "Gerar", FtIcones.WaveSquare, OsDois, "AudioTrack")
+            f("som.metronomo", "Metrônomo", "Marca o ritmo de 30 a 240 batidas por minuto", "Música", FtIcones.Metronome, OsDois, "AudioTrack")
+            f("som.bpm", "Detector de BPM", "Ouve a música e estima as batidas por minuto", "Música", FtIcones.Music, OsDois, "AudioRecord", requisitos = mic, permissoes = permMic)
+            f("som.tom", "Gerador de tom e varredura", "Toca uma frequência fixa ou uma varredura", "Gerar", FtIcones.WaveSquare, OsDois, "AudioTrack")
             f("som.ruido", "Gerador de ruído", "Branco, rosa e marrom", "Gerar", FtIcones.Volume, OsDois, "AudioTrack")
-            f("som.alto-falantes", "Teste de alto-falantes", null, "Testes", FtIcones.Speakerphone, OsDoisLimitado, "AudioTrack", "O A24 é mono")
+            f("som.alto-falantes", "Teste de alto-falantes", "Confere cada saída de som", "Testes", FtIcones.Speakerphone, OsDoisLimitado, "AudioTrack", "O A24 é mono")
         }
 
         grupo(Grupo.Camera) {
@@ -178,14 +178,14 @@ object Catalogo {
             f("camera.leitor", "Leitor de código de barras e QR", "Pela câmera ou de uma imagem da galeria", "Códigos", FtIcones.Barcode, OsDois, "ZXing-C++", "Base: Binary Eye", cam, permCam)
             f("camera.cores", "Seletor de cores", "Pela câmera ou por cima de qualquer app: HEX, RGB e nome da cor", "Imagem", FtIcones.ColorPicker, OsDois,
                 "CameraX; MediaProjection + sobreposição no modo tela", "O modo tela pede para mostrar sobre outros apps e para capturar a tela", cam, permCam)
-            f("camera.lupa", "Lupa", null, "Imagem", FtIcones.ZoomIn, OsDois, "CameraX", requisitos = cam, permissoes = permCam)
-            f("camera.documentos", "Scanner de documentos (PDF)", null, "Documentos", FtIcones.FileTypePdf, OsDois, "OpenCV", requisitos = cam, permissoes = permCam)
+            f("camera.lupa", "Lupa", "Aumenta letras e objetos pequenos, com luz", "Imagem", FtIcones.ZoomIn, OsDois, "CameraX", requisitos = cam, permissoes = permCam)
+            f("camera.documentos", "Scanner de documentos (PDF)", "Fotografa, endireita a folha e gera o PDF", "Documentos", FtIcones.FileTypePdf, OsDois, "OpenCV", requisitos = cam, permissoes = permCam)
             f("camera.ocr", "OCR", "Reconhecer texto em fotos", "Documentos", FtIcones.TextRecognition, OsDois, "Tesseract", requisitos = cam, permissoes = permCam)
-            f("camera.estroboscopio", "Estroboscópio e tacômetro", null, "Flash", FtIcones.Bolt, OsDoisLimitado, "CameraManager.setTorchMode", requisitos = listOf(Req.Flash))
+            f("camera.estroboscopio", "Estroboscópio e tacômetro", "Luz piscando para medir rotação", "Flash", FtIcones.Bolt, OsDoisLimitado, "CameraManager.setTorchMode", requisitos = listOf(Req.Flash))
         }
 
         grupo(Grupo.Saude) {
-            f("saude.pedometro", "Pedômetro", null, "Atividade", FtIcones.Walk, OsDois, "TYPE_STEP_COUNTER",
+            f("saude.pedometro", "Pedômetro", "Passos dados, pelo sensor do celular", "Atividade", FtIcones.Walk, OsDois, "TYPE_STEP_COUNTER",
                 requisitos = listOf(Req.Passos), permissoes = listOf(Permissao.Atividade))
             f("saude.imc", "IMC", "Índice de massa corporal pela altura e pelo peso, com a faixa", "Contas", FtIcones.Scale, OsDois, "Cálculo puro (OMS)")
             f("saude.calorias", "Calorias de exercício", "Estimativa pela energia do movimento: peso, deslocamento e repetições", "Contas", FtIcones.Flame, OsDois,
@@ -193,15 +193,15 @@ object Catalogo {
         }
 
         grupo(Grupo.Aparelho) {
-            f("aparelho.hardware", "Informações do hardware", null, "Informações", FtIcones.Cpu, OsDois, "Build, ActivityManager", "Base: CPU Info")
-            f("aparelho.sensores", "Lista e teste de sensores", null, "Informações", FtIcones.ListDetails, OsDois, "SensorManager")
-            f("aparelho.temperaturas", "Temperaturas", null, "Desempenho", FtIcones.Thermometer, OsDoisLimitado, "Bateria, getThermalHeadroom", "A CPU não é exposta")
-            f("aparelho.ram", "Monitor de RAM", null, "Desempenho", FtIcones.Database, OsDoisLimitado, "ActivityManager")
-            f("aparelho.tempo-de-tela", "Tempo de tela por app", null, "Uso e armazenamento", FtIcones.ClockHour3, OsDois, "UsageStatsManager",
+            f("aparelho.hardware", "Informações do hardware", "Processador, memória, tela, câmeras e sistema", "Informações", FtIcones.Cpu, OsDois, "Build, ActivityManager", "Base: CPU Info")
+            f("aparelho.sensores", "Lista e teste de sensores", "Todos os sensores, com os valores ao vivo", "Informações", FtIcones.ListDetails, OsDois, "SensorManager")
+            f("aparelho.temperaturas", "Temperaturas", "Bateria e quanto falta para o sistema frear", "Desempenho", FtIcones.Thermometer, OsDoisLimitado, "Bateria, getThermalHeadroom", "A CPU não é exposta")
+            f("aparelho.ram", "Monitor de RAM", "Memória usada e livre agora", "Desempenho", FtIcones.Database, OsDoisLimitado, "ActivityManager")
+            f("aparelho.tempo-de-tela", "Tempo de tela por app", "Quanto tempo cada app ficou aberto", "Uso e armazenamento", FtIcones.ClockHour3, OsDois, "UsageStatsManager",
                 permissoes = listOf(Permissao.UsoDoApp))
-            f("aparelho.armazenamento", "Analisador de armazenamento", null, "Uso e armazenamento", FtIcones.Folders, OsDois, "MANAGE_EXTERNAL_STORAGE",
+            f("aparelho.armazenamento", "Analisador de armazenamento", "O que ocupa espaço, pastas e arquivos grandes", "Uso e armazenamento", FtIcones.Folders, OsDois, "MANAGE_EXTERNAL_STORAGE",
                 permissoes = listOf(Permissao.Armazenamento))
-            f("aparelho.apps", "Gerenciador de apps", null, "Uso e armazenamento", FtIcones.Package, OsDois, "PackageManager",
+            f("aparelho.apps", "Gerenciador de apps", "Tamanho, versão e permissões dos apps instalados", "Uso e armazenamento", FtIcones.Package, OsDois, "PackageManager",
                 permissoes = listOf(Permissao.ListarApps))
             f("aparelho.privacidade", "Auditor de privacidade", "Permissões sensíveis e rastreadores de cada app", "Privacidade", FtIcones.ShieldLock, OsDois,
                 "PackageManager, AppOps e leitura dos APKs", "Lista de rastreadores do εxodus Privacy embutida; só usa a internet ao tocar em Atualizar lista",
@@ -250,7 +250,7 @@ object Catalogo {
 
         grupo(Grupo.Utilidades) {
             f("utilidades.contador", "Contador de cliques", "Por toque ou pelos botões de volume", "Tempo e contagem", FtIcones.Tallymarks, OsDois, "Toque e KeyEvent")
-            f("utilidades.cronometro", "Cronômetro e timer", null, "Tempo e contagem", FtIcones.Stopwatch, OsDois, "SystemClock")
+            f("utilidades.cronometro", "Cronômetro e timer", "Com voltas, e aviso no fim do timer", "Tempo e contagem", FtIcones.Stopwatch, OsDois, "SystemClock")
             f("utilidades.texto-gigante", "Texto gigante e letreiro", "Texto na tela toda ou passando com o celular deitado", "Na tela", FtIcones.TextSize, OsDois, "TextMeasurer + tela cheia")
             f("camera.gerador", "Gerador de códigos", "QR Code, EAN-13, Code 128 e outros para mostrar ou compartilhar", "Na tela", FtIcones.Qrcode, OsDois, "ZXing")
             f("utilidades.notas", "Bloco de notas", "Um texto só, salvo a cada letra", "Anotações", FtIcones.Notebook, OsDois, "DataStore")
