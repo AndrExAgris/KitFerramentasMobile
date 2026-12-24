@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.estatistica
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdGrupoConfig
-import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
@@ -155,9 +155,9 @@ private fun Moedas() {
         val dist = d
         if (dist != null && n != null) {
             if (k != null && k in 0..n) FtPainel(titulo = "$k caras em $n lançamentos") {
-                OdLeitura(porcentagem(dist.p(k)), unidade = "exatamente", tamanho = OdTamanhoLeitura.Destaque)
-                OdLeitura(porcentagem(dist.peloMenos(k)), unidade = "$k ou mais")
-                OdLeitura(porcentagem(dist.noMaximo(k)), unidade = "$k ou menos")
+                FtLeitura(porcentagem(dist.p(k)), unidade = "exatamente", tamanho = OdTamanhoLeitura.Destaque)
+                FtLeitura(porcentagem(dist.peloMenos(k)), unidade = "$k ou mais")
+                FtLeitura(porcentagem(dist.noMaximo(k)), unidade = "$k ou menos")
             }
             else if (k != null) FtNota("Em $n lançamentos dá para tirar de 0 a $n caras.")
             FtPainel {
@@ -203,8 +203,8 @@ private fun CompraCartas() {
         val dist = d
         if (dist != null && total != null && k != null && n != null) {
             FtPainel(titulo = "Pelo menos $m ${if (m == 1) "carta" else "cartas"} do tipo, comprando $n") {
-                OdLeitura(porcentagem(dist.peloMenos(m)), tamanho = OdTamanhoLeitura.Destaque)
-                OdLeitura(porcentagem(dist.p(0)), unidade = "de não vir nenhuma")
+                FtLeitura(porcentagem(dist.peloMenos(m)), tamanho = OdTamanhoLeitura.Destaque)
+                FtLeitura(porcentagem(dist.p(0)), unidade = "de não vir nenhuma")
             }
             FtPainel {
                 FtGraficoBarras(

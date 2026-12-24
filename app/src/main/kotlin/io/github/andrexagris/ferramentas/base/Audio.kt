@@ -57,7 +57,7 @@ fun fluxoMicrofone(tamanhoBloco: Int = 4096, taxa: Int = TAXA_AUDIO): Flow<Float
                 var lidos = 0
                 while (lidos < tamanhoBloco) {
                     val n = gravador.read(bloco, lidos, tamanhoBloco - lidos, AudioRecord.READ_BLOCKING)
-                    if (n < 0) { falhou = true; break }
+                    if (n <= 0) { falhou = true; break } // 0 também: sem isso, um gravador mudo prendia o laço
                     lidos += n
                 }
                 if (!falhou) emit(bloco)
@@ -140,7 +140,8 @@ fun dbfsPonderadoA(espectro: DoubleArray, taxa: Int = TAXA_AUDIO): Double {
         val g = 10.0.pow(ponderacaoA(f) / 10)
         energia += espectro[k] * espectro[k] * g / 2
     }
-    return 10 * log10(energia.coerceAtLeast(1e-18))
+    // A janela de Hann espalha a energia por raias vizinhas: a soma sai 1,5 vez maior (quase 2 dB) que a do som.
+    return 10 * log10((energia / 1.5).coerceAtLeast(1e-18))
 }
 
 /** Frequência fundamental pelo algoritmo YIN (de Cheveigné e Kawahara). null quando não há nota clara. */

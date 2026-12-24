@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.saude
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import android.hardware.Sensor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -32,7 +33,6 @@ import io.github.andrexagris.opendesign.OdEscalaLinear
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdFaixa
 import io.github.andrexagris.opendesign.OdGrupoConfig
-import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaOpcao
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
@@ -60,7 +60,7 @@ private fun Pedometro() {
     }
     val hoje = if (total != null && base >= 0) (total - base).coerceAtLeast(0f) else null
     FtColuna {
-        FtPainel(titulo = "Passos hoje") { OdLeitura(hoje?.let { num(it, 0) } ?: "—", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel(titulo = "Passos hoje") { FtLeitura(hoje?.let { num(it, 0) } ?: "—", tamanho = OdTamanhoLeitura.Destaque) }
         FtInfos(null, listOf(
             "Distância" to hoje?.let { "${num(it * passo / 1000, 2)} km" },
             "Calorias (estimativa)" to hoje?.let { "${num(it * 0.04, 0)} kcal" },
@@ -87,7 +87,7 @@ private fun Imc() {
         if (imc == null) { FtNota("Digite a altura (ex.: 1,75) e o peso (ex.: 72)."); return@FtColuna }
         val faixa = Contas.faixaImc(imc)
         FtPainel(titulo = "Seu IMC") {
-            OdLeitura(num(imc, 1), unidade = "kg/m²", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(num(imc, 1), unidade = "kg/m²", tamanho = OdTamanhoLeitura.Destaque)
             Text(faixa.nome, style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
             OdEscalaLinear(imc.toFloat().coerceIn(15f, 40f), 15f, 40f, passoMenor = 1f, passoMaior = 5f, faixas = listOf(
                 OdFaixa(15f, 18.5f, OdTipoFaixa.Atencao), OdFaixa(18.5f, 25f, OdTipoFaixa.Ok), OdFaixa(25f, 30f, OdTipoFaixa.Atencao), OdFaixa(30f, 40f, OdTipoFaixa.Perigo),
@@ -136,7 +136,7 @@ private fun CaloriasExercicio() {
         if (p == null || m == null || n == null) { FtNota("Preencha o peso, a medida e as repetições."); return@FtColuna }
         val r = Contas.energia(e, p, m, n, carga.numero() ?: 0.0, eficiencia = eficiencia / 100.0)
         FtPainel(titulo = "Gasto estimado") {
-            OdLeitura(num(r.gastoKcal, 1), unidade = "kcal", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(num(r.gastoKcal, 1), unidade = "kcal", tamanho = OdTamanhoLeitura.Destaque)
             Text("Trabalho mecânico: ${num(r.trabalhoJ, 0)} J (${num(r.trabalhoJ / Contas.JOULES_POR_KCAL, 2)} kcal)", style = OdTema.tipografia.ui, color = OdTema.cores.texto2)
         }
         FtNota("É uma estimativa: conta só a energia de subir e descer o corpo. O coração, a respiração e o esforço para se equilibrar gastam mais, que não entra aqui.")

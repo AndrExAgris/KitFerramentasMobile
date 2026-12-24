@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.som
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import androidx.core.graphics.createBitmap
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.drawText
@@ -37,7 +38,6 @@ import io.github.andrexagris.ferramentas.base.dbfs
 import io.github.andrexagris.ferramentas.base.dbfsPonderadoA
 import io.github.andrexagris.ferramentas.base.espectro
 import io.github.andrexagris.ferramentas.base.fluxoMicrofone
-import io.github.andrexagris.ferramentas.base.formatarCronometro
 import io.github.andrexagris.ferramentas.base.notaDe
 import io.github.andrexagris.ferramentas.base.num
 import io.github.andrexagris.ferramentas.base.rms
@@ -97,6 +97,8 @@ fun telasSom(): Map<String, TelaDeFerramenta> = mapOf(
 /** Offset que leva dBFS a dB SPL aproximado. Celulares típicos: cerca de 94 dB SPL = −30 dBFS. Ajustável. */
 private const val OFFSET_PADRAO = 120f
 
+private const val PESO_FAST = 0.52 // 1 − e^(−93/125)
+
 @Composable
 private fun Decibelimetro() {
     var offset by rememberAjusteFloat("som.decibelimetro.offset", OFFSET_PADRAO)
@@ -107,27 +109,32 @@ private fun Decibelimetro() {
     var n by remember { mutableIntStateOf(0) }
     val serie = remember { Serie(150) }
     io.github.andrexagris.ferramentas.base.ManterTelaLigada()
+    fun zerar() { max = 0.0; energia = 0.0; n = 0 }
     LaunchedEffect(ponderacao) {
+        zerar() // dB(A) e dB(Z) são escalas diferentes: o máximo e a média de uma não valem para a outra
+        var blocos = 0
         fluxoMicrofone(4096).collect { b ->
+            if (blocos++ < 3) return@collect // o estalo do microfone ligando não é som do ambiente
             val db = (if (ponderacao == "A") dbfsPonderadoA(espectro(b)) else dbfs(rms(b))) + offset
-            nivel = nivel * 0.6 + db * 0.4
+            // Resposta "Fast" dos medidores: média da energia com constante de 125 ms (cada bloco tem uns 93 ms).
+            nivel = if (n == 0) db else 10 * log10(10.0.pow(nivel / 10) * (1 - PESO_FAST) + 10.0.pow(db / 10) * PESO_FAST)
             if (nivel > max) max = nivel
             energia += 10.0.pow(db / 10); n++
             serie.add(nivel.toFloat())
         }
     }
     val leq = if (n > 0) 10 * log10(energia / n) else 0.0
-    val estado = when { nivel < 40 -> "Silencioso"; nivel < 60 -> "Conversa"; nivel < 80 -> "Barulhento"; nivel < 90 -> "Muito barulhento"; else -> "Prejudicial com o tempo" }
+    val estado = when { nivel < 40 -> "Silencioso"; nivel < 60 -> "Conversa"; nivel < 75 -> "Barulhento"; nivel < 85 -> "Muito barulhento"; else -> "Prejudicial com o tempo" }
     FtColuna {
         io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoMicrofone()
-        OdInstrumento(estado, nivel < 80, leitura = { OdLeitura(odFormatar(nivel, 0), unidade = "dB($ponderacao)", largura = 4, tamanho = OdTamanhoLeitura.Destaque) }) {
-            OdEscalaArco(nivel.toFloat().coerceIn(20f, 120f), 20f, 120f, faixas = listOf(OdFaixa(20f, 80f, OdTipoFaixa.Ok), OdFaixa(80f, 90f, OdTipoFaixa.Atencao), OdFaixa(90f, 120f, OdTipoFaixa.Perigo)))
+        OdInstrumento(estado, nivel < 75, leitura = { OdLeitura(odFormatar(nivel, 0), unidade = "dB($ponderacao)", largura = 4, tamanho = OdTamanhoLeitura.Destaque) }) {
+            OdEscalaArco(nivel.toFloat().coerceIn(20f, 120f), 20f, 120f, faixas = listOf(OdFaixa(20f, 75f, OdTipoFaixa.Ok), OdFaixa(75f, 85f, OdTipoFaixa.Atencao), OdFaixa(85f, 120f, OdTipoFaixa.Perigo)))
         }
         FtGraficoAoVivo(listOf(serie.linha("Nível")), "Nível sonoro, dB($ponderacao)", minimo = 20f, maximo = 120f)
-        FtInfos(null, listOf("Máximo" to "${num(max, 0)} dB", "Média (Leq)" to "${num(leq, 0)} dB"))
+        FtInfos(null, listOf("Máximo" to if (n > 0) "${num(max, 0)} dB($ponderacao)" else "—", "Média do período (Leq)" to if (n > 0) "${num(leq, 0)} dB($ponderacao)" else "—"))
         OdSegmentado(listOf("A" to "dB(A): como o ouvido", "Z" to "dB(Z): sem filtro"), ponderacao, { ponderacao = it })
         FtDeslizante("Calibração", offset, { offset = it }, 90f..150f, odFormatar((offset - OFFSET_PADRAO).toDouble(), 1, OdSinal.Sempre).trim() + " dB")
-        OdBotao("Zerar máximo e média", { max = 0.0; energia = 0.0; n = 0 }, Modifier.fillMaxWidth())
+        OdBotao("Zerar máximo e média", { zerar() }, Modifier.fillMaxWidth())
         FtNota("Não é um instrumento certificado. Calibre comparando com um decibelímetro de verdade. Acima de 85 dB por horas seguidas, a audição corre risco.")
     }
 }
@@ -202,8 +209,8 @@ private fun Espectro() {
     FtColuna {
         io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoMicrofone()
         FtPainel(titulo = if (pausado) "Frequência mais forte (pausado)" else "Frequência mais forte") {
-            OdLeitura(pico?.let { num(it.first, 0) } ?: "—", unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque)
-            OdLeitura(pico?.let { notaDe(it.first).let { n -> "${n.nome}${n.oitava}" } } ?: "—", unidade = "nota mais próxima")
+            FtLeitura(pico?.let { num(it.first, 0) } ?: "—", unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(pico?.let { notaDe(it.first).let { n -> "${n.nome}${n.oitava}" } } ?: "—", unidade = "nota mais próxima")
         }
         OdSegmentado(listOf(16000 to "Até 16 kHz", 5000 to "Até 5 kHz", 1000 to "Até 1 kHz"), faixa, { faixa = it })
         val fracaoFreq = { f: Double -> (log10(f / fMin) / log10(fMax / fMin)).toFloat() }
@@ -295,8 +302,7 @@ private fun CronometroAcustico() {
     FtColuna {
         io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoMicrofone()
         FtPainel(titulo = when { armado && inicio == null -> "Esperando o primeiro som"; armado -> "Esperando o segundo som"; else -> "Tempo entre os sons" }) {
-            OdLeitura(resultado?.let { formatarCronometro(it).replace(",", ",") + "" } ?: "—", tamanho = OdTamanhoLeitura.Destaque)
-            if (resultado != null) OdLeitura(num(resultado!!.toDouble(), 0), unidade = "ms")
+            FtLeitura(resultado?.let { num(it / 1000.0, 2) } ?: "—", unidade = "s", tamanho = OdTamanhoLeitura.Destaque)
         }
         OdEscalaLinear(nivel.toFloat().coerceIn(-60f, 0f), -60f, 0f, referencia = limiar)
         FtDeslizante("Sensibilidade (limiar)", limiar, { limiar = it }, -50f..-5f, "${limiar.toInt()} dBFS")
@@ -311,34 +317,46 @@ private fun Metronomo() {
     var compasso by rememberSaveable { mutableIntStateOf(4) }
     var tocando by remember { mutableStateOf(false) }
     var batida by remember { mutableIntStateOf(0) }
-    val estado = remember { object { @Volatile var bpm = 100f; @Volatile var compasso = 4; var amostra = 0L } }
+    val toques = remember { mutableStateListOf<Long>() }
+    if (tocando) io.github.andrexagris.ferramentas.base.ManterTelaLigada()
+    val estado = remember { object { @Volatile var bpm = 100f; @Volatile var compasso = 4; var pos = 0.0; @Volatile var batida = 0L } }
     estado.bpm = bpm; estado.compasso = compasso
     val saida = remember {
         SaidaAudio { buf ->
             for (i in 0 until buf.size / 2) {
-                val porBatida = (TAXA_AUDIO * 60 / estado.bpm).toLong()
-                val pos = estado.amostra % porBatida
-                val n = estado.amostra / porBatida
-                val forte = n % estado.compasso == 0L
+                // Conta a posição dentro da batida: mudar o andamento tocando não faz a batida pular.
+                val porBatida = TAXA_AUDIO * 60.0 / estado.bpm
+                if (estado.pos >= porBatida) { estado.pos -= porBatida; estado.batida++ }
+                val pos = estado.pos
+                val forte = estado.batida % estado.compasso == 0L
                 val v = if (pos < 1500) (sin(2 * PI * (if (forte) 1600.0 else 1000.0) * pos / TAXA_AUDIO) * (1 - pos / 1500.0) * 0.8).toFloat() else 0f
                 buf[i * 2] = v; buf[i * 2 + 1] = v
-                estado.amostra++
+                estado.pos++
             }
         }
     }
     LaunchedEffect(tocando) {
-        if (tocando) { estado.amostra = 0; saida.iniciar(); while (true) { batida = ((estado.amostra / (TAXA_AUDIO * 60 / estado.bpm).toLong()) % estado.compasso).toInt(); delay(30) } } else saida.parar()
+        if (tocando) { estado.pos = 0.0; estado.batida = 0; saida.iniciar(); while (true) { batida = (estado.batida % estado.compasso).toInt(); delay(30) } } else saida.parar()
     }
     DisposableEffect(Unit) { onDispose { saida.parar() } }
     FtColuna {
-        FtPainel { OdLeitura(bpm.toInt().toString(), unidade = "BPM", tamanho = OdTamanhoLeitura.Destaque); if (tocando) OdLeitura("${batida + 1} de $compasso", unidade = "tempo") }
+        FtPainel { FtLeitura(bpm.toInt().toString(), unidade = "BPM", tamanho = OdTamanhoLeitura.Destaque); if (tocando) FtLeitura("${batida + 1} de $compasso", unidade = "tempo") }
         FtDeslizante("Andamento", bpm, { bpm = it.toInt().toFloat() }, 30f..240f, "${bpm.toInt()} BPM")
         FtBotoes {
             OdBotao("−1", { bpm = (bpm - 1).coerceAtLeast(30f) }, Modifier.weight(1f))
             OdBotao("+1", { bpm = (bpm + 1).coerceAtMost(240f) }, Modifier.weight(1f))
         }
+        OdBotao("Marcar o andamento com toques", {
+            val agora = android.os.SystemClock.elapsedRealtime()
+            if (toques.isNotEmpty() && agora - toques.last() > 2500) toques.clear()
+            toques += agora
+            if (toques.size > 8) toques.removeAt(0)
+            if (toques.size >= 3) bpm = (60_000f * (toques.size - 1) / (toques.last() - toques.first())).coerceIn(30f, 240f).let { Math.round(it).toFloat() }
+        }, Modifier.fillMaxWidth())
+        if (toques.size in 1..2) FtNota("Continue tocando no ritmo da música: são 3 toques ou mais.")
         OdSegmentado(listOf(2 to "2/4", 3 to "3/4", 4 to "4/4", 6 to "6/8"), compasso, { compasso = it })
         FtBotaoMedir(tocando, { tocando = it }, iniciar = "Tocar", parar = "Parar")
+        io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoVolume(tocando)
     }
 }
 
@@ -361,19 +379,21 @@ private fun DetectorBpm() {
             if (energias.size > porSeg * 5) {
                 // Autocorrelação do envelope de ataques entre 60 e 200 BPM.
                 val x = energias.toFloatArray(); val m = x.average().toFloat()
+                fun semelhanca(lag: Int): Double { var s = 0.0; for (i in lag until x.size) s += (x[i] - m) * (x[i - lag] - m); return s }
                 var melhor = 0; var melhorV = 0.0
-                for (lag in (porSeg * 60 / 200).toInt()..(porSeg * 60 / 60).toInt()) {
-                    var s = 0.0
-                    for (i in lag until x.size) s += (x[i] - m) * (x[i - lag] - m)
-                    if (s > melhorV) { melhorV = s; melhor = lag }
+                for (lag in (porSeg * 60 / 200).toInt()..(porSeg * 60 / 60).toInt()) { val s = semelhanca(lag); if (s > melhorV) { melhorV = s; melhor = lag } }
+                if (melhor > 1) {
+                    // Pico entre dois passos (parábola): cada passo tem 23 ms, o que a 120 BPM erraria até 6 BPM.
+                    val a = semelhanca(melhor - 1); val c = semelhanca(melhor + 1); val curva = a - 2 * melhorV + c
+                    val ajuste = if (curva < 0) ((a - c) / (2 * curva)).coerceIn(-0.5, 0.5) else 0.0
+                    bpm = 60 * porSeg / (melhor + ajuste)
                 }
-                if (melhor > 0) bpm = 60 * porSeg / melhor
             }
         }
     }
     FtColuna {
         io.github.andrexagris.ferramentas.ui.ferramentas.FtAvisoMicrofone()
-        FtPainel(titulo = "Andamento") { OdLeitura(bpm?.let { num(it, 0) } ?: "—", unidade = "BPM", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel(titulo = "Andamento") { FtLeitura(bpm?.let { num(it, 0) } ?: "—", unidade = "BPM", tamanho = OdTamanhoLeitura.Destaque) }
         FtBotaoMedir(ouvindo, { ouvindo = it; if (it) bpm = null }, iniciar = "Ouvir música")
         FtNota("Deixe o celular perto do som por uns 10 segundos. Funciona melhor com batida marcada; às vezes acha a metade ou o dobro do andamento.")
     }
@@ -402,7 +422,7 @@ private fun GeradorTom() {
     LaunchedEffect(tocando) { if (tocando) { e.t = 0; saida.iniciar() } else saida.parar() }
     DisposableEffect(Unit) { onDispose { saida.parar() } }
     FtColuna {
-        FtPainel { OdLeitura(if (varrer) "20 Hz → 20 kHz" else num(freq.toDouble(), 0), unidade = if (varrer) "em 10 s" else "Hz", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel { FtLeitura(if (varrer) "20 Hz → 20 kHz" else num(freq.toDouble(), 0), unidade = if (varrer) "em 10 s" else "Hz", tamanho = OdTamanhoLeitura.Destaque) }
         // Escala logarítmica no deslizante: de 20 Hz a 20 kHz.
         val pos = (log10(freq / 20.0) / 3).toFloat()
         FtDeslizante("Frequência", pos, { freq = (20 * 10.0.pow(it * 3.0)).toFloat() }, 0f..1f, "${num(freq.toDouble(), 0)} Hz")

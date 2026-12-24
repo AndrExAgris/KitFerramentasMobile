@@ -1,5 +1,18 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.localizacao
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.mutableLongStateOf
+import io.github.andrexagris.opendesign.odClicavel
+import io.github.andrexagris.opendesign.OdBotaoIcone
+import io.github.andrexagris.ferramentas.base.TrajetoSalvo
+import io.github.andrexagris.ferramentas.base.Trajetos
+import io.github.andrexagris.ferramentas.base.gpx
+import io.github.andrexagris.ferramentas.logica.grausMinutos
+import io.github.andrexagris.ferramentas.logica.pontoCardeal
+import io.github.andrexagris.ferramentas.logica.rumoInteiro
+import io.github.andrexagris.ferramentas.logica.VELOCIDADE_PARADO
+import io.github.andrexagris.ferramentas.logica.deslocou
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.GeomagneticField
@@ -74,7 +87,6 @@ import io.github.andrexagris.opendesign.OdBussola
 import io.github.andrexagris.opendesign.OdEscalaArco
 import io.github.andrexagris.opendesign.OdEstadoRecurso
 import io.github.andrexagris.opendesign.OdGrupoConfig
-import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
@@ -82,10 +94,6 @@ import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.OdTipoEstado
 import io.github.andrexagris.opendesign.odFormatar
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.cos
 
@@ -120,7 +128,6 @@ private fun StatusGnss() {
     val estilo = OdTema.tipografia.uiPequeno.copy(fontSize = 10.sp, color = c.graficoRotulo)
     FtColuna {
         if (local == null) FtEstadoGps(gps)
-        FtColetaFechado(ChavesColeta.FECHADO_GPS, "Mantém o GPS procurando em segundo plano, com uma notificação, para a posição estar pronta ao abrir. Gasta mais bateria.")
         FtInfos(null, listOf(
             "Satélites usados" to "${sats.count { it.usado }} de ${sats.size}",
             "Primeira posição em" to gps.primeiroFixMs?.let { "${num(it / 1000.0, 1)} s" },
@@ -160,13 +167,8 @@ private fun StatusGnss() {
                 }
             }
         }
+        FtColetaFechado(ChavesColeta.FECHADO_GPS, "Mantém o GPS procurando em segundo plano, com uma notificação, para a posição estar pronta ao abrir. Gasta mais bateria.")
     }
-}
-
-/** "23°32'51,2\" S" a partir de graus decimais. */
-fun grausMinutos(v: Double, lat: Boolean): String {
-    val a = abs(v); val g = a.toInt(); val m = ((a - g) * 60).toInt(); val s = ((a - g) * 60 - m) * 60
-    return "$g°%02d'%s\" %s".format(m, num(s, 1), if (lat) (if (v >= 0) "N" else "S") else (if (v >= 0) "L" else "O"))
 }
 
 @Composable
@@ -180,16 +182,15 @@ private fun Coordenadas() {
     FtColuna {
         if (l == null) { FtEstadoGps(gps); FtColetaFechado(ChavesColeta.FECHADO_GPS, "Mantém o GPS procurando em segundo plano, com uma notificação, para a posição estar pronta ao abrir. Gasta mais bateria."); return@FtColuna }
         FtPainel(titulo = "Coordenadas") {
-            OdLeitura(num(l.latitude, 6), unidade = "lat")
-            OdLeitura(num(l.longitude, 6), unidade = "lon")
+            FtLeitura(num(l.latitude, 6), unidade = "lat")
+            FtLeitura(num(l.longitude, 6), unidade = "lon")
         }
         FtInfos(null, listOf(
             "Graus e minutos" to "${grausMinutos(l.latitude, true)}  ${grausMinutos(l.longitude, false)}",
             "Altitude (GPS)" to if (l.hasAltitude()) "${num(l.altitude, 0)} m" else null,
             "Altitude acima do mar" to if (android.os.Build.VERSION.SDK_INT >= 34 && l.hasMslAltitude()) "${num(l.mslAltitudeMeters, 0)} m" else null,
             "Precisão" to "± ${num(l.accuracy, 0)} m",
-            "Fonte" to l.provider,
-            "Idade do fix" to "${(System.currentTimeMillis() - l.time) / 1000} s",
+            "Atualizada há" to formatarDuracao((System.currentTimeMillis() - l.time).coerceAtLeast(0)),
         ))
         OdBotao("Ver no mapa offline", {
             escopo.launch {
@@ -214,8 +215,8 @@ private fun AltimetroBarometrico() {
     val hpa = p?.get(0)
     FtColuna {
         FtPainel(titulo = "Altitude") {
-            OdLeitura(hpa?.let { odFormatar(SensorManager.getAltitude(nivelMar, it).toDouble(), 1) } ?: "—", unidade = "m", tamanho = OdTamanhoLeitura.Destaque)
-            OdLeitura(hpa?.let { odFormatar(it.toDouble(), 1) } ?: "—", unidade = "hPa")
+            FtLeitura(hpa?.let { odFormatar(SensorManager.getAltitude(nivelMar, it).toDouble(), 1) } ?: "—", unidade = "m", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(hpa?.let { odFormatar(it.toDouble(), 1) } ?: "—", unidade = "hPa")
         }
         FtCampo(texto, { texto = it }, "Altitude conhecida aqui (para calibrar)", numerico = true, sufixo = "m")
         OdBotao("Calibrar", {
@@ -233,10 +234,10 @@ private fun DuplaFrequencia() {
     val l5 = sats.filter { it.freqMhz != null && it.freqMhz < 1200 }
     FtColuna {
         FtPainel(titulo = "Segunda frequência (L5/E5a)") {
-            OdLeitura(if (sats.isEmpty()) "Procurando…" else if (l5.isNotEmpty()) "Sim" else "Não detectada", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(if (sats.isEmpty()) "Procurando…" else if (l5.isNotEmpty()) "Sim" else "Não detectada", tamanho = OdTamanhoLeitura.Destaque)
         }
         if (sats.isEmpty()) FtEstadoGps(gps)
-        FtInfos(null, listOf("Satélites com frequência informada" to sats.count { it.freqMhz != null }.toString(), "Em L5/E5a (≈1176 MHz)" to l5.size.toString(), "Usados no fix" to l5.count { it.usado }.toString()))
+        FtInfos(null, listOf("Satélites com frequência informada" to sats.count { it.freqMhz != null }.toString(), "Em L5/E5a (≈1176 MHz)" to l5.size.toString(), "Usados na posição" to l5.count { it.usado }.toString()))
         OdGrupoConfig("Frequências vistas") {
             sats.mapNotNull { s -> s.freqMhz?.let { "${nomeConstelacao(s.constelacao)} · ${num(it, 2)} MHz" } }.groupingBy { it }.eachCount().forEach { (f, n) -> OdLinhaConfig(f, descricao = "$n satélites") }
         }
@@ -265,8 +266,6 @@ fun rememberAzimute(): Pair<Float?, Int> {
     return suave to (rv?.precisao ?: 0)
 }
 
-private fun pontoCardeal(az: Float) = listOf("N", "NE", "L", "SE", "S", "SO", "O", "NO")[(((az + 22.5f) % 360) / 45).toInt()]
-
 @Composable
 private fun Bussola() {
     val c = LocalContext.current
@@ -277,7 +276,7 @@ private fun Bussola() {
     FtColuna {
         if (rumo == null) { OdEstadoRecurso(OdTipoEstado.Medindo, "Lendo sensores", "Segure o celular deitado."); return@FtColuna }
         OdBussola(rumo, Modifier.fillMaxWidth())
-        FtPainel { OdLeitura("${odFormatar(rumo.toDouble(), 0)}° ${pontoCardeal(rumo)}", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel { FtLeitura("${rumoInteiro(rumo)}° ${pontoCardeal(rumo)}", tamanho = OdTamanhoLeitura.Destaque) }
         if (decl != null) io.github.andrexagris.opendesign.OdSegmentado(listOf(true to "Norte verdadeiro", false to "Norte magnético"), verdadeiro, { verdadeiro = it })
         FtInfos(null, listOf(
             "Declinação magnética aqui" to decl?.let { "${num(it, 1)}°" },
@@ -322,9 +321,12 @@ private fun VoltarAoPonto() {
             val destino = Location("").apply { latitude = f["lat"]!!.toDouble(); longitude = f["lon"]!!.toDouble() }
             val dist = l.distanceTo(destino)
             val rumo = (l.bearingTo(destino) + 360) % 360
-            Seta(((rumo - (az ?: 0f)) + 360) % 360)
-            FtPainel(titulo = p.nome) { OdLeitura(if (dist >= 1000) num(dist / 1000.0, 2) else num(dist, 0), unidade = if (dist >= 1000) "km" else "m", tamanho = OdTamanhoLeitura.Destaque) }
-            FtInfos(null, listOf("Direção" to "${num(rumo, 0)}° ${pontoCardeal(rumo)}", "Precisão do GPS" to "± ${num(l.accuracy, 0)} m"))
+            // O rumo entre dois pontos é pelo norte verdadeiro e a bússola dá o magnético: sem a declinação, a seta errava uns 20° no Sul do Brasil.
+            val norte = remember(l.latitude.toInt(), l.longitude.toInt()) { GeomagneticField(l.latitude.toFloat(), l.longitude.toFloat(), l.altitude.toFloat(), System.currentTimeMillis()).declination }
+            val chegou = dist <= maxOf(l.accuracy, 5f)
+            if (!chegou) Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) { Seta(((rumo - (az ?: 0f) - norte) + 720) % 360) }
+            FtPainel(titulo = if (chegou) "Você chegou: ${p.nome}" else p.nome) { FtLeitura(if (dist >= 1000) num(dist / 1000.0, 2) else num(dist, 0), unidade = if (dist >= 1000) "km" else "m", tamanho = OdTamanhoLeitura.Destaque) }
+            FtInfos(null, listOf("Direção" to "${rumoInteiro(rumo)}° ${pontoCardeal(rumo)}", "Precisão do GPS" to "± ${num(l.accuracy, 0)} m"))
             OdBotao("Escolher outro ponto", { alvo = null }, Modifier.fillMaxWidth())
         } else {
             if (l == null) FtEstadoGps(gps)
@@ -337,7 +339,11 @@ private fun VoltarAoPonto() {
                 pontos.forEach { pt ->
                     val f = pt.campos()
                     val dist = l?.let { FloatArray(1).also { r -> Location.distanceBetween(it.latitude, it.longitude, f["lat"]!!.toDouble(), f["lon"]!!.toDouble(), r) }[0] }
-                    io.github.andrexagris.opendesign.OdLinhaValor(pt.nome, dist?.let { if (it >= 1000) "${num(it / 1000.0, 1)} km" else "${num(it, 0)} m" }, { alvo = pt.id })
+                    OdLinhaConfig(pt.nome, Modifier.odClicavel({ alvo = pt.id }), descricao = listOfNotNull(dist?.let { if (it >= 1000) "a ${num(it / 1000.0, 1)} km" else "a ${num(it, 0)} m" }, io.github.andrexagris.ferramentas.base.formatarDataHora(pt.criado)).joinToString(" · ")) {
+                        OdBotaoIcone(io.github.andrexagris.opendesign.OdIcones.Lixeira, "Apagar ${pt.nome}", {
+                            escopo.launch { banco.apagar(pt.id); toasts.mostrar("${pt.nome} apagado.", acao = "Desfazer", aoAgir = { escopo.launch { banco.salvar(pt) } }) }
+                        })
+                    }
                 }
             }
         }
@@ -352,21 +358,26 @@ private fun Velocimetro() {
     var maxima by rememberSaveable { mutableFloatStateOf(0f) }
     var distancia by rememberSaveable { mutableDoubleStateOf(0.0) }
     var anterior by rememberSaveable { mutableStateOf<Location?>(null) }
-    val inicio = rememberSaveable { System.currentTimeMillis() }
+    var movendoMs by rememberSaveable { mutableLongStateOf(0L) }
     io.github.andrexagris.ferramentas.base.ManterTelaLigada()
     LaunchedEffect(local) {
         val l = local ?: return@LaunchedEffect
-        if (l.hasSpeed()) maxima = maxOf(maxima, l.speed * 3.6f)
-        anterior?.let { a -> val d = a.distanceTo(l); if (d > 2 && l.accuracy < 25) distancia += d }
-        anterior = l
+        val vel = if (l.hasSpeed()) l.speed else null
+        if (vel != null && l.accuracy <= 30) maxima = maxOf(maxima, vel * 3.6f)
+        val a = anterior
+        // Só anda o ponto de referência quando o deslocamento conta: antes, a pé (menos de 2 m por segundo) a distância ficava em zero.
+        if (a == null) { if (l.accuracy <= 30) anterior = l }
+        else if (deslocou(a.distanceTo(l).toDouble(), l.accuracy, vel)) { distancia += a.distanceTo(l); movendoMs += (l.time - a.time).coerceIn(0, 60_000); anterior = l }
+        else if (vel != null && vel < VELOCIDADE_PARADO) anterior = Location(a).apply { time = l.time } // parado: o tempo não entra na média
     }
-    val kmh = local?.takeIf { it.hasSpeed() }?.speed?.times(3.6f) ?: 0f
+    val kmh = local?.takeIf { it.hasSpeed() }?.speed?.takeIf { it >= VELOCIDADE_PARADO }?.times(3.6f) ?: 0f
     FtColuna {
         if (local == null) FtEstadoGps(gps)
-        OdLeitura(odFormatar(kmh.toDouble(), 0), unidade = "km/h", tamanho = OdTamanhoLeitura.Destaque, largura = 4)
+        FtLeitura(num(kmh, 0), unidade = "km/h", tamanho = OdTamanhoLeitura.Destaque)
         OdEscalaArco(kmh, 0f, if (maxima > 120) 240f else 120f)
         FtInfos(null, listOf("Máxima" to "${num(maxima, 0)} km/h", "Distância" to "${num(distancia / 1000, 2)} km",
-            "Média" to "${num(distancia / ((System.currentTimeMillis() - inicio) / 3_600_000.0) / 1000, 0)} km/h", "Precisão" to local?.let { "± ${num(it.accuracy, 0)} m" }))
+            "Média em movimento" to if (movendoMs > 0) "${num(distancia / (movendoMs / 1000.0) * 3.6, 0)} km/h" else "—", "Precisão" to local?.let { "± ${num(it.accuracy, 0)} m" }))
+        OdBotao("Zerar", { maxima = 0f; distancia = 0.0; movendoMs = 0L; anterior = null }, Modifier.fillMaxWidth())
         FtNota("Funciona melhor a céu aberto. Em túneis e entre prédios a velocidade some ou pula.")
     }
 }
@@ -375,7 +386,10 @@ private fun Velocimetro() {
 private fun MedidorArea() {
     val gps = rememberGps()
     val local = gps.posicao
-    val pontos = remember { mutableStateListOf<Pair<Double, Double>>() }
+    // Guardado como lista simples de números: girar a tela no meio da volta não perde os cantos já marcados.
+    val pontos = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<Pair<Double, Double>>, Double>(
+        save = { l -> l.flatMap { listOf(it.first, it.second) } }, restore = { v -> mutableStateListOf<Pair<Double, Double>>().apply { v.chunked(2).forEach { add(it[0] to it[1]) } } },
+    )) { mutableStateListOf() }
     // Área pela fórmula do laço (shoelace) numa projeção local em metros.
     val (area, perimetro) = if (pontos.size < 3) 0.0 to 0.0 else {
         val lat0 = Math.toRadians(pontos.map { it.first }.average())
@@ -387,25 +401,17 @@ private fun MedidorArea() {
     FtColuna {
         if (local == null) FtEstadoGps(gps)
         FtPainel(titulo = "Área") {
-            OdLeitura(if (area >= 10000) num(area / 10000, 3) else num(area, 0), unidade = if (area >= 10000) "hectares" else "m²", tamanho = OdTamanhoLeitura.Destaque)
-            OdLeitura(num(perimetro, 0), unidade = "m de perímetro")
+            FtLeitura(if (area >= 10000) num(area / 10000, 3) else num(area, 0), unidade = if (area >= 10000) "hectares" else "m²", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(num(perimetro, 0), unidade = "m de perímetro")
         }
         FtInfos(null, listOf("Pontos" to pontos.size.toString(), "Precisão do GPS agora" to local?.let { "± ${num(it.accuracy, 0)} m" }))
         FtBotoes {
             OdBotao("Marcar ponto", { local?.let { pontos += it.latitude to it.longitude } }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, habilitado = local != null)
-            OdBotao("Recomeçar", { pontos.clear() }, Modifier.weight(1f))
+            OdBotao("Desfazer último", { pontos.removeAt(pontos.lastIndex) }, Modifier.weight(1f), habilitado = pontos.isNotEmpty())
         }
+        if (pontos.isNotEmpty()) OdBotao("Recomeçar", { pontos.clear() }, Modifier.fillMaxWidth())
+        if (pontos.size in 1..2) FtNota("Marque pelo menos 3 cantos para ver a área.")
         FtNota("Ande pelo contorno e marque cada canto. O erro do GPS (vários metros) pesa muito em áreas pequenas: use para terrenos, não para cômodos.")
-    }
-}
-
-private fun gpx(pontos: List<io.github.andrexagris.ferramentas.servicos.PontoTrajeto>): String {
-    val f = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
-    return buildString {
-        appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
-        appendLine("""<gpx version="1.1" creator="Ferramentas" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Trajeto</name><trkseg>""")
-        pontos.forEach { p -> appendLine("""<trkpt lat="${p.lat}" lon="${p.lon}">${p.alt?.let { "<ele>$it</ele>" } ?: ""}<time>${f.format(Date(p.tempo))}</time></trkpt>""") }
-        appendLine("</trkseg></trk></gpx>")
     }
 }
 
@@ -417,17 +423,32 @@ private fun Trajeto() {
     val rodando by ServicoMedicao.rodando.collectAsState()
     val comNotificacao = rememberComPermissao(Permissao.Notificacoes)
     val gps = rememberGps()
+    var versao by remember { mutableStateOf(0) }
+    var apagar by remember { mutableStateOf<TrajetoSalvo?>(null) }
     FtColuna {
         if (gps.posicao == null || (t != null && t.pontos.isEmpty())) FtEstadoGps(gps)
         FtBotaoMedir(rodando && t != null, { liga ->
             if (liga) comNotificacao { ServicoMedicao.iniciar(c, ServicoMedicao.ACAO_TRAJETO) } else ServicoMedicao.parar(c)
         }, iniciar = "Gravar trajeto")
         if (t != null) {
-            FtPainel(titulo = "Distância") { OdLeitura(num(t.distanciaM / 1000, 2), unidade = "km", tamanho = OdTamanhoLeitura.Destaque) }
+            FtPainel(titulo = "Distância") { FtLeitura(num(t.distanciaM / 1000, 2), unidade = "km", tamanho = OdTamanhoLeitura.Destaque) }
             val dur = (t.pontos.lastOrNull()?.tempo ?: t.inicio) - t.inicio
             FtInfos(null, listOf("Duração" to formatarDuracao(dur), "Pontos" to t.pontos.size.toString(),
                 "Velocidade média" to if (dur > 0) "${num(t.distanciaM / (dur / 1000.0) * 3.6, 1)} km/h" else null))
             OdBotao("Exportar GPX", { compartilharArquivo(c, "trajeto-${t.inicio}.gpx", "application/gpx+xml") { it.writeText(gpx(t.pontos)) } }, Modifier.fillMaxWidth(), habilitado = t.pontos.size > 1)
+        }
+        val salvos by produceState(emptyList<TrajetoSalvo>(), rodando, versao) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Trajetos.listar(c) } }
+        if (salvos.isNotEmpty()) OdGrupoConfig("Trajetos gravados") {
+            salvos.forEach { s ->
+                OdLinhaConfig("${num(s.metros / 1000.0, 2)} km", descricao = "${io.github.andrexagris.ferramentas.base.formatarDataHora(s.inicio)} · ${formatarDuracao(s.duracaoMs)}") {
+                    OdBotaoIcone(FtIcones.Share, "Exportar o trajeto de ${io.github.andrexagris.ferramentas.base.formatarDataHora(s.inicio)}", { compartilharArquivo(c, "trajeto-${s.inicio}.gpx", "application/gpx+xml") { s.arquivo.copyTo(it, overwrite = true) } }, navega = true)
+                    OdBotaoIcone(io.github.andrexagris.opendesign.OdIcones.Lixeira, "Apagar o trajeto de ${io.github.andrexagris.ferramentas.base.formatarDataHora(s.inicio)}", { apagar = s })
+                }
+            }
+        }
+        apagar?.let { s ->
+            io.github.andrexagris.opendesign.OdDialogo("Apagar o trajeto de ${io.github.andrexagris.ferramentas.base.formatarDataHora(s.inicio)}?", "Os ${num(s.metros / 1000.0, 2)} km gravados serão perdidos.", "Apagar trajeto",
+                { s.arquivo.delete(); apagar = null; versao++ }, { apagar = null }, destrutivo = true)
         }
         FtNota("Continua gravando com a tela apagada. O arquivo GPX abre no OsmAnd, Strava, Google Earth e outros.")
     }

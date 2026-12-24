@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.camera
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import androidx.core.graphics.toColorInt
 import androidx.core.graphics.scale
 import androidx.core.graphics.createBitmap
@@ -85,7 +86,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdGrupoConfig
-import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaAcao
 import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdRaios
@@ -277,7 +277,7 @@ private fun SeletorCorCamera() {
                     // A amostra mostra a cor medida: é dado, não decoração da interface.
                     Box(Modifier.size(56.dp).background(Color(rgb[0], rgb[1], rgb[2]), RoundedCornerShape(OdRaios.controle)))
                     Column(Modifier.padding(start = OdEspacos.e4)) {
-                        OdLeitura(hex, tamanho = OdTamanhoLeitura.Padrao)
+                        FtLeitura(hex, tamanho = OdTamanhoLeitura.Padrao)
                         Text(nomeDaCor(rgb[0], rgb[1], rgb[2]), style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto2)
                     }
                 }
@@ -320,7 +320,7 @@ private fun SeletorCorTela() {
                 androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(56.dp).background(Color(rgb or 0xFF000000.toInt()), RoundedCornerShape(OdRaios.controle)))
                     Column(Modifier.padding(start = OdEspacos.e4)) {
-                        OdLeitura(hex, tamanho = OdTamanhoLeitura.Padrao)
+                        FtLeitura(hex, tamanho = OdTamanhoLeitura.Padrao)
                         Text(nomeDaCor(rgb shr 16 and 255, rgb shr 8 and 255, rgb and 255), style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto2)
                     }
                 }
@@ -592,7 +592,7 @@ private fun Estroboscopio() {
         onDispose { rodando = false; t?.join(300); Lanterna.definir(c, false) }
     }
     FtColuna {
-        FtPainel { OdLeitura(io.github.andrexagris.ferramentas.base.num(hz, 1), unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque); OdLeitura(io.github.andrexagris.ferramentas.base.num(hz * 60, 0), unidade = "RPM") }
+        FtPainel { FtLeitura(io.github.andrexagris.ferramentas.base.num(hz, 1), unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque); FtLeitura(io.github.andrexagris.ferramentas.base.num(hz * 60, 0), unidade = "RPM") }
         FtDeslizante("Frequência", hz, { hz = it }, 1f..25f, "${io.github.andrexagris.ferramentas.base.num(hz, 1)} Hz")
         FtBotoes {
             OdBotao("−0,1", { hz = (hz - 0.1f).coerceAtLeast(1f) }, Modifier.weight(1f))

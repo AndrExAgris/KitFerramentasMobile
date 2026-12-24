@@ -1,5 +1,7 @@
 package io.github.andrexagris.ferramentas.servicos
 
+import io.github.andrexagris.ferramentas.base.Trajetos
+import io.github.andrexagris.ferramentas.logica.deslocou
 import io.github.andrexagris.ferramentas.base.notificar
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CompletableDeferred
@@ -136,6 +138,7 @@ class ServicoMedicao : Service() {
 
     /** Uma tarefa por vez: iniciar outra encerra a anterior. */
     private fun encerrarTarefaAtual() {
+        (estado.value as? TarefaMedicao.Trajeto)?.takeIf { emAndamento.value }?.let { t -> runCatching { Trajetos.salvar(this, t.inicio, t.pontos, t.distanciaM) } }
         emAndamento.value = false
         trabalho?.cancel(); trabalho = null
         ouvinteLocal?.let { getSystemService(LocationManager::class.java).removeUpdates(it) }
@@ -278,9 +281,12 @@ class ServicoMedicao : Service() {
             val p = PontoTrajeto(l.time, l.latitude, l.longitude, if (l.hasAltitude()) l.altitude else null, l.accuracy, if (l.hasSpeed()) l.speed else null)
             val anterior = atual.pontos.lastOrNull()
             val d = anterior?.let { a -> FloatArray(1).also { Location.distanceBetween(a.lat, a.lon, p.lat, p.lon, it) }[0].toDouble() } ?: 0.0
-            val soma = if (anterior == null || d >= 2.0) atual.distanciaM + d else atual.distanciaM
-            estado.value = atual.copy(pontos = if (anterior == null || d >= 2.0) atual.pontos + p else atual.pontos, distanciaM = soma)
-            atualizarNotificacao("Trajeto: ${num(soma / 1000, 2)} km")
+            if (anterior != null && !deslocou(d, p.precisao, p.velocidade)) return@LocationListener
+            val novo = atual.copy(pontos = atual.pontos + p, distanciaM = atual.distanciaM + d)
+            estado.value = novo
+            atualizarNotificacao("Trajeto: ${num(novo.distanciaM / 1000, 2)} km")
+            // Guarda de tempos em tempos: se o Android matar o app no meio, perde no máximo uns minutos.
+            if (novo.pontos.size % PONTOS_POR_COPIA == 0) escopo.launch(Dispatchers.IO) { runCatching { Trajetos.salvar(this@ServicoMedicao, novo.inicio, novo.pontos, novo.distanciaM) } }
         }
         ouvinteLocal = o
         runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, o, Looper.getMainLooper()) }.onFailure { pararServico() }
@@ -327,8 +333,7 @@ class ServicoMedicao : Service() {
     }
 
     override fun onDestroy() {
-        emAndamento.value = false
-        ouvinteLocal?.let { getSystemService(LocationManager::class.java).removeUpdates(it) }
+        encerrarTarefaAtual()
         travaCpu?.let { if (it.isHeld) it.release() }
         escopo.cancel()
         super.onDestroy()
@@ -338,6 +343,7 @@ class ServicoMedicao : Service() {
         /** Tempo mínimo de standby para aproveitar um teste parado antes da hora. */
         const val MIN_STANDBY_MS = 5 * 60_000L
         const val ACAO_STANDBY = "standby"
+        private const val PONTOS_POR_COPIA = 120
         const val ACAO_TRAJETO = "trajeto"
         const val ACAO_LOG_CELULAR = "log-celular"
         const val ACAO_PARAR = "parar"

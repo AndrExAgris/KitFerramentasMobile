@@ -126,7 +126,11 @@ fun formatarDataHora(ms: Long): String = SimpleDateFormat("dd/MM HH:mm", localeB
 fun formatarHora(ms: Long): String = SimpleDateFormat("HH:mm:ss", localeBr).format(Date(ms))
 
 /** Número com vírgula decimal e casas fixas, sem os espaços de alinhamento do odFormatar. */
-fun num(v: Double, casas: Int = 1): String = if (v.isNaN() || v.isInfinite()) "—" else String.format(localeBr, "%.${casas}f", v)
+fun num(v: Double, casas: Int = 1): String {
+    if (v.isNaN() || v.isInfinite()) return "—"
+    val s = String.format(localeBr, "%.${casas}f", v)
+    return if (s.startsWith("-") && s.none { it in '1'..'9' }) s.drop(1) else s // −0,04 vira "0,0", não "-0,0"
+}
 fun num(v: Float, casas: Int = 1): String = num(v.toDouble(), casas)
 
 /** Conta quantas vezes a tela voltou para a frente: use como chave de remember para conferir de novo um ajuste do sistema. */

@@ -75,7 +75,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.LocalToasts
 import io.github.andrexagris.ferramentas.ui.ferramentas.TelaDeFerramenta
 import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.opendesign.OdBotao
-import io.github.andrexagris.opendesign.OdCartaoLeitura
 import io.github.andrexagris.opendesign.OdChipEstado
 import io.github.andrexagris.opendesign.OdEstadoRecurso
 import io.github.andrexagris.opendesign.OdGrade
@@ -83,7 +82,8 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
 import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdIcones
-import io.github.andrexagris.opendesign.OdLeitura
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtCartaoLeitura
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
@@ -116,14 +116,14 @@ private fun PainelBateria() {
     FtColuna {
         OdGrade(comMargem = false) {
             celula(compacta = 4) {
-                OdCartaoLeitura("Nível", leitura(b.nivel), unidade = "%", icone = OdIcones.Bateria, detalhe = textoStatus(b.status),
+                FtCartaoLeitura("Nível", leitura(b.nivel), unidade = "%", icone = OdIcones.Bateria, detalhe = textoStatus(b.status),
                     chip = { OdChipEstado(OdTipoChip.Medindo, "Ao vivo") })
             }
-            celula(compacta = 2) { OdCartaoLeitura("Temperatura", leitura(b.temperatura, 1), unidade = "°C", detalhe = textoTemperatura(b.temperatura)) }
-            celula(compacta = 2) { OdCartaoLeitura("Voltagem", leitura(b.voltagem, 3), unidade = "V", detalhe = if (b.conectado) "Carregador ligado" else "Na bateria") }
-            celula(compacta = 2) { OdCartaoLeitura("Corrente", corrente?.let { leitura(it) } ?: "—", unidade = "mA", detalhe = corrente.sentido()) }
+            celula(compacta = 2) { FtCartaoLeitura("Temperatura", leitura(b.temperatura, 1), unidade = "°C", detalhe = textoTemperatura(b.temperatura)) }
+            celula(compacta = 2) { FtCartaoLeitura("Voltagem", leitura(b.voltagem, 3), unidade = "V", detalhe = if (b.conectado) "Carregador ligado" else "Na bateria") }
+            celula(compacta = 2) { FtCartaoLeitura("Corrente", corrente?.let { leitura(it) } ?: "—", unidade = "mA", detalhe = corrente.sentido()) }
             celula(compacta = 2) {
-                OdCartaoLeitura("Potência", corrente?.let { leitura(abs(it) * b.voltagem / 1000, 2) } ?: "—", unidade = "W", detalhe = corrente.sentido())
+                FtCartaoLeitura("Potência", corrente?.let { leitura(abs(it) * b.voltagem / 1000, 2) } ?: "—", unidade = "W", detalhe = corrente.sentido())
             }
         }
         FtInfos("Estado", listOf("Fonte" to textoFonte(b.fonte), "Alerta do sistema" to textoAlertaBateria(b.saude), "Tecnologia" to b.tecnologia))
@@ -147,8 +147,8 @@ private fun CorrentePotencia() {
     val v = e?.voltagem ?: 0f
     FtColuna {
         FtPainel {
-            OdLeitura(atual?.let { leitura(it) } ?: "—", unidade = "mA", tamanho = OdTamanhoLeitura.Destaque)
-            OdLeitura(atual?.let { leitura(abs(it) * v / 1000, 2) } ?: "—", unidade = "W")
+            FtLeitura(atual?.let { leitura(it) } ?: "—", unidade = "mA", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(atual?.let { leitura(abs(it) * v / 1000, 2) } ?: "—", unidade = "W")
             Text(when { atual == null -> "Esperando a primeira leitura…"; atual > 0 -> "Carregando: a corrente está entrando na bateria."; atual < 0 -> "Descarregando: a corrente está saindo da bateria."; else -> "Sem corrente: a bateria está em repouso na tomada." }, style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
         }
         FtGraficoAoVivo(listOf(serie.linha("Corrente")), "Corrente (mA): positiva carregando, negativa descarregando", incluirZero = true)
@@ -178,11 +178,11 @@ private fun TecnologiaSaude() {
         FtPainel(titulo = "Desgaste da bateria") {
             when {
                 oficial != null -> {
-                    OdLeitura(oficial.toString(), unidade = "% da capacidade original", tamanho = OdTamanhoLeitura.Destaque)
+                    FtLeitura(oficial.toString(), unidade = "% da capacidade original", tamanho = OdTamanhoLeitura.Destaque)
                     Text("Valor oficial, calculado pelo controlador da bateria.", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
                 }
                 medida > 0 && m != null -> {
-                    OdLeitura("≈ " + odFormatar((medida / m.mah * 100).toDouble().coerceAtMost(100.0), 0), unidade = "% (estimativa)", tamanho = OdTamanhoLeitura.Destaque)
+                    FtLeitura("≈ " + odFormatar((medida / m.mah * 100).toDouble().coerceAtMost(100.0), 0), unidade = "% (estimativa)", tamanho = OdTamanhoLeitura.Destaque)
                     Text("Estimativa pela carga medida${quando.toLongOrNull()?.let { " em ${formatarDataHora(it)}" } ?: ""}: ${num(medida, 0)} mAh de ${m.mah} mAh de fábrica. Pode errar alguns pontos para mais ou para menos.",
                         style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
                 }
@@ -251,14 +251,14 @@ private fun CapacidadeEstimada() {
         FtPainel(titulo = "Capacidade medida numa carga") {
             when {
                 medindo -> {
-                    OdLeitura(estimativa?.let { leitura(it) } ?: "Medindo…", unidade = if (estimativa != null) "mAh (estimativa)" else null, tamanho = OdTamanhoLeitura.Destaque)
+                    FtLeitura(estimativa?.let { leitura(it) } ?: "Medindo…", unidade = if (estimativa != null) "mAh (estimativa)" else null, tamanho = OdTamanhoLeitura.Destaque)
                     Text("Subiu ${num(subiu, 0)} pontos de nível e entraram ${num(mah, 0)} mAh em ${formatarDuracao(SystemClock.elapsedRealtime() - inicio)}." +
                         if (estimativa == null) " O resultado aparece depois de 10 pontos; quanto mais a carga subir, mais preciso." else "",
                         style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
                 }
                 medida > 0 -> {
-                    OdLeitura(leitura(medida), unidade = "mAh (estimativa)", tamanho = OdTamanhoLeitura.Destaque)
-                    if (m != null) OdLeitura("≈ " + odFormatar((medida / m.mah * 100).toDouble().coerceAtMost(100.0), 0), unidade = "% da capacidade de fábrica")
+                    FtLeitura(leitura(medida), unidade = "mAh (estimativa)", tamanho = OdTamanhoLeitura.Destaque)
+                    if (m != null) FtLeitura("≈ " + odFormatar((medida / m.mah * 100).toDouble().coerceAtMost(100.0), 0), unidade = "% da capacidade de fábrica")
                     quando.toLongOrNull()?.let { Text("Medida em ${formatarDataHora(it)}.", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2) }
                 }
                 else -> Text("Ainda não medida.", style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
@@ -292,7 +292,7 @@ private fun Ciclos() {
     val e by rememberBateria()
     val b = e ?: return
     FtColuna {
-        if (b.ciclos != null) FtPainel(titulo = "Ciclos de carga") { OdLeitura(b.ciclos.toString(), unidade = "ciclos", tamanho = OdTamanhoLeitura.Destaque) }
+        if (b.ciclos != null) FtPainel(titulo = "Ciclos de carga") { FtLeitura(b.ciclos.toString(), unidade = "ciclos", tamanho = OdTamanhoLeitura.Destaque) }
         else OdEstadoRecurso(OdTipoEstado.Indisponivel, "O fabricante não informa", "O Android 14 tem o campo de ciclos, mas este aparelho deixa vazio.")
         FtNota("Um ciclo equivale a usar 100% da bateria, somando cargas parciais. Baterias de lítio costumam manter 80% da capacidade até 500 a 800 ciclos.")
     }
@@ -303,7 +303,7 @@ private fun SaudeOficial() {
     val c = LocalContext.current
     val soh = remember { c.saudeOficial() }
     FtColuna {
-        if (soh != null) FtPainel(titulo = "Saúde oficial") { OdLeitura(soh.toString(), unidade = "%", tamanho = OdTamanhoLeitura.Destaque) }
+        if (soh != null) FtPainel(titulo = "Saúde oficial") { FtLeitura(soh.toString(), unidade = "%", tamanho = OdTamanhoLeitura.Destaque) }
         else OdEstadoRecurso(OdTipoEstado.Indisponivel, "Não disponível", "A permissão foi dada, mas este aparelho não preenche a saúde oficial da bateria. O app não mostra um valor que não venha do controlador.")
         FtNota("É a capacidade atual em relação à de fábrica, calculada pelo próprio controlador da bateria.")
     }
@@ -326,7 +326,7 @@ private fun TesteStandby() {
             t?.resultado != null -> {
                 val r = t.resultado
                 FtPainel(titulo = "Resultado") {
-                    OdLeitura(num(r.porcentoHora, 2), unidade = "% por hora", tamanho = OdTamanhoLeitura.Destaque)
+                    FtLeitura(num(r.porcentoHora, 2), unidade = "% por hora", tamanho = OdTamanhoLeitura.Destaque)
                     Text(when (r.fonte) {
                         ResultadoStandby.Fonte.Contador -> "Pela carga gasta no contador da bateria."
                         ResultadoStandby.Fonte.Corrente -> "Pela corrente média: o contador da bateria não mudou no período."
@@ -404,8 +404,8 @@ private fun TesteCarregador() {
         if (!b.conectado) OdEstadoRecurso(OdTipoEstado.Indisponivel, "Conecte o carregador", "Ligue o carregador e o cabo que quer testar. A medição começa sozinha.")
         else {
             FtPainel(titulo = "Média dos últimos 30 s") {
-                OdLeitura(media?.let { leitura(it) } ?: "—", unidade = "mA", tamanho = OdTamanhoLeitura.Destaque)
-                OdLeitura(media?.let { leitura(it * b.voltagem / 1000, 2) } ?: "—", unidade = "W")
+                FtLeitura(media?.let { leitura(it) } ?: "—", unidade = "mA", tamanho = OdTamanhoLeitura.Destaque)
+                FtLeitura(media?.let { leitura(it * b.voltagem / 1000, 2) } ?: "—", unidade = "W")
                 Text(when {
                     leituras.isEmpty() -> "Esperando o carregador estabilizar…"
                     !pronta -> "Medindo: ${leituras.size} de $MIN_LEITURAS_CARREGADOR leituras para salvar."
@@ -496,9 +496,9 @@ private fun TesteSaudeBateria() {
                 val r = t.resultado
                 FtPainel(titulo = "Resultado") {
                     if (r.saudePct != null) {
-                        OdLeitura(odFormatar(r.saudePct.toDouble().coerceAtMost(100.0), 0), unidade = "% de saúde (± ${num(r.margemPct, 0)})", tamanho = OdTamanhoLeitura.Destaque)
+                        FtLeitura(odFormatar(r.saudePct.toDouble().coerceAtMost(100.0), 0), unidade = "% de saúde (± ${num(r.margemPct, 0)})", tamanho = OdTamanhoLeitura.Destaque)
                         Text(EstimativaSaude.veredito(r.saudePct), style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
-                    } else OdLeitura(odFormatar(r.capacidadeMah.toDouble(), 0), unidade = "mAh (± ${num(r.margemPct, 0)}%)", tamanho = OdTamanhoLeitura.Destaque)
+                    } else FtLeitura(odFormatar(r.capacidadeMah.toDouble(), 0), unidade = "mAh (± ${num(r.margemPct, 0)}%)", tamanho = OdTamanhoLeitura.Destaque)
                 }
                 FtInfos("Detalhes", listOf(
                     "Capacidade estimada" to "${num(r.capacidadeMah, 0)} mAh",

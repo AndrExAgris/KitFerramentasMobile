@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.aparelho
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import io.github.andrexagris.ferramentas.base.usoDosApps
 import androidx.core.net.toUri
 import android.app.ActivityManager
@@ -48,7 +49,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoAoVivo
 import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdIcones
-import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdLinhaValor
 import io.github.andrexagris.opendesign.OdSegmentado
@@ -156,7 +156,7 @@ private fun ListaSensores() {
             }
             OdBotao("Voltar para a lista", { aberto = null }, Modifier.fillMaxWidth(), icone = OdIcones.Voltar)
             FtPainel(titulo = s.name) {
-                l?.forEachIndexed { i, v -> OdLeitura(num(v, 3), unidade = "valor ${i + 1}") } ?: Text("Esperando leitura… (alguns sensores só mudam com movimento)", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
+                l?.forEachIndexed { i, v -> FtLeitura(num(v, 3), unidade = "valor ${i + 1}") } ?: Text("Esperando leitura… (alguns sensores só mudam com movimento)", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
             }
             FtInfos(null, listOf("Tipo" to nomeTipoSensor(s.type), "Fabricante" to s.vendor, "Versão" to s.version.toString(), "Alcance" to num(s.maximumRange, 2), "Resolução" to num(s.resolution, 5),
                 "Consumo" to "${num(s.power, 2)} mA", "Taxa máxima" to if (s.minDelay > 0) "${1_000_000 / s.minDelay} Hz" else "Só quando muda", "Virtual" to if (s.isDynamicSensor) "Dinâmico" else null))
@@ -186,7 +186,7 @@ private fun Temperaturas() {
     val estado = when (dados.second) { PowerManager.THERMAL_STATUS_NONE -> "Normal"; PowerManager.THERMAL_STATUS_LIGHT -> "Um pouco quente"; PowerManager.THERMAL_STATUS_MODERATE -> "Quente: desempenho pode cair"
         PowerManager.THERMAL_STATUS_SEVERE -> "Muito quente: desempenho reduzido"; PowerManager.THERMAL_STATUS_CRITICAL -> "Crítico"; else -> "Emergência" }
     FtColuna {
-        FtPainel(titulo = "Bateria") { OdLeitura(dados.first?.let { num(it, 1) } ?: "—", unidade = "°C", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel(titulo = "Bateria") { FtLeitura(dados.first?.let { num(it, 1) } ?: "—", unidade = "°C", tamanho = OdTamanhoLeitura.Destaque) }
         FtInfos("Estado térmico do sistema", listOf("Situação" to estado, "Margem até limitar" to dados.third?.let { "${num((1 - it) * 100, 0)}%" }))
         if (zonas.isNotEmpty()) FtInfos("Sensores internos", zonas.map { (n, t) -> n to "${num(t, 1)} °C" })
         else FtNota("Este aparelho não deixa apps lerem a temperatura da CPU. A margem térmica do Android indica quanto falta para o sistema reduzir o desempenho.")
@@ -204,7 +204,7 @@ private fun MonitorRam() {
     val usado = info.totalMem - info.availMem
     FtColuna {
         FtPainel(titulo = "Em uso") {
-            OdLeitura(num(usado * 100.0 / info.totalMem.coerceAtLeast(1), 0), unidade = "%", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(num(usado * 100.0 / info.totalMem.coerceAtLeast(1), 0), unidade = "%", tamanho = OdTamanhoLeitura.Destaque)
             FtGraficoAoVivo(listOf(serie.linha("Em uso")), "RAM em uso (%)", minimo = 0f, maximo = 100f)
         }
         FtInfos(null, listOf("Total" to formatarBytes(info.totalMem), "Em uso" to formatarBytes(usado), "Disponível" to formatarBytes(info.availMem),
@@ -230,7 +230,7 @@ private fun TempoDeTela() {
         OdSegmentado(listOf(1 to "Hoje", 7 to "7 dias"), dias, { dias = it })
         val d = dados ?: run { FtNota("Calculando…"); return@FtColuna }
         val total = d.first.sumOf { it.second }
-        FtPainel(titulo = "Tempo de tela") { OdLeitura(formatarDuracao(total / dias), tamanho = OdTamanhoLeitura.Destaque); if (dias > 1) Text("por dia, em média", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2) }
+        FtPainel(titulo = "Tempo de tela") { FtLeitura(formatarDuracao(total / dias), tamanho = OdTamanhoLeitura.Destaque); if (dias > 1) Text("por dia, em média", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2) }
         FtInfos(null, listOf("Desbloqueios" to d.second.toString()))
         if (d.first.isNotEmpty()) FtPainel { d.first.take(30).forEach { (n, ms) -> FtBarra(n, ms.toFloat(), d.first.first().second.toFloat(), formatarDuracao(ms)) } }
     }

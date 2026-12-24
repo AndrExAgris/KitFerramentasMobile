@@ -1,5 +1,11 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.medicao
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
+import androidx.compose.material3.Text
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import android.annotation.SuppressLint
 import android.graphics.ImageFormat
 import android.hardware.Sensor
@@ -13,7 +19,6 @@ import android.os.Handler
 import android.os.HandlerThread
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,7 +66,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.numero
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdEstadoRecurso
-import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdNivelBolha
 import io.github.andrexagris.opendesign.OdRaios
 import io.github.andrexagris.opendesign.OdSegmentado
@@ -87,6 +91,15 @@ fun telasMedicao(): Map<String, TelaDeFerramenta> = mapOf(
 )
 
 private const val CHAVE_CALIBRACAO = "medicao.regua.fator"
+
+/** Arrasto que já vale no primeiro toque (o detectDragGestures espera o dedo andar). primeiro = true no toque inicial. */
+private fun Modifier.arrastar(aoMover: (Offset, primeiro: Boolean) -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val d = awaitFirstDown()
+        d.consume(); aoMover(d.position, true)
+        drag(d.id) { aoMover(it.position, false); it.consume() }
+    }
+}
 
 /** Pixels por milímetro reais, com a calibração feita na régua (cartão de 85,6 mm). */
 @Composable
@@ -118,7 +131,7 @@ private fun Regua() {
         return
     }
     Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().pointerInput(Unit) { detectDragGestures { ch, _ -> cursor = ch.position.y } }
+        Canvas(Modifier.fillMaxSize().arrastar { p, _ -> cursor = p.y.coerceAtLeast(0f) }
             .semantics { contentDescription = "Régua. Cursor em ${num(cursor / pxMm, 1)} milímetros" }) {
             val passo = if (polegadas) pxMm * 25.4f / 16 else pxMm
             var i = 0
@@ -133,7 +146,7 @@ private fun Regua() {
             drawLine(c.escalaReferencia, Offset(0f, cursor), Offset(size.width, cursor), 2.dp.toPx())
         }
         Column(Modifier.align(Alignment.CenterEnd).padding(OdEspacos.e4), horizontalAlignment = Alignment.End) {
-            OdLeitura(if (polegadas) num(cursor / pxMm / 25.4, 2) else num(cursor / pxMm / 10, 1), unidade = if (polegadas) "pol" else "cm", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(if (polegadas) num(cursor / pxMm / 25.4, 2) else num(cursor / pxMm / 10, 1), unidade = if (polegadas) "pol" else "cm", tamanho = OdTamanhoLeitura.Destaque)
             OdSegmentado(listOf(false to "cm", true to "pol"), polegadas, { polegadas = it }, Modifier.width(140.dp))
             OdBotao("Calibrar", { calibrando = true }, Modifier.padding(top = OdEspacos.e2))
         }
@@ -145,17 +158,20 @@ private fun Paquimetro() {
     val pxMm = rememberPxPorMm()
     var a by remember { mutableFloatStateOf(200f) }
     var b by remember { mutableFloatStateOf(500f) }
+    var movendoA by remember { mutableStateOf(true) }
     val c = OdTema.cores
     Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
-            detectDragGestures { ch, _ -> val y = ch.position.y; if (abs(y - a) < abs(y - b)) a = y else b = y }
+        Canvas(Modifier.fillMaxSize().arrastar { p, primeiro ->
+            // A linha é escolhida no toque: sem isso, ao cruzar a outra, o dedo trocava de linha.
+            if (primeiro) movendoA = abs(p.y - a) < abs(p.y - b)
+            if (movendoA) a = p.y else b = p.y
         }.semantics { contentDescription = "Paquímetro: ${num(abs(b - a) / pxMm, 1)} milímetros" }) {
             drawRect(c.primaria.fundo, Offset(0f, minOf(a, b)), Size(size.width, abs(b - a)))
             listOf(a, b).forEach { y -> drawLine(c.escalaReferencia, Offset(0f, y), Offset(size.width, y), 2.dp.toPx()) }
         }
         Column(Modifier.align(Alignment.Center).background(c.superficie, RoundedCornerShape(OdRaios.painel)).padding(OdEspacos.e4), horizontalAlignment = Alignment.CenterHorizontally) {
-            OdLeitura(num(abs(b - a) / pxMm, 1), unidade = "mm", tamanho = OdTamanhoLeitura.Destaque)
-            OdLeitura(num(abs(b - a) / pxMm / 25.4, 3), unidade = "pol")
+            FtLeitura(num(abs(b - a) / pxMm, 1), unidade = "mm", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(num(abs(b - a) / pxMm / 25.4, 3), unidade = "pol")
         }
         FtNota("Coloque o objeto sobre a tela e arraste as duas linhas até as bordas dele. Calibre na Régua para mais precisão.", Modifier.align(Alignment.BottomCenter).padding(OdEspacos.e4))
     }
@@ -163,17 +179,14 @@ private fun Paquimetro() {
 
 @Composable
 private fun Transferidor() {
-    var angulo by remember { mutableFloatStateOf(45f) }
+    var angulo by rememberSaveable { mutableFloatStateOf(45f) }
+    var meio by remember { mutableFloatStateOf(0f) }
     val c = OdTema.cores
     val medidor = rememberTextMeasurer()
     val estilo = OdTema.tipografia.uiPequeno.copy(fontSize = 10.sp, color = c.escalaMarca)
     Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
-            detectDragGestures { ch, _ ->
-                val centro = Offset(0f, size.height / 2f)
-                val d = ch.position - centro
-                angulo = Math.toDegrees(atan2(-d.y.toDouble(), d.x.toDouble())).toFloat().coerceIn(-90f, 90f) + 90f
-            }
+        Canvas(Modifier.fillMaxSize().onSizeChanged { meio = it.height / 2f }.arrastar { p, _ ->
+            angulo = Math.toDegrees(atan2(-(p.y - meio).toDouble(), p.x.toDouble())).toFloat().coerceIn(-90f, 90f) + 90f
         }.semantics { contentDescription = "Transferidor: ${angulo.toInt()} graus" }) {
             val centro = Offset(0f, size.height / 2)
             val raio = minOf(size.width * 0.95f, size.height / 2 * 0.95f)
@@ -187,14 +200,19 @@ private fun Transferidor() {
                 if (g % 30 == 0) {
                     val t = medidor.measure(g.toString(), estilo)
                     val p3 = Offset(centro.x + (raio - 36.dp.toPx()) * kotlin.math.cos(a).toFloat(), centro.y - (raio - 36.dp.toPx()) * kotlin.math.sin(a).toFloat())
-                    drawText(t, topLeft = Offset(p3.x - t.size.width / 2, p3.y - t.size.height / 2))
+                    drawText(t, topLeft = Offset((p3.x - t.size.width / 2).coerceAtLeast(6.dp.toPx()), p3.y - t.size.height / 2))
                 }
             }
             val a = Math.toRadians(angulo - 90.0)
             drawLine(c.escalaReferencia, centro, Offset(centro.x + raio * kotlin.math.cos(a).toFloat(), centro.y - raio * kotlin.math.sin(a).toFloat()), 2.dp.toPx())
             drawLine(c.escalaPonteiro, Offset(0f, centro.y - raio), Offset(0f, centro.y + raio), 2.dp.toPx())
         }
-        Column(Modifier.align(Alignment.CenterEnd).padding(OdEspacos.e4)) { OdLeitura(odFormatar(angulo.toDouble(), 0), unidade = "°", tamanho = OdTamanhoLeitura.Destaque, largura = 4) }
+        // No alto, fora do arco: no meio da borda direita a leitura cobria a marca de 90°.
+        Column(Modifier.align(Alignment.TopEnd).padding(OdEspacos.e4), horizontalAlignment = Alignment.End) {
+            FtLeitura(num(angulo, 0), unidade = "°", tamanho = OdTamanhoLeitura.Destaque)
+            Text("Suplementar: ${num(180 - Math.round(angulo).toFloat(), 0)}°", style = OdTema.tipografia.uiPequeno, color = c.texto2)
+        }
+        FtNota("Encoste o vértice do ângulo no meio da borda esquerda e arraste a linha até o outro lado.", Modifier.align(Alignment.BottomCenter).padding(OdEspacos.e4))
     }
 }
 
@@ -215,9 +233,14 @@ private fun Nivel() {
             OdNivelBolha(x - zeroX, -(y - zeroY), Modifier.fillMaxWidth(), vibrarAoEntrar = true)
             FtInfos(null, listOf("Inclinação lateral" to "${num(x - zeroX, 1)}°", "Inclinação frontal" to "${num(y - zeroY, 1)}°"))
         } else {
-            FtPainel(titulo = "Na borda") { OdLeitura(odFormatar(borda.toDouble(), 1), unidade = "°", tamanho = OdTamanhoLeitura.Destaque) }
+            // Desvio até o lado mais próximo: apoiado de lado o ângulo é ±90°, mas o que interessa é quanto falta para o nível.
+            val desvio = borda - Math.round(borda / 90f) * 90f
+            FtPainel(titulo = "Na borda") {
+                FtLeitura(num(desvio, 1), unidade = "°", tamanho = OdTamanhoLeitura.Destaque)
+                Text(if (abs(desvio) < 0.5f) "No nível." else "Incline ${num(abs(desvio), 1)}° para nivelar.", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
+            }
         }
-        FtBotoes {
+        if (deitado) FtBotoes {
             OdBotao("Zerar aqui", { zeroX = x; zeroY = y }, Modifier.weight(1f))
             OdBotao("Zero de fábrica", { zeroX = 0f; zeroY = 0f }, Modifier.weight(1f))
         }
@@ -241,7 +264,7 @@ private fun MiraCamera(texto: String, conteudo: @Composable () -> Unit = {}) {
             drawCircle(c.escalaReferencia, 14.dp.toPx(), Offset(size.width / 2, size.height / 2), style = Stroke(2.dp.toPx()))
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(c.superficie).padding(OdEspacos.e4)) {
-            OdLeitura(texto, tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(texto, tamanho = OdTamanhoLeitura.Destaque)
             conteudo()
         }
     }
@@ -319,7 +342,7 @@ private fun TrenaProfundidade() {
     }
     FtColuna {
         erro?.let { OdEstadoRecurso(OdTipoEstado.Indisponivel, "Falhou", it) }
-        FtPainel(titulo = "Distância no centro") { OdLeitura(mm?.let { num(it / 1000.0, 2) } ?: "—", unidade = "m", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel(titulo = "Distância no centro") { FtLeitura(mm?.let { num(it / 1000.0, 2) } ?: "—", unidade = "m", tamanho = OdTamanhoLeitura.Destaque) }
         FtNota("Aponte a câmera para a superfície. O sensor de profundidade (ToF) mede até uns 4 a 5 metros.")
     }
 }

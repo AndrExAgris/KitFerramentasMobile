@@ -1,5 +1,8 @@
 package io.github.andrexagris.ferramentas.servicos
 
+import kotlinx.coroutines.flow.first
+import android.content.IntentFilter
+import android.content.BroadcastReceiver
 import androidx.core.graphics.createBitmap
 import io.github.andrexagris.ferramentas.base.localeBr
 import android.app.Notification
@@ -41,6 +44,17 @@ data class Velocidade(val descida: Double, val subida: Double)
 class ServicoVelocidade : Service() {
     private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    private val telaLigada = MutableStateFlow(true)
+    private val ouvinteTela = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { telaLigada.value = i.action == Intent.ACTION_SCREEN_ON }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        telaLigada.value = getSystemService(android.os.PowerManager::class.java).isInteractive
+        registerReceiver(ouvinteTela, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -56,13 +70,21 @@ class ServicoVelocidade : Service() {
         escopo.launch {
             var rx = TrafficStats.getTotalRxBytes(); var tx = TrafficStats.getTotalTxBytes(); var t = SystemClock.elapsedRealtime()
             val nm = getSystemService(NotificationManager::class.java)
+            var mostrado: Pair<String, String>? = null
             while (isActive) {
                 delay(1000)
+                if (!telaLigada.value) {
+                    // Ninguém está vendo: dorme até a tela acender em vez de medir e redesenhar a noite toda.
+                    telaLigada.first { it }
+                    rx = TrafficStats.getTotalRxBytes(); tx = TrafficStats.getTotalTxBytes(); t = SystemClock.elapsedRealtime()
+                    continue
+                }
                 val rx2 = TrafficStats.getTotalRxBytes(); val tx2 = TrafficStats.getTotalTxBytes(); val t2 = SystemClock.elapsedRealtime()
                 val dt = (t2 - t).coerceAtLeast(1) / 1000.0
                 val v = Velocidade(((rx2 - rx) / dt).coerceAtLeast(0.0), ((tx2 - tx) / dt).coerceAtLeast(0.0))
                 atual.value = v
-                nm.notify(IdsNotificacao.SERVICO_VELOCIDADE, notificacao(v))
+                val texto = formatarVelocidade(v.descida) to formatarVelocidade(v.subida)
+                if (texto != mostrado) { nm.notify(IdsNotificacao.SERVICO_VELOCIDADE, notificacao(v)); mostrado = texto }
                 rx = rx2; tx = tx2; t = t2
             }
         }
@@ -99,6 +121,7 @@ class ServicoVelocidade : Service() {
 
     override fun onDestroy() {
         ativo.value = false
+        unregisterReceiver(ouvinteTela)
         escopo.cancel()
         super.onDestroy()
     }

@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.utilidades
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import io.github.andrexagris.ferramentas.dados.rememberAjusteTexto
 import io.github.andrexagris.ferramentas.catalogo.Permissao
 import io.github.andrexagris.ferramentas.base.podeNotificar
@@ -49,7 +50,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.com
 import io.github.andrexagris.ferramentas.ui.ferramentas.numero
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdGrupoConfig
-import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdLinhaOpcao
 import io.github.andrexagris.opendesign.OdRaios
@@ -91,7 +91,7 @@ private fun Contador() {
             Modifier.fillMaxWidth().height(260.dp).background(OdTema.cores.primaria.fundo, RoundedCornerShape(OdRaios.painel)).clickable { mudar(passo) }
                 .semantics { contentDescription = "Contador: ${valor.toInt()}. Toque para somar $passo." },
             contentAlignment = Alignment.Center,
-        ) { OdLeitura(valor.toInt().toString(), tamanho = OdTamanhoLeitura.Destaque) }
+        ) { FtLeitura(valor.toInt().toString(), tamanho = OdTamanhoLeitura.Destaque) }
         FtBotoes {
             OdBotao("−$passo", { mudar(-passo) }, Modifier.weight(1f))
             OdBotao("Zerar", { valor = 0f }, Modifier.weight(1f))
@@ -119,7 +119,7 @@ private fun Cronometro() {
     val voltas = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf<Long>() }
     LaunchedEffect(rodando) { while (rodando) { agora = SystemClock.elapsedRealtime(); delay(31) } }
     val tempo = acumulado + if (rodando) agora - inicio else 0
-    FtPainel { OdLeitura(formatarCronometro(tempo), tamanho = OdTamanhoLeitura.Destaque) }
+    FtPainel { FtLeitura(formatarCronometro(tempo), tamanho = OdTamanhoLeitura.Destaque) }
     FtBotoes {
         OdBotao(if (rodando) "Pausar" else if (tempo > 0) "Continuar" else "Iniciar", {
             if (rodando) { acumulado += SystemClock.elapsedRealtime() - inicio } else inicio = SystemClock.elapsedRealtime()
@@ -167,7 +167,7 @@ private fun Timer() {
         }
     }
     val restante = (fim - agora).coerceAtLeast(0)
-    if (rodando || tocando) FtPainel { OdLeitura(if (tocando) "Tempo esgotado" else formatarCronometro(restante + 999, false), tamanho = OdTamanhoLeitura.Destaque) }
+    if (rodando || tocando) FtPainel { FtLeitura(if (tocando) "Tempo esgotado" else formatarCronometro(restante + 999, false), tamanho = OdTamanhoLeitura.Destaque) }
     else FtBotoes {
         FtCampo(minutos, { minutos = it }, "Minutos", Modifier.weight(1f), numerico = true)
         FtCampo(segundos, { segundos = it }, "Segundos", Modifier.weight(1f), numerico = true)

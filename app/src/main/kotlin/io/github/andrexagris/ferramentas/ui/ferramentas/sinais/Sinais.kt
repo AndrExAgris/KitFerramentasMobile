@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.sinais
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import androidx.core.util.isNotEmpty
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -139,7 +140,7 @@ private fun InfoCelular() {
         if (principal == null) OdEstadoRecurso(OdTipoEstado.Indisponivel, "Sem célula registrada", "Confira se há chip, sinal e se a localização do aparelho está ligada.")
         else {
             FtPainel(titulo = "Sinal da célula atual (${principal.tecnologia})") {
-                OdLeitura((principal.rsrp ?: principal.dbm)?.toString() ?: "—", unidade = if (principal.rsrp != null) "dBm RSRP" else "dBm", tamanho = OdTamanhoLeitura.Destaque)
+                FtLeitura((principal.rsrp ?: principal.dbm)?.toString() ?: "—", unidade = if (principal.rsrp != null) "dBm RSRP" else "dBm", tamanho = OdTamanhoLeitura.Destaque)
                 FtGraficoAoVivo(listOf(serie.linha("Sinal")), "Sinal da célula (dBm)", minimo = -140f, maximo = -40f)
             }
             celulas.forEach { cel ->

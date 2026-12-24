@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.ambiente
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,7 +59,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.FtLinha
 import io.github.andrexagris.ferramentas.ui.ferramentas.linha
 import io.github.andrexagris.opendesign.OdGrupoConfig
 import io.github.andrexagris.opendesign.OdInstrumento
-import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaConfig
 import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdSegmentado
@@ -85,7 +85,8 @@ fun telasAmbiente(): Map<String, TelaDeFerramenta> = mapOf(
 @Composable
 private fun DetectorMetais() {
     val l by rememberSensor(Sensor.TYPE_MAGNETIC_FIELD, SensorManager.SENSOR_DELAY_GAME)
-    var base by rememberAjusteFloat("ambiente.metais.base", 0f)
+    // Zera sozinho ao abrir: o campo muda de um lugar para outro, e a referência guardada de outro dia acusava metal onde não havia.
+    var base by rememberSaveable { mutableStateOf(0f) }
     var som by rememberSaveable { mutableStateOf(true) }
     val serie = remember { Serie(200) }
     val total = l?.let { sqrt(it[0] * it[0] + it[1] * it[1] + it[2] * it[2]) } ?: 0f
@@ -102,7 +103,7 @@ private fun DetectorMetais() {
     }
     FtColuna {
         OdInstrumento(if (dif > 25) "Metal muito perto" else if (dif > 8) "Metal detectado" else "Nada por perto", dif > 8, leitura = {
-            OdLeitura(odFormatar(dif.toDouble(), 0), unidade = "µT de diferença", largura = 5, tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(odFormatar(dif.toDouble(), 0), unidade = "µT de diferença", tamanho = OdTamanhoLeitura.Destaque)
         }) { OdEscalaArco(dif.coerceAtMost(100f), 0f, 100f, faixas = listOf(OdFaixa(8f, 100f, OdTipoFaixa.Ok))) }
         FtGraficoAoVivo(listOf(serie.linha("Diferença")), "Diferença do campo para a referência (µT)", minimo = -60f, maximo = 60f)
         FtInfos(null, listOf("Campo total" to "${num(total, 1)} µT", "Referência" to "${num(base, 1)} µT"))
@@ -209,7 +210,7 @@ private fun Luximetro() {
         EscolhaFonteLuz(fonte, mudarFonte)
         if (fonte != FonteLuz.Sensor) VistaLuzCamera(fonte) { ev -> evCamera = evCamera?.let { it * 0.8 + ev * 0.2 } ?: ev }
         FtPainel(titulo = if (fonte == FonteLuz.Sensor) referencia else "$referencia (estimativa)") {
-            OdLeitura(if (bruto == null) "—" else odFormatar(lux.toDouble(), 0), unidade = "lux", tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura(if (bruto == null) "—" else odFormatar(lux.toDouble(), 0), unidade = "lux", tamanho = OdTamanhoLeitura.Destaque)
             androidx.compose.material3.Text(fonte.emUso, style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
         }
         FtGraficoAoVivo(listOf(serie.linha("Iluminância")), "Iluminância (lux)", minimo = 0f)
@@ -220,7 +221,7 @@ private fun Luximetro() {
             OdBotao("Exportar CSV", { exportarCsv(c, "lux", listOf("indice", "lux"), serie.pontos.mapIndexed { i, v -> listOf(i, v) }) }, Modifier.weight(1f))
         }
         FtNota(
-            if (fonte == FonteLuz.Sensor) "O sensor fica perto da câmera frontal. Compare com um luxímetro de verdade e ajuste a calibração. Referências: 300 lux para trabalhar, 500 para ler."
+            if (fonte == FonteLuz.Sensor) "O sensor fica perto da câmera frontal. Compare com um luxímetro de verdade e ajuste a calibração. Referências: 200 a 300 lux para ler e cozinhar, 500 para trabalhar."
             else "Pela câmera, o valor é uma estimativa a partir da luz que a cena reflete, supondo uma cena de tom médio: superfícies claras dão leituras altas, escuras dão baixas. O sensor de luz mede melhor a luz que chega ao lugar."
         )
     }
@@ -241,8 +242,8 @@ private fun Fotometro() {
         EscolhaFonteLuz(fonte, mudarFonte)
         if (fonte != FonteLuz.Sensor) VistaLuzCamera(fonte) { e -> evCamera = evCamera?.let { it * 0.8 + e * 0.2 } ?: e }
         FtPainel(titulo = "Exposição") {
-            OdLeitura(ev?.let { num(it, 1) } ?: "—", unidade = "EV (ISO $iso)", tamanho = OdTamanhoLeitura.Destaque)
-            if (fonte == FonteLuz.Sensor) OdLeitura(odFormatar(lux.toDouble(), 0), unidade = "lux")
+            FtLeitura(ev?.let { num(it, 1) } ?: "—", unidade = "EV (ISO $iso)", tamanho = OdTamanhoLeitura.Destaque)
+            if (fonte == FonteLuz.Sensor) FtLeitura(odFormatar(lux.toDouble(), 0), unidade = "lux")
             androidx.compose.material3.Text(fonte.emUso, style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
         }
         OdSegmentado(listOf(100 to "100", 200 to "200", 400 to "400", 800 to "800", 1600 to "1600"), iso, { iso = it })
@@ -269,7 +270,7 @@ private fun Barometro() {
     val hpa = p?.get(0)
     val nivelMar = hpa?.let { h -> altitude.numero()?.let { a -> h / (1 - a / 44330.0).pow(5.255) } }
     FtColuna {
-        FtPainel(titulo = "Pressão") { OdLeitura(hpa?.let { odFormatar(it.toDouble(), 1) } ?: "—", unidade = "hPa", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel(titulo = "Pressão") { FtLeitura(hpa?.let { odFormatar(it.toDouble(), 1) } ?: "—", unidade = "hPa", tamanho = OdTamanhoLeitura.Destaque) }
         FtGraficoAoVivo(listOf(serie.linha("Pressão")), "Pressão (hPa)")
         FtCampo(altitude, { altitude = it }, "Sua altitude", numerico = true, sufixo = "m")
         FtInfos(null, listOf("Ao nível do mar" to nivelMar?.let { "${num(it, 1)} hPa" }))
@@ -287,8 +288,8 @@ private fun TendenciaTempo() {
     val delta = if (ultima != null && ha3h != null) ultima - ha3h else null
     val previsao = when { delta == null -> "Precisa de 3 horas de histórico"; delta > 1.6 -> "Tempo melhorando"; delta < -1.6 -> "Tempo piorando: chance de chuva"; else -> "Tempo estável" }
     FtColuna {
-        OdGrupoConfig(null) { OdLinhaInterruptor("Registrar a pressão", ativo, { ativo = it; TrabalhoPeriodico.agendar(c) }, "Uma leitura a cada 15 minutos") }
-        FtPainel(titulo = previsao) { OdLeitura(delta?.let { odFormatar(it, 1, io.github.andrexagris.opendesign.OdSinal.Sempre) } ?: "—", unidade = "hPa em 3 h", tamanho = OdTamanhoLeitura.Destaque) }
+        OdGrupoConfig(null) { OdLinhaInterruptor("Registrar a pressão", ativo, { ativo = it; if (it) TrabalhoPeriodico.agendar(c) }, "Uma leitura a cada 15 minutos") }
+        FtPainel(titulo = previsao) { FtLeitura(delta?.let { odFormatar(it, 1, io.github.andrexagris.opendesign.OdSinal.Sempre) } ?: "—", unidade = "hPa em 3 h", tamanho = OdTamanhoLeitura.Destaque) }
         FtGraficoHistorico(listOf(FtLinha("Pressão", OdTema.cores.graficoResultante, amostras.mapNotNull { a -> a.v1?.let { a.tempo to it.toFloat() } }, true)), "Pressão (hPa)", inicio = System.currentTimeMillis() - 48L * 3600 * 1000, fim = System.currentTimeMillis())
         FtNota("Pressão caindo mais de 1,6 hPa em 3 horas costuma indicar frente fria ou chuva; subindo, tempo firme.")
     }

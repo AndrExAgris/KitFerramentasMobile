@@ -68,6 +68,14 @@ suspend fun tcpAberta(host: String, porta: Int, timeoutMs: Int = 800): Long? = w
     }.getOrNull()
 }
 
+/** Como tcpAberta, mas uma conexão recusada também conta: quem recusa está ligado e na rede. */
+suspend fun tcpResponde(host: String, porta: Int, timeoutMs: Int): Long? = withContext(Dispatchers.IO) {
+    val t0 = System.nanoTime()
+    val r = runCatching { Socket().use { it.connect(InetSocketAddress(host, porta), timeoutMs) } }
+    val recusou = (r.exceptionOrNull() as? java.net.ConnectException)?.message?.contains("ECONNREFUSED") == true
+    if (r.isSuccess || recusou) (System.nanoTime() - t0) / 1_000_000 else null
+}
+
 /** Resultado de um ping do sistema. */
 data class Ping(val ok: Boolean, val ms: Double?, val ttl: Int?, val de: String?, val linha: String)
 

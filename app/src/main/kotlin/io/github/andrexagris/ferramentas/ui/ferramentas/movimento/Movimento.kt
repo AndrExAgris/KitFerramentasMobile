@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.movimento
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,14 +86,14 @@ fun TelaTresEixos(tipo: Int, titulo: String, unidade: String, limite: Float, cas
 @Composable
 private fun Acelerometro() {
     TelaTresEixos(Sensor.TYPE_ACCELEROMETER, "Aceleração", "m/s²", 20f) { v ->
-        FtPainel(titulo = "Força G") { OdLeitura(v?.let { odFormatar((mod(it) / SensorManager.GRAVITY_EARTH).toDouble(), 2) } ?: "—", unidade = "G", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel(titulo = "Força G") { FtLeitura(v?.let { odFormatar((mod(it) / SensorManager.GRAVITY_EARTH).toDouble(), 2) } ?: "—", unidade = "G", tamanho = OdTamanhoLeitura.Destaque) }
     }
 }
 
 @Composable
 private fun Giroscopio() {
     TelaTresEixos(Sensor.TYPE_GYROSCOPE, "Rotação", "rad/s", 10f) { v ->
-        FtPainel(titulo = "Rotação") { OdLeitura(v?.let { odFormatar((mod(it) * 60 / (2 * PI)), 1) } ?: "—", unidade = "RPM", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel(titulo = "Rotação") { FtLeitura(v?.let { odFormatar((mod(it) * 60 / (2 * PI)), 1) } ?: "—", unidade = "RPM", tamanho = OdTamanhoLeitura.Destaque) }
     }
 }
 
@@ -105,11 +106,18 @@ private fun Vibrometro() {
     var taxa by remember { mutableStateOf(0.0) }
     LaunchedEffect(Unit) {
         val buf = ArrayDeque<Pair<Long, Float>>()
+        var lidas = 0; var base = 0f
         c.fluxoSensor(Sensor.TYPE_ACCELEROMETER, SensorManager.SENSOR_DELAY_FASTEST).collect { l ->
-            buf.addLast(l.tempoNs to mod(l.valores))
-            if (buf.size > 512) buf.removeFirst()
-            if (buf.size % 8 == 0 && buf.size >= 256) {
-                val janela = buf.toList().takeLast(256)
+            val m = mod(l.valores)
+            lidas++
+            // Média móvel (tira a gravidade) e gráfico a cada 4 leituras. A análise de frequência roda a cada 64: antes, com a
+            // janela cheia, rodava a cada leitura (até 500 por segundo) e gastava bateria à toa.
+            base = if (lidas == 1) m else base + (m - base) * 0.01f
+            if (lidas % 4 == 0) sismo.add(m - base)
+            buf.addLast(l.tempoNs to m)
+            if (buf.size > 256) buf.removeFirst()
+            if (lidas % 64 == 0 && buf.size == 256) {
+                val janela = buf.toList()
                 val media = janela.map { it.second }.average().toFloat()
                 val sinal = FloatArray(256) { janela[it].second - media }
                 taxa = 255 / ((janela.last().first - janela.first().first) / 1e9)
@@ -117,12 +125,11 @@ private fun Vibrometro() {
                 val esp = espectro(sinal)
                 val pico = (2 until esp.size).maxByOrNull { esp[it] }!!
                 freq = if (esp[pico] > 0.02) pico * taxa / 256 else null
-                sismo.add(sinal.last())
-            } else if (buf.size >= 2) sismo.add(buf.last().second - buf.map { it.second }.average().toFloat())
+            }
         }
     }
     FtColuna {
-        FtPainel(titulo = "Frequência dominante") { OdLeitura(freq?.let { num(it, 1) } ?: "—", unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel(titulo = "Frequência dominante") { FtLeitura(freq?.let { num(it, 1) } ?: "—", unidade = "Hz", tamanho = OdTamanhoLeitura.Destaque) }
         FtGraficoAoVivo(listOf(sismo.linha("Vibração")), "Vibração em torno da média (m/s²)", minimo = -2f, maximo = 2f)
         FtInfos(null, listOf("Intensidade (RMS)" to "${num(rms, 3)} m/s²", "Taxa do sensor" to "${num(taxa, 0)} Hz", "Maior frequência medível" to "${num(taxa / 2, 0)} Hz"))
         FtNota("Apoie o celular na superfície que vibra (máquina de lavar, motor). O sensor só enxerga vibrações até metade da taxa de amostragem.")
@@ -148,7 +155,7 @@ private fun VelocidadeAcelerometro() {
         }
     }
     FtColuna {
-        FtPainel(titulo = "Velocidade") { OdLeitura(odFormatar((mod(v) * 3.6).toDouble(), 1), unidade = "km/h", tamanho = OdTamanhoLeitura.Destaque); OdLeitura(odFormatar(mod(v).toDouble(), 2), unidade = "m/s") }
+        FtPainel(titulo = "Velocidade") { FtLeitura(odFormatar((mod(v) * 3.6).toDouble(), 1), unidade = "km/h", tamanho = OdTamanhoLeitura.Destaque); FtLeitura(odFormatar(mod(v).toDouble(), 2), unidade = "m/s") }
         FtInfos(null, listOf("Máxima" to "${num(maxima * 3.6, 1)} km/h"))
         FtBotoes {
             OdBotao(if (medindo) "Parar" else "Iniciar", { medindo = !medindo }, Modifier.weight(1f), tipo = io.github.andrexagris.opendesign.OdTipoBotao.Primario)
@@ -167,7 +174,7 @@ private fun ContadorAndares() {
     val h = if (p != null && referencia != null) SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, p!![0]) - SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, referencia!!) else 0f
     val andar = alturaAndar.numero()?.takeIf { it > 0 }?.let { h / it }
     FtColuna {
-        FtPainel(titulo = "Andares desde o início") { OdLeitura(andar?.let { odFormatar(it, 1, io.github.andrexagris.opendesign.OdSinal.Sempre) } ?: "—", tamanho = OdTamanhoLeitura.Destaque) }
+        FtPainel(titulo = "Andares desde o início") { FtLeitura(andar?.let { odFormatar(it, 1, io.github.andrexagris.opendesign.OdSinal.Sempre) } ?: "—", tamanho = OdTamanhoLeitura.Destaque) }
         FtInfos(null, listOf("Desnível" to "${num(h, 1)} m", "Pressão" to p?.let { "${num(it[0], 2)} hPa" }))
         FtCampo(alturaAndar, { alturaAndar = it }, "Altura de um andar", numerico = true, sufixo = "m")
         OdBotao("Zerar aqui", { referencia = p?.get(0) }, Modifier.fillMaxWidth())

@@ -1,5 +1,6 @@
 package io.github.andrexagris.ferramentas.ui.ferramentas.calculadoras
 
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +29,6 @@ import io.github.andrexagris.ferramentas.ui.ferramentas.numero
 import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdBotaoIcone
 import io.github.andrexagris.opendesign.OdGrupoConfig
-import io.github.andrexagris.opendesign.OdLeitura
 import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
@@ -84,7 +84,7 @@ internal fun DiferencaDatas() {
         if (a == null || b == null) { FtNota("Digite a data inicial. Sem data final, a conta vai até hoje."); return@FtColuna }
         val d = Datas.diferenca(a, b)
         FtPainel(titulo = when { aniversario && a <= b -> "Idade"; a <= b -> "Tempo entre as datas"; else -> "Tempo entre as datas (a inicial é depois da final)" }) {
-            OdLeitura(Datas.texto(d.periodo), tamanho = OdTamanhoLeitura.Padrao)
+            FtLeitura(Datas.texto(d.periodo), tamanho = OdTamanhoLeitura.Padrao)
         }
         FtInfos(null, listOf(
             "Em meses" to Datas.plural(d.meses, "mês", "meses") + if (d.periodo.days > 0) " e " + Datas.plural(d.periodo.days, "dia", "dias") else "",
@@ -125,8 +125,8 @@ internal fun ContagemRegressiva() {
         val segundos = ChronoUnit.SECONDS.between(ini, fimT)
         val d = segundos / 86400; val h = segundos % 86400 / 3600; val m = segundos % 3600 / 60; val s = segundos % 60
         FtPainel(titulo = (nome.ifBlank { "Evento" }) + if (passou) ": já passou há" else ": faltam") {
-            OdLeitura(Datas.plural(d, "dia", "dias"), tamanho = OdTamanhoLeitura.Destaque)
-            OdLeitura("%02d:%02d:%02d".format(h, m, s), unidade = "horas, minutos e segundos")
+            FtLeitura(Datas.plural(d, "dia", "dias"), tamanho = OdTamanhoLeitura.Destaque)
+            FtLeitura("%02d:%02d:%02d".format(h, m, s), unidade = "horas, minutos e segundos")
         }
         FtInfos(null, listOf(
             "Dia" to "${Datas.escrever(data)} (${Datas.diaDaSemana(data)})",
