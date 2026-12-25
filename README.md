@@ -2,7 +2,7 @@
 
 Repositório do app **Ferramentas**, um app Android de código aberto.
 
-App Android nativo que reúne 138 ferramentas em 16 grupos: as que usam os sensores, rádios e APIs do próprio celular (bateria, internet, sinais, NFC, localização, medição, movimento, ambiente, som, câmera e aparelho) e as de uso diário (calculadoras, texto, estatística e utilidades). Tudo funciona só com o aparelho, sem acessórios e sem servidor próprio, e sem análise de uso nem rastreadores. A internet só é usada nas ferramentas que precisam dela, e isso aparece na tela de cada uma.
+App Android nativo que reúne 143 ferramentas em 17 grupos: as que usam os sensores, rádios e APIs do próprio celular (bateria, internet, sinais, NFC, localização, medição, movimento, ambiente, som, câmera e aparelho) e as de uso diário (PDF e arquivos, calculadoras, texto, estatística e utilidades). Tudo funciona só com o aparelho, sem acessórios e sem servidor próprio, e sem análise de uso nem rastreadores. A internet só é usada nas ferramentas que precisam dela, e isso aparece na tela de cada uma.
 
 Feito em Kotlin com Jetpack Compose, com o visual do [Open Design](https://github.com/AndrExAgris/OpenDesign), o design system do André. Aparelhos-alvo: Galaxy S20 FE (Android 13) e Galaxy A24 (Android 15+). Ferramentas que pedem hardware que o aparelho não tem aparecem em cinza, com o motivo.
 
@@ -21,7 +21,11 @@ O Ferramentas é software livre, sob a licença **GNU GPL 3.0** (arquivo [`LICEN
 
 Pelo [Obtainium](https://github.com/ImranR98/Obtainium): adicione o endereço deste repositório (`https://github.com/AndrExAgris/KitFerramentasMobile`) e ele instala e atualiza a partir das [Releases](../../releases). Ou baixe o `ferramentas-vX.Y.Z.apk` da release mais recente e instale direto.
 
-As notas de cada versão ficam em [`docs/versoes/`](docs/versoes/), com o que mudou e o que ainda está parcial.
+As notas de cada versão ficam em [`docs/versoes/`](docs/versoes/), com o que mudou e o que ainda está parcial. O que falta conferir e as ideias ficam em [`PENDENCIAS.md`](PENDENCIAS.md).
+
+## Backup
+
+Mais > Backup salva configurações, calibrações, favoritos e dados salvos num arquivo `.zip`, e restaura dele. Os mapas baixados não entram: dá para baixar de novo.
 
 ## Compilar
 

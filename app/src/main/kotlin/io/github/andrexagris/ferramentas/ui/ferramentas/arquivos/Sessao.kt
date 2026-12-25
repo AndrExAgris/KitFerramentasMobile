@@ -162,6 +162,21 @@ open class SessaoArquivos(app: Application) : AndroidViewModel(app) {
         } finally { if (!pronto) withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { saida.deleteRecursively() } }
     }
 
+    /** Arquivo de passagem com nome único: uma conta cancelada pode ainda estar escrevendo no dela. */
+    protected fun temporario() = File(pasta, "${UUID.randomUUID()}.tmp")
+
+    var salvando by mutableStateOf(false)
+        private set
+    /** Resultado de salvar, para a tela mostrar num toast: o texto e se deu erro. */
+    var avisoSalvar by mutableStateOf<Pair<String, Boolean>?>(null)
+
+    /** Aqui, e não na tela: girar o celular no meio não interrompe a gravação. */
+    fun salvar(acao: suspend () -> String) {
+        if (salvando) return
+        salvando = true
+        viewModelScope.launch { try { avisoSalvar = acao() to false } catch (x: FalhaArquivo) { avisoSalvar = x.message!! to true } finally { salvando = false } }
+    }
+
     fun cancelar() { tarefa?.cancel(); trabalho = null; andamento = null }
 
     override fun onCleared() {

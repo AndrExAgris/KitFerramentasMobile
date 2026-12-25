@@ -58,7 +58,6 @@ import io.github.andrexagris.opendesign.OdBotao
 import io.github.andrexagris.opendesign.OdEspacos
 import io.github.andrexagris.opendesign.OdFolhaInferior
 import io.github.andrexagris.opendesign.OdGrupoConfig
-import io.github.andrexagris.opendesign.OdIcones
 import io.github.andrexagris.opendesign.OdItemFolha
 import io.github.andrexagris.opendesign.OdLinhaInterruptor
 import io.github.andrexagris.opendesign.OdLinhaOpcao
@@ -112,12 +111,17 @@ internal class SessaoOrganizar(app: Application) : SessaoArquivos(app) {
             Resultado(listOf(novoArquivo(pasta, "$nome-$sufixo.pdf", MIME_PDF) { f ->
                 if (!livreto) pdf.montar(arquivos(), escolhidas(so), f, numeracao, passo)
                 else {
-                    val tmp = File(this.pasta, "livreto.tmp")
+                    val tmp = temporario()
                     try { pdf.montar(arquivos(), escolhidas(so), tmp, numeracao, passo); pdf.livreto(tmp, f, passo) } finally { tmp.delete() }
                 }
             }), if (livreto) "Livreto pronto" else "PDF pronto",
-                if (livreto) "Imprima frente e verso, em A4 deitado, virando pela borda curta (borda menor), sem redimensionar. Depois dobre o maço ao meio." else "${so.size} ${if (so.size == 1) "página" else "páginas"}.")
+                if (livreto) "Imprima frente e verso, em A4 deitado, virando pela borda menor, sem redimensionar. Depois dobre o maço ao meio." else "${so.size} ${if (so.size == 1) "página" else "páginas"}.")
         }
+    }
+
+    fun girarMarcadas() {
+        val quais = marcadas.toSet()
+        paginas.indices.forEach { i -> paginas[i].let { p -> if (p.id in quais) paginas[i] = p.copy(giro = (p.giro + 90) % 360) } }
     }
 
     /** Um PDF para cada parte; as partes contam pela ordem da grade, a partir de 1. */
@@ -148,8 +152,9 @@ private fun GradeDePaginas(s: SessaoOrganizar) {
     val adicionar = rememberEscolher(s, SO_PDF, varios = true)
     var folha by rememberSaveable { mutableStateOf<String?>(null) }
     val marcadas = s.marcadas.toSet()
-    fun girar() { s.paginas.indices.forEach { i -> if (s.paginas[i].id in marcadas) s.paginas[i] = s.paginas[i].let { it.copy(giro = (it.giro + 90) % 360) } } }
     fun remover() {
+        // Lê da sessão, não da cópia da tela: a referência a uma função local pode ficar com a marcação antiga.
+        val marcadas = s.marcadas.toSet()
         if (marcadas.size == s.paginas.size) { toasts.mostrar("O PDF precisa ficar com pelo menos uma página.", io.github.andrexagris.opendesign.OdTipoToast.Aviso); return }
         val antes = s.paginas.toList()
         s.paginas.removeAll { it.id in marcadas }; s.marcadas.clear()
@@ -185,9 +190,9 @@ private fun GradeDePaginas(s: SessaoOrganizar) {
         }
         Column(Modifier.fillMaxWidth().background(OdTema.cores.superficie).padding(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e3), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             if (marcadas.isNotEmpty()) FtBotoes {
-                OdBotao("Girar", ::girar, Modifier.weight(1f), icone = FtIcones.RotateClockwise2)
-                OdBotao("Remover", ::remover, Modifier.weight(1f), icone = OdIcones.Lixeira)
-                OdBotao("Só elas", { s.gerarPdf(null, false, s.paginas.filter { it.id in marcadas }) }, Modifier.weight(1f), icone = FtIcones.FileExport)
+                OdBotao("Girar", { s.girarMarcadas() }, Modifier.weight(1f))
+                OdBotao("Remover", { remover() }, Modifier.weight(1f))
+                OdBotao("Só estas", { s.gerarPdf(null, false, s.paginas.filter { it.id in s.marcadas }) }, Modifier.weight(1f))
             }
             FtBotoes {
                 OdBotao("Mais opções", { folha = "opcoes" }, Modifier.weight(1f), navega = true)
@@ -205,7 +210,7 @@ private fun GradeDePaginas(s: SessaoOrganizar) {
         "numerar" -> FolhaNumerar({ folha = null }) { n -> folha = null; s.gerarPdf(n, false) }
         "livreto" -> OdFolhaInferior({ folha = null }, titulo = "Montar livreto") {
             val n = s.paginas.size; val folhas = (n + 3) / 4
-            Column(Modifier.padding(horizontal = OdEspacos.e4).padding(bottom = OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+            Column(Modifier.padding(bottom = OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
                 FtNota("Põe duas páginas em cada lado da folha A4, já na ordem para dobrar: $n ${if (n == 1) "página vira" else "páginas viram"} $folhas ${if (folhas == 1) "folha" else "folhas"} frente e verso." +
                     if (n % 4 != 0) " Sobram ${4 - n % 4} em branco no fim." else "")
                 OdBotao("Gerar livreto", { folha = null; s.gerarPdf(null, true) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
@@ -250,7 +255,7 @@ private fun FolhaNumerar(aoFechar: () -> Unit, aoGerar: (Numeracao) -> Unit) {
     var total by rememberSaveable { mutableStateOf(false) }
     val n = inicio.toIntOrNull()?.takeIf { it in 0..99_999 }
     OdFolhaInferior(aoFechar, titulo = "Numerar páginas") {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = OdEspacos.e4).padding(bottom = OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
             OdGrupoConfig("Onde fica o número") { PosicaoNumero.entries.forEach { OdLinhaOpcao(it.rotulo, posicao == it, { posicao = it }) } }
             FtCampo(inicio, { inicio = it.filter(Char::isDigit).take(5) }, "Começar em", teclado = androidx.compose.ui.text.input.KeyboardType.Number, erro = if (n == null) "Digite um número." else null)
             OdGrupoConfig(null) { OdLinhaInterruptor("Mostrar o total", total, { total = it }, "Por exemplo, 2 / 10.") }
@@ -273,7 +278,7 @@ private fun FolhaSeparar(total: Int, aoFechar: () -> Unit, aoSeparar: (List<IntR
     val partes = leitura.getOrNull()
     val erro = leitura.exceptionOrNull()?.message
     OdFolhaInferior(aoFechar, titulo = "Separar em vários PDFs") {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = OdEspacos.e4).padding(bottom = OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
             OdSegmentado(listOf(false to "Partes iguais", true to "Escolher páginas"), porIntervalo, { porIntervalo = it })
             if (porIntervalo) FtCampo(intervalos, { intervalos = it }, "Páginas de cada PDF", erro = if (intervalos.isNotBlank()) erro else null, ajuda = "1-3, 4-6, 9 gera três arquivos")
             else FtCampo(cada, { cada = it.filter(Char::isDigit).take(4) }, "Páginas por arquivo", teclado = androidx.compose.ui.text.input.KeyboardType.Number, erro = erro)

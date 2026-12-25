@@ -113,7 +113,7 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.dnsjava)
     implementation(libs.tesseract)
-    implementation(libs.pdfbox) // texto de PDF no leitor rápido (Apache 2.0)
+    implementation(libs.pdfbox) // ferramentas de PDF e leitor rápido (Apache 2.0)
     implementation(libs.maplibre)
     implementation(libs.okhttp) // o MapLibre já usa; declarado para pôr o User-Agent do app nas requisições do mapa
 

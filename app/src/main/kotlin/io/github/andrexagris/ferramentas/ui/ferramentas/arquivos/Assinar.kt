@@ -191,8 +191,8 @@ private fun Posicionar(s: SessaoAssinar) {
                 OdBotao("Tirar", { s.colocadas.remove(e); s.escolhida = null }, Modifier.weight(1f), icone = OdIcones.Lixeira)
             }
         }
-        FtTituloSecao("Suas assinaturas")
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
+        if (s.salvas.isNotEmpty()) FtTituloSecao("Suas assinaturas")
+        if (s.salvas.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
             s.salvas.toList().forEachIndexed { i, f ->
                 val b = remember(f) { s.abrirSalva(f) }
                 Box(Modifier.size(width = 148.dp, height = 84.dp).clip(RoundedCornerShape(OdRaios.controle)).background(Color.White)

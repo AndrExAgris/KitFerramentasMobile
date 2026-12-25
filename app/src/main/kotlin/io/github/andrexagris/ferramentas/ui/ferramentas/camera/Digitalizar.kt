@@ -161,7 +161,7 @@ internal fun ScannerDocumentos() {
             FtErroArquivo(s)
             Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f)) { VistaCamera(Modifier.fillMaxSize(), controle = controle, comCaptura = true) }
             FtBotoes {
-                OdBotao("Fotografar página", { capturar(c, controle) { s.fotografada(it) } }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = FtIcones.Camera)
+                OdBotao("Fotografar", { capturar(c, controle) { s.fotografada(it) } }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, icone = FtIcones.Camera)
                 OdBotao("Usar uma foto", { galeria.launch(arrayOf("image/*")) }, Modifier.weight(1f), icone = FtIcones.Photo, navega = true)
             }
             if (s.entradas.isNotEmpty()) {

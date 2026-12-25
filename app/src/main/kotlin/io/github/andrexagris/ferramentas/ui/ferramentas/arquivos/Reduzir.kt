@@ -69,7 +69,7 @@ internal class SessaoReduzir(app: Application) : SessaoArquivos(app) {
     }
 
     fun comprimirImagens(qualidade: Int?) = comprimir("Comprimindo", entradas.filter { it.imagem }, if (qualidade == null) "Tente \"Reduzir qualidade\"." else "Tente uma qualidade menor ou redimensione.") { a, pasta, _ ->
-        val tmp = File(this.pasta, "imagem.tmp")
+        val tmp = temporario()
         try {
             val formato = if (qualidade == null) Imagens.comprimirSemPerda(a.file, tmp) else {
                 val b = Imagens.abrir(contexto, a.file)

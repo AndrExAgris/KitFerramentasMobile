@@ -69,6 +69,8 @@ class MainActivity : ComponentActivity() {
     private fun lerPedido(i: Intent?) {
         i?.getStringExtra(EXTRA_FERRAMENTA)?.let { ferramentaPedida = it }
         // PDF ou imagem mandados pelo Compartilhar de outro app.
+        // Reaberto pelos apps recentes, o Android repete o pedido antigo, já sem a permissão de leitura.
+        if (i != null && i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val uris = when (i?.action) {
             Intent.ACTION_SEND -> listOfNotNull(i.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java))
             Intent.ACTION_SEND_MULTIPLE -> i.getParcelableArrayListExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java).orEmpty().filterNotNull()

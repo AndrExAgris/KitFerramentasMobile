@@ -119,7 +119,7 @@ private val titulosCurtos: Map<String, String> = mapOf(
     "som.espectro" to "Espectro do som",
     "som.tom" to "Gerador de tom",
     "camera.leitor" to "Leitor de códigos",
-    "camera.documentos" to "Scanner de documentos",
+    "camera.documentos" to "Scanner em PDF",
     "camera.estroboscopio" to "Estroboscópio",
     "aparelho.hardware" to "Hardware",
     "aparelho.sensores" to "Sensores",

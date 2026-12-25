@@ -56,6 +56,7 @@ fun limparTemporarios(c: Context) {
     val limite = 24 * 3_600_000L
     // Só o que tem mais de uma hora: na abertura pelo Compartilhar, a cópia da vez pode já ter começado.
     pastaEntrada(c).listFiles().orEmpty().filter { agora - it.lastModified() > 3_600_000L }.forEach { it.deleteRecursively() }
+    File(c.cacheDir, "pdfbox").listFiles().orEmpty().filter { agora - it.lastModified() > 3_600_000L }.forEach { it.delete() }
     pastaSaida(c).listFiles().orEmpty().filter { agora - it.lastModified() > limite }.forEach { it.deleteRecursively() }
 }
 
@@ -123,16 +124,19 @@ object Recebidos {
 
     /** Copia já: a permissão de leitura acaba quando a Activity que recebeu o pedido some. */
     fun copiar(c: Context, uris: List<Uri>) {
+        copia?.cancel() // outro Compartilhar antes de terminar: vale o último
         compartilhado.value = Pacote(copiando = true)
-        CoroutineScope(Dispatchers.IO).launch {
+        copia = CoroutineScope(Dispatchers.IO).launch {
             val pasta = novaPastaDeTrabalho(c)
             val arquivos = ArrayList<Arquivo>(); val falhas = ArrayList<String>()
-            uris.take(MAX_ARQUIVOS).forEach { u -> try { arquivos += copiarParaOApp(c, u, pasta, listOf(MIME_PDF, "image/")) } catch (x: Exception) { falhas += (x as? FalhaArquivo)?.message ?: "Não deu para abrir um arquivo." } }
+            uris.take(MAX_ARQUIVOS).forEach { u -> try { arquivos += copiarParaOApp(c, u, pasta, listOf(MIME_PDF, "image/")) } catch (x: Exception) { coroutineContext.ensureActive(); falhas += (x as? FalhaArquivo)?.message ?: "Não deu para abrir um arquivo." } }
             if (uris.size > MAX_ARQUIVOS) falhas += "Só os primeiros $MAX_ARQUIVOS arquivos foram abertos."
+            coroutineContext.ensureActive()
             compartilhado.value = Pacote(arquivos, falhas = falhas.distinct())
         }
     }
 
+    private var copia: kotlinx.coroutines.Job? = null
     const val MAX_ARQUIVOS = 200
 
     /** Entrega e esvazia, se houver algo do tipo pedido. */

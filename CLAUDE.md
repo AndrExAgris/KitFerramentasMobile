@@ -1,8 +1,8 @@
 # KitFerramentasMobile
 
-Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/code/KitFerramentasMobile` (antes `ProjetoFerramentas`/`ProjetoFerramenta`). O app se chama **Ferramentas** (`io.github.andrexagris.ferramentas`).
+Repositório `AndrExAgris/KitFerramentasMobile`, pasta local `~/Projetos/KitFerramentasMobile` (antes `ProjetoFerramentas`/`ProjetoFerramenta`). O app se chama **Ferramentas** (`io.github.andrexagris.ferramentas`).
 
-App Android nativo (Kotlin + Jetpack Compose) com 138 ferramentas: as que usam sensores, rádios e APIs do celular e, desde a v0.5.0, calculadoras e ferramentas de texto. O catálogo (`catalogo/Catalogo.kt`) e os testes dele são a referência do que existe.
+App Android nativo (Kotlin + Jetpack Compose) com 143 ferramentas: as que usam sensores, rádios e APIs do celular, calculadoras, texto e, desde a v0.13.0, PDF e arquivos. O catálogo (`catalogo/Catalogo.kt`) e os testes dele são a referência do que existe.
 
 ## Antes de qualquer tarefa: versão do Open Design
 
@@ -34,7 +34,7 @@ O projeto usa o Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExA
 app/src/main/kotlin/io/github/andrexagris/ferramentas/
   MainActivity.kt              enableEdgeToEdge + OpenDesignTema; teclas físicas para as ferramentas
   FerramentasApp.kt            canais de notificação, lanterna, agenda a tarefa periódica se preciso
-  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (138), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
+  catalogo/                    Modelo (Grupo, Ferramenta, Requisito, Permissao), Catalogo (143), Disponibilidade (inclui checagens dinâmicas: corrente, ciclos, chip, L5, ADB)
   base/                        infraestrutura comum das ferramentas:
     Sensores.kt                  fluxoSensor/rememberSensor (sensores como Flow), Serie (com instante de cada ponto), MinMax, orientação
     Permissoes.kt                PortaPermissoes (explica antes de pedir), rememberComPermissao (opcionais)
@@ -45,9 +45,11 @@ app/src/main/kotlin/io/github/andrexagris/ferramentas/
     Mapa.kt, MapaOffline.kt      mapa: Paises (país pelo contorno, offline), busca no Nominatim, blocos por região, RegioesMapa (MapLibre offline)
     Camera.kt                    VistaCamera (CameraX: preview, análise, captura, Camera2 manual)
     Nfc.kt                       LeitorNfc (modo leitor enquanto a tela está aberta), hex
+    arquivos/                    Arquivos (copiar, salvar, Recebidos pelo Compartilhar), Pdf (PdfBox), PdfCompacto (reduzir), PaginasPdf (miniaturas, PdfRenderer), Imagens, Ocr
     Bateria.kt, Rede.kt, UsoDados.kt, Lanterna.kt, Codigos.kt (ZXing), Teclas.kt, Notificacoes.kt, Util.kt (CSV, compartilhar, formatos)
-  logica/                      código puro e testado (LogicaTest): Calculadora, Financas (juros, IR, IOF), Datas (feriados), Contas (estatística, formas, IMC, exercício, cozinha), Churrasco, Despesas (dividir), Textos (estilos, cifras, Morse), Afinacao (notas e instrumentos)
-  dados/Banco.kt               Room: Amostra (série temporal genérica; v1..v4 anuláveis, null = sem valor) e ItemSalvo (listas salvas); versão 2 (MIGRACAO_1_2)
+  logica/                      código puro e testado (LogicaTest): Calculadora, Financas (juros, IR, IOF), Datas (feriados), Contas (estatística, formas, IMC, exercício, cozinha), Churrasco, Textos (cifras, Morse), Afinacao (notas e instrumentos), Paginas (intervalos, livreto, numeração), ExtrairDados, DadosImagem, Numeros, Equacoes
+  dados/Banco.kt               Room: Amostra (série temporal genérica; v1..v4 anuláveis, null = sem valor), ItemSalvo (listas salvas) e as listas de tarefas; versão 3 (MIGRACAO_1_2, MIGRACAO_2_3)
+  dados/Tarefas.kt, Backup.kt  listas de tarefas (DAO); backup e restauração num .zip
   dados/PreferenciasApp.kt     DataStore: favoritos, recentes, filtro e ajustes por ferramenta (rememberAjusteFloat/Texto/Bool; rememberTextoSalvo para campos de texto)
   servicos/                    ServicoMedicao (standby, trajeto, log celular, teste de saúde), ServicoVelocidade, ServicoVpnDns,
                                Coleta.kt (MotorGps/MotorBateria/MotorWifi contados por dono, ServicoColeta), TesteSaude.kt,
@@ -59,6 +61,7 @@ app/src/main/kotlin/io/github/andrexagris/ferramentas/
   ui/ferramentas/Kit.kt        FtColuna, FtPainel, FtInfos, FtCampo, FtBotaoMedir, FtDeslizante, FtBarra, FtAvisoVolume, FtResultado (toque copia),
                                FtComoCalcula (folha "Como é a conta"), FtLinhaMarcar, FtTituloSecao, LocalToasts
   ui/componentes/Cartoes.kt    corGrupo, FtCartaoGrade, FtGrade2, FtAtalho (a grade de cartões de Início, grupos e favoritos)
+  ui/componentes/Arrastar.kt   FtGradeArrastavel (segurar e arrastar para mudar a ordem)
   ui/ferramentas/Graficos.kt   FtGraficoAoVivo, FtGraficoHistorico, FtGraficoBarras, GraficoBase (eixos, unidades, tempo)
   ui/ferramentas/<grupo>/      as telas das ferramentas de cada grupo
   ui/telas/                    Início, Grupo, Favoritos, Buscar, Ferramenta, Licenças
@@ -132,7 +135,7 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 
 ## Regras da v0.3.0
 
-- **Segundo plano:** GPS, bateria e Wi-Fi são "motores" contados por dono (`servicos/Coleta.kt`). Telas adquirem no `DisposableEffect` e liberam no fim; o app aberto adquire se "Medir com o app aberto" (`ChavesColeta.ABERTO`, padrão ligado) estiver ligado; com o app fechado, só o `ServicoColeta`, e só para as fontes ligadas dentro da ferramenta (`FtColetaFechado`). Com o app fechado nada coleta por padrão.
+- **Segundo plano:** GPS, bateria e Wi-Fi são "motores" contados por dono (`servicos/Coleta.kt`). Telas adquirem no `DisposableEffect` e liberam no fim; o app aberto adquire se "Medir com o app aberto" (`ChavesColeta.ABERTO`, desligado por padrão desde a v0.13.0) estiver ligado; com o app fechado, só o `ServicoColeta`, e só para as fontes ligadas dentro da ferramenta (`FtColetaFechado`). Com o app fechado nada coleta por padrão.
 - **Serviço em primeiro plano:** quem chama `startForegroundService` precisa ver `startForeground` logo, mesmo se o serviço for parar; e serviço de localização só começa com o app na frente.
 - **Teste de saúde da bateria:** contagem de carga na carga e no uso (método de apps abertos como o BattWatch e da literatura), combinada pela variação de nível; resistência interna por degrau só como comparação entre testes. Cálculo puro em `EstimativaSaude` (testado).
 - **Emulador:** o `adb` está em `~/Android/Sdk/platform-tools/adb` (fora do PATH). AVDs `ft33` e `ft35`; `emulator -avd ft35 -no-window -no-audio` roda sem tela.
@@ -163,7 +166,6 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 ## Regras da v0.6.0
 
 - **Investimentos:** ficam numa folha dentro de `calc.juros` (`PainelInvestimentos` em `Dinheiro.kt`); o id `calc.rendimento` saiu. Contas de resgate em `Financas.resgate`/`aliquotaIof`/`anualLiquida` (testadas). IPCA de 12 meses = série SGS 13522.
-- **Dividir despesas:** `logica/Despesas.kt` (centavos, saldos, simplificação gulosa, texto salvo no DataStore) e `calculadoras/Despesas.kt`.
 - **Escolher antes de mostrar campos:** telas com várias contas (ex.: Porcentagem) mostram a lista e depois só os campos da escolhida, no alto, para o teclado não cobrir.
 - **Som de referência:** `Sons.nota(freq)` (fundamental e harmônicos que decaem). Enquanto toca, o afinador ignora o microfone.
 - **Categorias:** Média, mediana e moda e Sorteador estão em Estatística (ids `calc.estatistica` e `utilidades.sorteador` mantidos).
@@ -211,3 +213,17 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **GPS:** distância só com `deslocou()` (`logica/Posicao.kt`); rumo entre pontos é pelo norte verdadeiro, então some a declinação à bússola. Trajetos em `files/trajetos/*.gpx` (`base/Trajetos.kt`).
 - **Tempo por app:** `usoDosApps` (eventos do sistema), nunca o agregado do `UsageStatsManager`.
 - **Servidor:** um Gradle por vez, contando as outras sessões. Dois juntos enchem a memória e o swap.
+
+## Regras da v0.13.0 (rodada de dezembro, 25/12/2026; diário em `PROGRESSO.md`, ideias em `PENDENCIAS.md`)
+
+- **PDF e arquivos** (`Grupo.Arquivos`): telas em `ui/ferramentas/arquivos/`, uma por ferramenta, sobre `FtTelaArquivos` e um ViewModel que herda de `SessaoArquivos` (entradas, trabalho com cancelar, senha, erro, resultado). O estado fica no ViewModel para girar a tela não perder nada.
+- **O original nunca muda:** todo arquivo é copiado para `cache/arquivos` ao entrar, o resultado sai em `cache/exportar` e a pessoa salva pelo seletor do Android. Sem permissão de armazenamento. Se não der para diminuir, não gera arquivo.
+- **Arquivo de fora não é confiável:** o tipo vem do conteúdo (`tipoPeloConteudo`), e endereços do próprio app ou `file:` são recusados.
+- **Memória com PDF grande:** o PdfBox trabalha com arquivo temporário, as imagens são reduzidas uma por vez e as miniaturas vêm do `PdfRenderer`. `PdfTest` tem um documento de quase 100 MB.
+- **Função local e estado do Compose:** não passe `::funcaoLocal` que leia uma cópia da tela (`val marcadas = …`): a referência pode ficar com o valor antigo. Leia da sessão, dentro da função.
+- **Banco versão 3:** listas de tarefas. Mudança de banco precisa de migração com teste a partir de todas as versões antigas (`MigracaoTest`).
+- **Backup** (`dados/Backup.kt`): dado novo que a pessoa não quer perder entra no backup e no `BackupTest`. O campo `formato` só sobe se o arquivo novo não puder mais ser lido como o antigo; campo que falta vale como vazio. Antes de restaurar, guarda os dados atuais para desfazer.
+- **Lembretes:** `servicos/Lembretes.kt` (alarme do sistema, refeito ao ligar o celular e ao restaurar o backup).
+- **Também em outro grupo:** `tambemEm` em `Catalogo.kt` mostra uma ferramenta em dois grupos com o mesmo id (o scanner).
+- **Capturas com conteúdo:** `id@pdf`, `id@foto`, `id@fotos` e `id@protegido` entregam um arquivo de exemplo, e `>Texto` toca no que tem aquele texto ou descrição. Ex.: `-Pcapturas='arquivos.organizar@pdf>Página 2>Girar'`.
+- **Saíram:** Dividir despesas, Velocidade por acelerômetro, Inverter texto e Letras estilizadas.

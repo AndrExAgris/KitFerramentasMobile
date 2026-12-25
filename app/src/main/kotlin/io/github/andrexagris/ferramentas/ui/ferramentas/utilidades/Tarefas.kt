@@ -74,6 +74,7 @@ import io.github.andrexagris.opendesign.OdRaios
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.odClicavel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -111,7 +112,9 @@ internal fun ListaDeTarefas() {
     var aberta by rememberSaveable { mutableStateOf<Long?>(null) }
     val todas = listas ?: return
     val lista = todas.firstOrNull { it.id == aberta }
-    if (lista != null) { BackHandler { aberta = null }; UmaLista(lista) { aberta = null } } else Listas(todas) { aberta = it }
+    // Daqui, e não de dentro da lista: o Desfazer do aviso continua valendo depois de voltar às listas.
+    val escopo = rememberCoroutineScope()
+    if (lista != null) { BackHandler { aberta = null }; UmaLista(lista, escopo) { aberta = null } } else Listas(todas) { aberta = it }
 }
 
 @Composable
@@ -160,9 +163,8 @@ private fun DialogoNome(titulo: String, inicial: String, confirmar: String, aoFe
 }
 
 @Composable
-private fun UmaLista(lista: ResumoLista, aoSair: () -> Unit) {
+private fun UmaLista(lista: ResumoLista, escopo: CoroutineScope, aoSair: () -> Unit) {
     val c = LocalContext.current
-    val escopo = rememberCoroutineScope()
     val toasts = LocalToasts.current
     val tarefas by remember(lista.id) { dao(c).observar(lista.id) }.collectAsState(null)
     var texto by rememberSaveable(lista.id) { mutableStateOf("") }
@@ -232,7 +234,7 @@ private fun UmaLista(lista: ResumoLista, aoSair: () -> Unit) {
     }
     when (dialogo) {
         "nome" -> DialogoNome("Nome da lista", lista.nome, "Salvar", { dialogo = null }) { n -> dialogo = null; escopo.launch { dao(c).renomearLista(lista.id, n) } }
-        "apagar" -> OdDialogo("Apagar \"${lista.nome}\"?", if (lista.total == 0) "A lista está vazia." else "Os ${lista.total} itens e os lembretes dela também saem. Não dá para desfazer.", "Apagar", {
+        "apagar" -> OdDialogo("Apagar \"${lista.nome}\"?", if (lista.total == 0) "A lista está vazia." else "${if (lista.total == 1) "O item" else "Os ${lista.total} itens"} e os lembretes dela também saem. Não dá para desfazer.", "Apagar", {
             dialogo = null
             escopo.launch { dao(c).comLembreteDaLista(lista.id).forEach { Lembretes.cancelar(c, it.id) }; dao(c).apagarLista(lista.id); aoSair() }
         }, { dialogo = null }, destrutivo = true)
@@ -275,7 +277,7 @@ private fun EditarTarefa(t: Tarefa, aoFechar: () -> Unit, aoApagar: () -> Unit, 
     val mudou = quando != t.lembrete
     val passado = lembrar && mudou && quando != null && quando <= System.currentTimeMillis()
     OdFolhaInferior(aoFechar, titulo = "Editar item") {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = OdEspacos.e4).padding(bottom = OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
             FtCampo(texto, { texto = it.take(500) }, "Item")
             OdGrupoConfig(null) { OdLinhaInterruptor("Lembrete", lembrar, { v -> lembrar = v; if (v) comNotificacao { } }, "Uma notificação na hora marcada, mesmo com o app fechado.", FtIcones.Bell) }
             if (lembrar) {

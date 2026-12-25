@@ -190,6 +190,12 @@ object Backup {
         val ajustes = androidx.datastore.preferences.core.mutablePreferencesOf()
         j.optJSONObject("ajustes")?.let { o -> o.keys().forEach { k -> if (!passageira(k)) o.optJSONObject(k)?.let { por(ajustes, k, it) } } }
 
+        // Só acrescenta: se faltar espaço, para aqui, com os dados atuais inteiros.
+        b.arquivos.forEach { (nome, f) ->
+            val destino = File(c.filesDir, nome).apply { parentFile?.mkdirs() }
+            if (!destino.exists()) f.copyTo(destino)
+        }
+
         val banco = BancoDados.de(c)
         banco.tarefas().comLembrete().forEach { io.github.andrexagris.ferramentas.servicos.Lembretes.cancelar(c, it.id) }
         banco.withTransaction {
@@ -203,10 +209,6 @@ object Backup {
         }
         j.optJSONObject("preferencias")?.let { o ->
             prefsAntigas().forEach { nome -> o.optJSONObject(nome)?.let { v -> c.getSharedPreferences(nome, Context.MODE_PRIVATE).edit().clear().also { e -> v.keys().forEach { k -> v.optJSONObject(k)?.let { por(e, k, it) } } }.commit() } }
-        }
-        b.arquivos.forEach { (nome, f) ->
-            val destino = File(c.filesDir, nome).apply { parentFile?.mkdirs() }
-            if (!destino.exists()) f.copyTo(destino)
         }
         File(c.cacheDir, "restaurar").deleteRecursively()
     }

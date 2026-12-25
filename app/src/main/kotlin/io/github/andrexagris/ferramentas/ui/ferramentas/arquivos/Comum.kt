@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,7 +39,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.andrexagris.ferramentas.base.ManterTelaLigada
 import io.github.andrexagris.ferramentas.base.arquivos.Arquivo
-import io.github.andrexagris.ferramentas.base.arquivos.FalhaArquivo
 import io.github.andrexagris.ferramentas.base.arquivos.Imagens
 import io.github.andrexagris.ferramentas.base.arquivos.MIME_PDF
 import io.github.andrexagris.ferramentas.base.arquivos.Recebidos
@@ -72,7 +70,6 @@ import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
 import io.github.andrexagris.opendesign.OdTipoToast
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal val SO_PDF = listOf(MIME_PDF)
@@ -106,6 +103,7 @@ internal fun FtTelaArquivos(
     antes: (@Composable () -> Unit)? = null,
     /** Para a ferramenta que também trabalha com texto compartilhado. */
     aoReceberTexto: ((String) -> Unit)? = null,
+    nota: String = "O arquivo original não muda: o resultado é sempre um arquivo novo. Tudo é feito no aparelho, sem internet.",
     conteudo: @Composable () -> Unit,
 ) {
     val abrir = rememberEscolher(sessao, aceita, varios)
@@ -121,7 +119,7 @@ internal fun FtTelaArquivos(
             FtErroArquivo(sessao)
             FtAviso(icone, titulo, texto)
             OdBotao(escolher, abrir, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = FtIcones.FolderOpen, navega = true)
-            FtNota("O arquivo original não muda: o resultado é sempre um arquivo novo. Tudo é feito no aparelho, sem internet.")
+            FtNota(nota)
         }
         else -> conteudo()
     }
@@ -189,20 +187,14 @@ internal fun CampoSenha(valor: String, aoMudar: (String) -> Unit, rotulo: String
 internal fun FtResultadoArquivos(sessao: SessaoArquivos, r: Resultado) {
     val c = LocalContext.current
     val toasts = LocalToasts.current
-    val escopo = rememberCoroutineScope()
+    val app = c.applicationContext
     var continuar by remember { mutableStateOf(false) }
-    var salvando by remember { mutableStateOf(false) }
-    fun salvar(acao: suspend () -> String) {
-        salvando = true
-        escopo.launch {
-            try { toasts.mostrar(acao()) } catch (x: FalhaArquivo) { toasts.mostrar(x.message!!, OdTipoToast.Erro) } finally { salvando = false }
-        }
-    }
+    LaunchedEffect(sessao.avisoSalvar) { sessao.avisoSalvar?.let { (t, erro) -> toasts.mostrar(t, if (erro) OdTipoToast.Erro else OdTipoToast.Sucesso); sessao.avisoSalvar = null } }
     val salvarUm = rememberLauncherForActivityResult(SalvarComo()) { u ->
-        if (u != null) salvar { gravarEm(c, u) { s -> r.arquivos[0].file.inputStream().use { it.copyTo(s) } }; "Arquivo salvo." }
+        if (u != null) sessao.salvar { gravarEm(app, u) { s -> r.arquivos[0].file.inputStream().use { it.copyTo(s) } }; "Arquivo salvo." }
     }
     val salvarVarios = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u ->
-        if (u != null) salvar { "${salvarNaPasta(c, u, r.arquivos)} arquivos salvos." }
+        if (u != null) sessao.salvar { "${salvarNaPasta(app, u, r.arquivos)} arquivos salvos." }
     }
     FtColuna {
         FtPainel(titulo = r.titulo) {
@@ -217,7 +209,7 @@ internal fun FtResultadoArquivos(sessao: SessaoArquivos, r: Resultado) {
         if (r.nota != null) FtNota(r.nota)
         OdBotao(if (r.arquivos.size == 1) "Salvar" else "Salvar numa pasta", {
             if (r.arquivos.size == 1) salvarUm.launch(r.arquivos[0].mime to r.arquivos[0].nome) else salvarVarios.launch(null)
-        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = FtIcones.DeviceFloppy, carregando = salvando, navega = true)
+        }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = FtIcones.DeviceFloppy, carregando = sessao.salvando, navega = true)
         FtBotoes {
             OdBotao("Compartilhar", { compartilharArquivos(c, r.arquivos) }, Modifier.weight(1f), icone = FtIcones.Share, navega = true)
             OdBotao("Voltar às opções", { sessao.resultado = null }, Modifier.weight(1f))

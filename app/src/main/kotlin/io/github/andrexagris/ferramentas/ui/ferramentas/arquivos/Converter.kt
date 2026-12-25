@@ -133,7 +133,7 @@ private fun OpcoesConverter(s: SessaoConverter) {
         s.entradas, { it.file.name }, GridCells.Adaptive(104.dp), { de, para -> s.entradas.mover(de, para) }, {}, Modifier.fillMaxSize(),
         margem = PaddingValues(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e4),
         antes = {
-            linhaInteira("topo") {
+            if (s.erro != null || nImagens > 1) linhaInteira("topo") {
                 Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
                     FtErroArquivo(s)
                     if (nImagens > 1) FtNota("A ordem da lista é a ordem das páginas. Toque e segure para arrastar.")
@@ -182,7 +182,7 @@ private fun CartaoArquivo(a: Arquivo, numero: Int, aoTirar: () -> Unit) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
             val img = b
             if (img != null) Image(img.asImageBitmap(), null, Modifier.fillMaxSize())
-            else Icon(if (a.pdf) FtIcones.FileTypePdf else FtIcones.Photo, null, Modifier.size(40.dp), tint = c.texto2)
+            else Icon(if (a.pdf) FtIcones.FileTypePdf else FtIcones.Photo, null, Modifier.align(Alignment.BottomCenter).padding(bottom = OdEspacos.e2).size(40.dp), tint = c.texto2)
             Box(Modifier.align(Alignment.TopEnd).background(c.superficie.copy(alpha = 0.8f), RoundedCornerShape(OdRaios.controle))) { OdBotaoIcone(OdIcones.Fechar, "Tirar ${a.nome}", aoTirar) }
         }
         Text("$numero. ${a.nome}", style = OdTema.tipografia.uiPequeno, color = c.texto, maxLines = 1, overflow = TextOverflow.Ellipsis)

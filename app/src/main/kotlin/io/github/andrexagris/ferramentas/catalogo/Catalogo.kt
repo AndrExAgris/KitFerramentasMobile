@@ -178,7 +178,7 @@ object Catalogo {
             f("camera.cores", "Seletor de cores", "Pela câmera ou por cima de qualquer app: HEX, RGB e nome da cor", "Imagem", FtIcones.ColorPicker, OsDois,
                 "CameraX; MediaProjection + sobreposição no modo tela", "O modo tela pede para mostrar sobre outros apps e para capturar a tela", cam, permCam)
             f("camera.lupa", "Lupa", "Aumenta letras e objetos pequenos, com luz", "Imagem", FtIcones.ZoomIn, OsDois, "CameraX", requisitos = cam, permissoes = permCam)
-            f("camera.documentos", "Scanner de documentos (PDF)", "Fotografa, endireita a folha e gera o PDF", "Documentos", FtIcones.FileTypePdf, OsDois, "OpenCV", requisitos = cam, permissoes = permCam)
+            f("camera.documentos", "Scanner de documentos (PDF)", "Fotografa, endireita a folha e gera o PDF", "Documentos", FtIcones.FileTypePdf, OsDois, "CameraX", requisitos = cam, permissoes = permCam)
             f("camera.ocr", "OCR", "Reconhecer texto em fotos", "Documentos", FtIcones.TextRecognition, OsDois, "Tesseract", requisitos = cam, permissoes = permCam)
             f("camera.estroboscopio", "Estroboscópio e tacômetro", "Luz piscando para medir rotação", "Flash", FtIcones.Bolt, OsDoisLimitado, "CameraManager.setTorchMode", requisitos = listOf(Req.Flash))
         }
@@ -208,15 +208,15 @@ object Catalogo {
         }
 
         grupo(Grupo.Arquivos) {
-            f("arquivos.organizar", "Organizar PDF", "Juntar, separar, remover, girar, reordenar e numerar páginas, ou montar um livreto", "PDF", FtIcones.Files, OsDois, "PdfBox-Android e PdfRenderer",
+            f("arquivos.organizar", "Organizar PDF", "Juntar, separar, girar, reordenar, numerar e montar livreto", "PDF", FtIcones.Files, OsDois, "PdfBox-Android e PdfRenderer",
                 "O arquivo original não muda: sai sempre um PDF novo")
             f("arquivos.assinar", "Assinar PDF", "Desenhe a assinatura com o dedo e ponha na página", "PDF", FtIcones.Signature, OsDois, "PdfBox-Android e PdfRenderer",
                 "É o desenho da assinatura, não um certificado digital")
-            f("arquivos.converter", "Converter arquivos", "Imagens em PDF, páginas de PDF em imagem, e imagem entre JPG, PNG e WebP", "Converter e reduzir", FtIcones.FileExport, OsDois, "PdfBox-Android, PdfRenderer e ImageDecoder")
-            f("arquivos.reduzir", "Reduzir arquivos", "Comprimir PDF e imagem, redimensionar imagem e mudar o tamanho da página", "Converter e reduzir", FtIcones.FileZip, OsDois, "PdfBox-Android e ImageDecoder",
+            f("arquivos.converter", "Converter arquivos", "Imagem em PDF, PDF em imagem e JPG, PNG e WebP entre si", "Converter e reduzir", FtIcones.FileExport, OsDois, "PdfBox-Android, PdfRenderer e ImageDecoder")
+            f("arquivos.reduzir", "Reduzir arquivos", "Comprimir PDF e imagem, mudar o tamanho da imagem ou da página", "Converter e reduzir", FtIcones.FileZip, OsDois, "PdfBox-Android e ImageDecoder",
                 "Mostra o tamanho antes e depois; se não der para diminuir, avisa e não gera arquivo")
             f("arquivos.proteger", "Proteger arquivos", "Pôr ou tirar a senha de um PDF e apagar os dados escondidos de uma foto", "Proteger e extrair", FtIcones.FileLock, OsDois, "PdfBox-Android (AES de 256 bits)")
-            f("arquivos.extrair", "Extrair dados", "Acha telefones, e-mails, datas, links, valores, CPF e CNPJ num PDF, imagem ou texto", "Proteger e extrair", FtIcones.FileSearch, OsDois, "PdfBox-Android, Tesseract e expressões regulares",
+            f("arquivos.extrair", "Extrair dados", "Telefones, e-mails, datas, valores, CPF e CNPJ de PDF, imagem ou texto", "Proteger e extrair", FtIcones.FileSearch, OsDois, "PdfBox-Android, Tesseract e expressões regulares",
                 "Documento escaneado passa pelo OCR antes")
         }
 

@@ -84,6 +84,7 @@ internal fun ExtrairDadosTela() {
     FtTelaArquivos(
         s, PDF_E_IMAGEM, varios = false, FtIcones.FileSearch, "Extrair dados",
         "Encontra telefones, e-mails, datas, links, valores, CPF e CNPJ num PDF, numa imagem ou num texto. Se for escaneado, lê a imagem primeiro.", "Escolher PDF ou imagem",
+        nota = "Tudo é lido no aparelho, sem internet. O arquivo original não muda.",
         aoReceberTexto = { s.texto = it; s.doTexto() },
         antes = {
             FtCampo(s.texto, { s.texto = it }, "Cole um texto", linhas = 3)

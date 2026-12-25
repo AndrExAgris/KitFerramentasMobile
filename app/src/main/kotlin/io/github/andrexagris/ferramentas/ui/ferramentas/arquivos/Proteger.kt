@@ -53,7 +53,7 @@ internal class SessaoProteger(app: Application) : SessaoArquivos(app) {
             var convertidas = 0
             val saida = fotos.mapIndexed { i, a ->
                 passo(i, fotos.size)
-                val tmp = File(this.pasta, "foto.tmp")
+                val tmp = temporario()
                 try {
                     val f = Imagens.limpar(contexto, a.file, tmp)
                     if (FormatoImagem.de(a.mime) == null) convertidas++

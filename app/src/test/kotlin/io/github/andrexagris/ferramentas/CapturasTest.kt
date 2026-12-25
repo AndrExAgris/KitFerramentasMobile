@@ -30,6 +30,8 @@ import org.robolectric.shadows.ShadowSensor
 import java.io.File
 import java.time.Duration
 
+import kotlinx.coroutines.flow.first
+
 /**
  * Capturas de tela das ferramentas sem emulador (Robolectric + Roborazzi), com bateria, sensores e permissões simulados.
  * Só roda quando pedida; no build comum é pulada:
@@ -83,22 +85,40 @@ class CapturasTest {
         return (campo.get(g.getMethod("getInstance").invoke(null)) as List<android.view.View>).toList()
     }
 
-    private fun tocar(texto: String) {
+    private fun tocar(texto: String, tentativas: Int = 6) {
         fun raizes(v: android.view.View): List<androidx.compose.ui.node.RootForTest> =
             if (v is androidx.compose.ui.node.RootForTest) listOf(v) else if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { raizes(v.getChildAt(it)) } else emptyList()
         fun nos(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = n.children.flatMap(::nos) + n
+        fun ditos(n: androidx.compose.ui.semantics.SemanticsNode) = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }.orEmpty().map { it.text } +
+            n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }.orEmpty()
         val todos = janelas().reversed().flatMap { raizes(it) }.flatMap { nos(it.semanticsOwner.rootSemanticsNode) }
         val no = todos.firstOrNull { n ->
-            val ditos = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }.orEmpty().map { it.text } +
-                n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }.orEmpty()
-            texto in ditos && n.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        } ?: error("Nada para tocar com \"$texto\"")
+            texto in ditos(n) && n.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        } ?: if (tentativas > 0) { andar(); return tocar(texto, tentativas - 1) } else error("Nada para tocar com \"$texto\". Há: ${todos.flatMap { ditos(it) }}")
         no.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke()
         andar()
     }
 
+    /** Favoritos, listas e assinatura, para as telas não saírem vazias. */
+    private suspend fun dadosDeExemplo(alvo: String) {
+        val prefs = io.github.andrexagris.ferramentas.dados.PreferenciasApp(app)
+        if (alvo in setOf("favoritos", "inicio") && prefs.favoritos.first().isEmpty()) listOf("calc.numero", "arquivos.organizar", "bateria.painel", "utilidades.tarefas", "localizacao.bussola").forEach { prefs.alternarFavorito(it) }
+        val dao = io.github.andrexagris.ferramentas.dados.BancoDados.de(app).tarefas()
+        if (alvo == "utilidades.tarefas" && dao.listas().isEmpty()) {
+            val l = dao.criarLista("Compras da semana"); dao.criarLista("Casa")
+            listOf("Arroz", "Café", "Detergente para a louça e sabão em pó, da marca que estiver mais barata", "Pão").forEach { dao.adicionar(l, it) }
+            dao.adicionar(l, "Buscar encomenda", System.currentTimeMillis() + 5_400_000)
+            dao.marcar(dao.todas()[1].id, true)
+        }
+        if (alvo == "arquivos.assinar" && io.github.andrexagris.ferramentas.base.Assinaturas.listar(app).isEmpty()) {
+            val traco = (0..60).flatMap { i -> listOf(40f + i * 8f, 150f + 60f * Math.sin(i / 4.0).toFloat() + i * 0.6f) }
+            io.github.andrexagris.ferramentas.base.Assinaturas.salvar(app, io.github.andrexagris.ferramentas.base.Assinaturas.desenhar(listOf(traco, listOf(60f, 260f, 520f, 250f)), 600f)!!)
+        }
+    }
+
     private fun exemplos(tipo: String): List<io.github.andrexagris.ferramentas.base.arquivos.Arquivo> {
         val p = File(app.cacheDir, "exemplos").apply { mkdirs() }
+        com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(app)
         fun pdf(nome: String) = File(p, nome).also { pdfDeTeste(it, (1..7).map { n -> "Contrato, folha $n. CPF 529.982.247-25" }) }
         fun foto(nome: String, k: Int) = File(p, nome).also { f ->
             val b = android.graphics.Bitmap.createBitmap(1200, 900, android.graphics.Bitmap.Config.ARGB_8888)
@@ -121,6 +141,7 @@ class CapturasTest {
         val pacote = tipo?.let { io.github.andrexagris.ferramentas.base.arquivos.Recebidos.Pacote(exemplos(it)) }
         io.github.andrexagris.ferramentas.base.arquivos.Recebidos.pacote.value = pacote
         io.github.andrexagris.ferramentas.base.arquivos.Recebidos.compartilhado.value = pacote
+        kotlinx.coroutines.runBlocking { dadosDeExemplo(alvo) }
         val controle = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         try {
             controle.get().setContent {
