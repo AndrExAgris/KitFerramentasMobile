@@ -6,7 +6,7 @@ import android.hardware.Sensor
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 
-/** Os 16 grupos da tela Início, com as seções de cada um e um resumo curto para o cartão. */
+/** Os 17 grupos da tela Início, com as seções de cada um e um resumo curto para o cartão. */
 enum class Grupo(val id: String, val nome: String, val secoes: List<String>, val descricao: String) {
     Bateria("bateria", "Bateria", listOf("Ao vivo", "Saúde", "Testes", "Histórico"), "Nível, saúde e testes"),
     Internet("internet", "Internet", listOf("Uso de dados", "Wi-Fi", "Diagnóstico"), "Uso de dados, Wi-Fi e diagnóstico"),
@@ -20,10 +20,11 @@ enum class Grupo(val id: String, val nome: String, val secoes: List<String>, val
     Camera("camera", "Câmera", listOf("Códigos", "Imagem", "Documentos", "Flash"), "Códigos, cores e OCR"),
     Saude("saude", "Saúde", listOf("Atividade", "Contas"), "Passos, IMC e calorias de exercício"),
     Aparelho("aparelho", "Aparelho", listOf("Informações", "Desempenho", "Uso e armazenamento", "Privacidade"), "Hardware, apps e privacidade"),
-    Calculadoras("calculadoras", "Calculadoras", listOf("Contas", "Datas", "Dinheiro", "Conversões"), "Contas, datas, juros e bases"),
-    Texto("texto", "Texto", listOf("Estilo", "Cifras e códigos", "Ler e analisar", "Leitura na tela"), "Letras, cifras, leitor rápido e voz"),
+    Arquivos("arquivos", "PDF e arquivos", listOf("PDF", "Converter e reduzir", "Proteger e extrair", "Digitalizar"), "Juntar, assinar, converter e reduzir"),
+    Calculadoras("calculadoras", "Calculadoras", listOf("Contas", "Datas", "Dinheiro", "Conversões"), "Contas, equações, datas e juros"),
+    Texto("texto", "Texto", listOf("Símbolos", "Cifras e códigos", "Ler e analisar", "Leitura na tela"), "Símbolos, cifras, leitor rápido e voz"),
     Estatistica("estatistica", "Estatística", listOf("Probabilidade", "Sorteio", "Números"), "Dados, cartas, sorteio e média"),
-    Utilidades("utilidades", "Utilidades", listOf("Tempo e contagem", "Na tela", "Anotações", "Conversões", "Cozinha e festa", "Ferramentas"), "Cronômetro, conversor e churrasco");
+    Utilidades("utilidades", "Utilidades", listOf("Tempo e contagem", "Na tela", "Anotações", "Conversões", "Cozinha e festa", "Ferramentas"), "Cronômetro, tarefas e conversor");
 
     companion object {
         fun deId(id: String?): Grupo? = entries.firstOrNull { it.id == id }

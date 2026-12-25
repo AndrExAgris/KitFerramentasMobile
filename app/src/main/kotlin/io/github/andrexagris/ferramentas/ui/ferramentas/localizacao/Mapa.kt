@@ -117,6 +117,7 @@ import org.maplibre.geojson.Polygon
 private sealed interface PedidoCamera {
     data class Ponto(val p: io.github.andrexagris.ferramentas.base.Ponto, val zoom: Double?) : PedidoCamera
     data class Area(val centro: io.github.andrexagris.ferramentas.base.Ponto, val raioKm: Double) : PedidoCamera
+    data class Caminho(val pontos: List<io.github.andrexagris.ferramentas.base.Ponto>) : PedidoCamera
 }
 
 /** Cores do tema em texto, para o MapLibre. */
@@ -133,6 +134,9 @@ private enum class Folha { Coordenadas, Baixar, Baixadas }
 
 /** Chave do ponto marcado (outras ferramentas, como Coordenadas, gravam aqui e abrem o mapa). */
 const val CHAVE_ALVO_MAPA = "localizacao.mapa.alvo"
+
+/** Hora de início do trajeto gravado que o mapa mostra; vazio para nenhum. A tela do trajeto grava aqui e abre o mapa. */
+const val CHAVE_TRAJETO_MAPA = "localizacao.mapa.trajeto"
 
 @Composable
 fun MapaOffline() {
@@ -152,8 +156,20 @@ fun MapaOffline() {
     val paisEu by produceState<String?>(null, eu?.lat?.let { num(it, 2) }, eu?.lon?.let { num(it, 2) }) { value = eu?.let { withContext(Dispatchers.Default) { Paises.em(c, it) } } }
     val paisAlvo by produceState<String?>(null, alvo) { value = alvo?.let { withContext(Dispatchers.Default) { Paises.em(c, it) } } }
     var detalhado by remember { mutableStateOf(false) }
+    var trajetoTexto by rememberAjusteTexto(CHAVE_TRAJETO_MAPA, "")
+    val inicioTrajeto = trajetoTexto.toLongOrNull()
+    val gravando by io.github.andrexagris.ferramentas.servicos.ServicoMedicao.estadoAtual.collectAsState()
+    val aoVivo = (gravando as? io.github.andrexagris.ferramentas.servicos.TarefaMedicao.Trajeto)?.takeIf { it.inicio == inicioTrajeto }
+    val trajeto by produceState<io.github.andrexagris.ferramentas.base.TrajetoSalvo?>(null, inicioTrajeto) {
+        value = inicioTrajeto?.let { i -> withContext(Dispatchers.IO) { io.github.andrexagris.ferramentas.base.Trajetos.listar(c).firstOrNull { it.inicio == i } } }
+    }
+    val gravado by produceState(emptyList<Ponto>(), trajeto) { value = trajeto?.let { t -> withContext(Dispatchers.IO) { io.github.andrexagris.ferramentas.base.Trajetos.pontos(t.arquivo) } } ?: emptyList() }
+    val caminho = if (aoVivo != null && aoVivo.pontos.size >= gravado.size) remember(aoVivo.pontos) { aoVivo.pontos.map { Ponto(it.lat, it.lon) } } else gravado
+    // Enquadra uma vez, quando os pontos chegam; gravando, a câmera não fica pulando a cada ponto novo.
+    val temCaminho = caminho.size > 1
+    LaunchedEffect(inicioTrajeto, temCaminho) { if (temCaminho) pedidos.tryEmit(PedidoCamera.Caminho(caminho)) }
     // Abriu com um ponto marcado (vindo de outra ferramenta): vai até ele.
-    LaunchedEffect(Unit) { alvo?.let { pedidos.tryEmit(PedidoCamera.Ponto(it, 6.0)) } }
+    LaunchedEffect(Unit) { if (trajetoTexto.isEmpty()) alvo?.let { pedidos.tryEmit(PedidoCamera.Ponto(it, 6.0)) } }
     val cor = OdTema.cores
     // Mar azulado (família "info" do tema) e terra na superfície elevada: contraste nos temas claro e escuro.
     val cores = CoresMapa(cor.info.fundo.hex(), cor.superficieElevada.hex(), cor.texto2.hex(), cor.primaria.cor.hex(), cor.secundaria.cor.hex(), cor.primaria.cor.hex(), cor.texto.hex())
@@ -161,7 +177,7 @@ fun MapaOffline() {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             VistaMapa(
-                Modifier.fillMaxSize(), cores, eu, alvo, area, pedidos,
+                Modifier.fillMaxSize(), cores, eu, alvo, area, caminho, pedidos,
                 aoSegurar = { p -> alvoTexto = "${p.lat}, ${p.lon}"; toasts.mostrar("Ponto marcado.") },
                 aoMover = { centroMapa = it },
                 aoMudarEstilo = { detalhado = it },
@@ -172,6 +188,8 @@ fun MapaOffline() {
                 alvo = alvo, paisAlvo = paisAlvo, detalhado = detalhado,
                 aoCopiar = { alvo?.let { copiarTexto(c, "${it.lat}, ${it.lon}"); toasts.mostrar("Coordenadas copiadas.") } },
                 aoLimpar = { alvoTexto = "" },
+                trajeto = if (caminho.isEmpty()) null else if (aoVivo != null) "Trajeto em gravação: ${num(aoVivo.distanciaM / 1000, 2)} km" else trajeto?.let { "Trajeto de ${formatarDataHora(it.inicio)}: ${num(it.metros / 1000.0, 2)} km" },
+                aoVerTrajeto = { pedidos.tryEmit(PedidoCamera.Caminho(caminho)) }, aoTirarTrajeto = { trajetoTexto = "" },
             )
         }
         BarraAcoes(listOf(
@@ -230,6 +248,7 @@ private fun BarraAcoes(acoes: List<Triple<ImageVector, String, () -> Unit>>) {
 private fun CartaoEstado(
     modifier: Modifier, eu: Ponto?, precisao: Float?, paisEu: String?, satelites: Int, temGps: Boolean,
     alvo: Ponto?, paisAlvo: String?, detalhado: Boolean, aoCopiar: () -> Unit, aoLimpar: () -> Unit,
+    trajeto: String?, aoVerTrajeto: () -> Unit, aoTirarTrajeto: () -> Unit,
 ) {
     val c = OdTema.cores
     val forma = RoundedCornerShape(OdRaios.painel)
@@ -247,6 +266,11 @@ private fun CartaoEstado(
             Text("Marcado: ${num(alvo.lat, 5)}, ${num(alvo.lon, 5)}" + (paisAlvo?.let { " · $it" } ?: ""), style = OdTema.tipografia.uiPequeno, color = c.texto, modifier = Modifier.weight(1f))
             io.github.andrexagris.opendesign.OdBotaoIcone(FtIcones.Copy, "Copiar coordenadas do ponto marcado", aoCopiar)
             io.github.andrexagris.opendesign.OdBotaoIcone(FtIcones.X, "Tirar o ponto marcado", aoLimpar)
+        }
+        if (trajeto != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(trajeto, style = OdTema.tipografia.uiPequeno, color = c.texto, modifier = Modifier.weight(1f))
+            io.github.andrexagris.opendesign.OdBotaoIcone(FtIcones.Route, "Enquadrar o trajeto", aoVerTrajeto)
+            io.github.andrexagris.opendesign.OdBotaoIcone(FtIcones.X, "Tirar o trajeto do mapa", aoTirarTrajeto)
         }
         Text(if (detalhado) "Mapa detalhado (OpenStreetMap). Toque e segure para marcar um ponto." else "Mapa-múndi embutido, sem internet. Toque e segure para marcar um ponto.",
             style = OdTema.tipografia.uiPequeno, color = c.texto2)
@@ -396,6 +420,7 @@ private fun VistaMapa(
     eu: Ponto?,
     alvo: Ponto?,
     area: Pair<Ponto, Double>?,
+    caminho: List<Ponto>,
     pedidos: SharedFlow<PedidoCamera>,
     aoSegurar: (Ponto) -> Unit,
     aoMover: (Ponto) -> Unit,
@@ -433,9 +458,15 @@ private fun VistaMapa(
         if (!local) { terra.maxZoom = 7f; borda.maxZoom = 7f }
         if (!local && s.getLayer("background") != null) { s.addLayerAbove(terra, "background"); s.addLayerAbove(borda, "ft-paises-terra") }
         else { s.addLayer(terra); s.addLayer(borda) }
-        s.addSource(GeoJsonSource("ft-area")); s.addSource(GeoJsonSource("ft-alvo")); s.addSource(GeoJsonSource("ft-eu"))
+        s.addSource(GeoJsonSource("ft-trajeto")); s.addSource(GeoJsonSource("ft-pontas")); s.addSource(GeoJsonSource("ft-area")); s.addSource(GeoJsonSource("ft-alvo")); s.addSource(GeoJsonSource("ft-eu"))
         s.addLayer(FillLayer("ft-area-preench", "ft-area").withProperties(PropertyFactory.fillColor(cores.area), PropertyFactory.fillOpacity(0.12f)))
         s.addLayer(LineLayer("ft-area-linha", "ft-area").withProperties(PropertyFactory.lineColor(cores.area), PropertyFactory.lineWidth(2f)))
+        // Contorno claro por baixo: a linha aparece sobre rua, mata ou água.
+        s.addLayer(LineLayer("ft-trajeto-fundo", "ft-trajeto").withProperties(PropertyFactory.lineColor(cores.terra), PropertyFactory.lineWidth(8f), PropertyFactory.lineJoin("round"), PropertyFactory.lineCap("round")))
+        s.addLayer(LineLayer("ft-trajeto-linha", "ft-trajeto").withProperties(PropertyFactory.lineColor(cores.alvo), PropertyFactory.lineWidth(4.5f), PropertyFactory.lineJoin("round"), PropertyFactory.lineCap("round")))
+        // Começo vazado, fim cheio.
+        s.addLayer(CircleLayer("ft-pontas-c", "ft-pontas").withProperties(PropertyFactory.circleRadius(6f), PropertyFactory.circleColor(Expression.match(Expression.get("ponta"), Expression.literal("fim"), Expression.literal(cores.alvo), Expression.literal(cores.terra))),
+            PropertyFactory.circleStrokeColor(cores.alvo), PropertyFactory.circleStrokeWidth(3f)))
         s.addLayer(CircleLayer("ft-alvo-c", "ft-alvo").withProperties(PropertyFactory.circleRadius(8f), PropertyFactory.circleColor(cores.alvo),
             PropertyFactory.circleStrokeColor(cores.terra), PropertyFactory.circleStrokeWidth(3f)))
         s.addLayer(CircleLayer("ft-eu-c", "ft-eu").withProperties(PropertyFactory.circleRadius(8f), PropertyFactory.circleColor(cores.eu),
@@ -477,6 +508,12 @@ private fun VistaMapa(
     LaunchedEffect(estilo, alvo) {
         estilo?.getSourceAs<GeoJsonSource>("ft-alvo")?.setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(alvo?.let { Feature.fromGeometry(Point.fromLngLat(it.lon, it.lat)) })))
     }
+    LaunchedEffect(estilo, caminho) {
+        val s = estilo ?: return@LaunchedEffect
+        val pts = caminho.map { Point.fromLngLat(it.lon, it.lat) }
+        s.getSourceAs<GeoJsonSource>("ft-trajeto")?.setGeoJson(FeatureCollection.fromFeatures(if (pts.size > 1) listOf(Feature.fromGeometry(org.maplibre.geojson.LineString.fromLngLats(pts))) else emptyList()))
+        s.getSourceAs<GeoJsonSource>("ft-pontas")?.setGeoJson(FeatureCollection.fromFeatures(if (pts.size > 1) listOf("inicio" to pts.first(), "fim" to pts.last()).map { (n, p) -> Feature.fromGeometry(p).apply { addStringProperty("ponta", n) } } else emptyList()))
+    }
     LaunchedEffect(estilo, area) {
         estilo?.getSourceAs<GeoJsonSource>("ft-area")?.setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(area?.let { (centro, raio) ->
             Feature.fromGeometry(Polygon.fromLngLats(listOf(circulo(centro, raio).map { Point.fromLngLat(it.lon, it.lat) })))
@@ -487,6 +524,12 @@ private fun VistaMapa(
         pedidos.collect { p ->
             when (p) {
                 is PedidoCamera.Ponto -> m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(p.p.lat, p.p.lon), p.zoom ?: m.cameraPosition.zoom), 800)
+                is PedidoCamera.Caminho -> {
+                    val la = p.pontos.map { it.lat }; val lo = p.pontos.map { it.lon }
+                    // Folga mínima de uns 200 m: um trajeto curto não abre no zoom máximo.
+                    val f = 0.001
+                    m.animateCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.from(la.max() + f, lo.max() + f, la.min() - f, lo.min() - f), 72, 260, 72, 72), 800)
+                }
                 is PedidoCamera.Area -> {
                     val l = limitesDoRaio(p.centro, p.raioKm)
                     m.animateCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.from(l.norte, l.leste, l.sul, l.oeste), 48), 800)

@@ -66,9 +66,10 @@ fun telasCalculadoras(): Map<String, TelaDeFerramenta> = mapOf(
     "calc.contagem-regressiva" com { ContagemRegressiva() },
     "calc.somar-dias" com { SomarDias() },
     "calc.juros" com { Juros() },
-    "calc.dividir" com { DividirDespesas() },
     "calc.bases" com { Bases() },
     "calc.cozinha" com { Cozinha() },
+    "calc.numero" com { AnalisarNumero() },
+    "calc.equacoes" com { ResolverEquacoes() },
     "calc.churrasco" com { TelaChurrasco() },
 )
 

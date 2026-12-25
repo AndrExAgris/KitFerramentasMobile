@@ -52,7 +52,7 @@ fun TelaGrupo(
             }
             val cor = corGrupo(grupo)
             grupo.secoes.forEach { secao ->
-                val daSecao = visiveis.filter { it.secao == secao }
+                val daSecao = visiveis.filter { Catalogo.secaoEm(grupo, it) == secao }
                 if (daSecao.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
                     Text(secao, style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto2, modifier = Modifier.semantics { heading() })
                     FtGrade2(daSecao) { f, m ->

@@ -3,4 +3,5 @@
     <string name="app_name">Ferramentas</string>
     <string name="widget_bateria">Nível e estado da bateria</string>
     <string name="widget_lanterna">Liga e desliga a lanterna</string>
+    <string name="abrir_ferramentas">Ferramentas: PDF e imagens</string>
 </resources>

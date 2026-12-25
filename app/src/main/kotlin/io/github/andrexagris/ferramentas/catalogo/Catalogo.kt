@@ -143,7 +143,6 @@ object Catalogo {
                 "Gráfico com eixos X, Y e Z", listOf(Req.Acelerometro))
             f("movimento.vibrometro", "Vibrômetro e sismógrafo", "Força e frequência de uma vibração", "Sensores", FtIcones.WaveSine, OsDois, "Acelerômetro + FFT",
                 "A taxa do sensor limita as frequências", listOf(Req.Acelerometro), listOf(Permissao.AltaTaxa))
-            f("movimento.velocidade", "Velocidade por acelerômetro", "Velocidade de um movimento curto, sem GPS", "Sensores", FtIcones.Run, OsDoisLimitado, "Acelerômetro", "O erro acumula em segundos", listOf(Req.Acelerometro))
             f("movimento.giroscopio", "Giroscópio e rotação (RPM)", "Velocidade de rotação em voltas por minuto", "Sensores", FtIcones.RotateClockwise2, OsDois, "TYPE_GYROSCOPE", requisitos = listOf(Req.Giroscopio))
             f("movimento.andares", "Contador de andares", "Quantos andares você subiu ou desceu", "Sensores", FtIcones.StairsUp, AparelhoFuturo, "TYPE_PRESSURE", requisitos = listOf(Req.Pressao))
         }
@@ -208,23 +207,35 @@ object Catalogo {
                 permissoes = listOf(Permissao.ListarApps), internet = true)
         }
 
+        grupo(Grupo.Arquivos) {
+            f("arquivos.organizar", "Organizar PDF", "Juntar, separar, remover, girar, reordenar e numerar páginas, ou montar um livreto", "PDF", FtIcones.Files, OsDois, "PdfBox-Android e PdfRenderer",
+                "O arquivo original não muda: sai sempre um PDF novo")
+            f("arquivos.assinar", "Assinar PDF", "Desenhe a assinatura com o dedo e ponha na página", "PDF", FtIcones.Signature, OsDois, "PdfBox-Android e PdfRenderer",
+                "É o desenho da assinatura, não um certificado digital")
+            f("arquivos.converter", "Converter arquivos", "Imagens em PDF, páginas de PDF em imagem, e imagem entre JPG, PNG e WebP", "Converter e reduzir", FtIcones.FileExport, OsDois, "PdfBox-Android, PdfRenderer e ImageDecoder")
+            f("arquivos.reduzir", "Reduzir arquivos", "Comprimir PDF e imagem, redimensionar imagem e mudar o tamanho da página", "Converter e reduzir", FtIcones.FileZip, OsDois, "PdfBox-Android e ImageDecoder",
+                "Mostra o tamanho antes e depois; se não der para diminuir, avisa e não gera arquivo")
+            f("arquivos.proteger", "Proteger arquivos", "Pôr ou tirar a senha de um PDF e apagar os dados escondidos de uma foto", "Proteger e extrair", FtIcones.FileLock, OsDois, "PdfBox-Android (AES de 256 bits)")
+            f("arquivos.extrair", "Extrair dados", "Acha telefones, e-mails, datas, links, valores, CPF e CNPJ num PDF, imagem ou texto", "Proteger e extrair", FtIcones.FileSearch, OsDois, "PdfBox-Android, Tesseract e expressões regulares",
+                "Documento escaneado passa pelo OCR antes")
+        }
+
         grupo(Grupo.Calculadoras) {
             f("calc.calculadora", "Calculadora", "Com parênteses, potência, raiz, porcentagem e histórico", "Contas", FtIcones.Calculator, OsDois, "Cálculo puro")
             f("calc.porcentagem", "Porcentagem e regra de 3", "Quanto é X% de Y, aumento, desconto, variação e regra de 3", "Contas", FtIcones.Percentage, OsDois, "Cálculo puro")
             f("calc.formas", "Área e perímetro", "Quadrado, retângulo, círculo, triângulo, trapézio e outras", "Contas", FtIcones.Shape, OsDois, "Cálculo puro")
+            f("calc.numero", "Analisar número", "Se é primo, perfeito, quadrado, triangular ou de Fibonacci; fatores, divisores e romano", "Contas", FtIcones.ZoomQuestion, OsDois, "Cálculo puro (Miller-Rabin e rho de Pollard)")
+            f("calc.equacoes", "Equações", "1º grau, 2º grau e sistemas de 2 e 3 incógnitas, com passo a passo", "Contas", FtIcones.Equal, OsDois, "Cálculo puro (frações exatas)")
             f("calc.diferenca-datas", "Diferença entre datas", "Idade ou tempo entre duas datas, em anos, meses e dias", "Datas", FtIcones.CalendarStats, OsDois, "java.time")
             f("calc.contagem-regressiva", "Contagem regressiva", "Quanto falta até uma data", "Datas", FtIcones.HourglassHigh, OsDois, "java.time")
             f("calc.somar-dias", "Somar ou subtrair dias", "Que dia cai daqui a N dias, semanas, meses ou dias úteis", "Datas", FtIcones.CalendarPlus, OsDois, "java.time")
             f("calc.juros", "Juros e investimentos", "Juros simples e compostos, com poupança, CDB, LCI, Tesouro e as taxas do Banco Central", "Dinheiro", FtIcones.Coins, OsDois,
                 "Cálculo puro; API SGS do Banco Central", "Os índices só são baixados ao tocar em Atualizar; o último valor fica guardado", internet = true)
-            f("calc.dividir", "Dividir despesas", "Quem pagou o quê e quem deve a quem, com as dívidas simplificadas", "Dinheiro", FtIcones.Users, OsDois, "Cálculo puro")
             f("calc.bases", "Bases numéricas", "Binário, octal, decimal e hexadecimal", "Conversões", FtIcones.Binary, OsDois, "Cálculo puro")
         }
 
         grupo(Grupo.Texto) {
-            f("texto.estilos", "Letras estilizadas", "Negrito, itálico, cursiva, riscado, em círculos e outras para redes sociais", "Estilo", FtIcones.LetterCase, OsDois, "Unicode")
-            f("texto.inverter", "Inverter texto", "De trás para frente e de cabeça para baixo", "Estilo", FtIcones.ArrowsLeftRight, OsDois, "Unicode")
-            f("texto.simbolos", "Emojis e símbolos", "Emojis, emoticons e símbolos para copiar", "Estilo", FtIcones.MoodSmile, OsDois, "Unicode")
+            f("texto.simbolos", "Emojis e símbolos", "Emojis, emoticons e símbolos para copiar", "Símbolos", FtIcones.MoodSmile, OsDois, "Unicode")
             f("texto.cifras", "Criptografia simples", "César, Vigenère, Atbash, Base64, hexadecimal, binário e outras", "Cifras e códigos", FtIcones.Lock, OsDois, "Cálculo puro")
             f("texto.morse", "Código Morse", "Traduz e transmite pela lanterna, pela tela, pelo som ou pela vibração", "Cifras e códigos", FtIcones.Bulb, OsDois,
                 "CameraManager.setTorchMode, AudioTrack")
@@ -254,6 +265,7 @@ object Catalogo {
             f("utilidades.texto-gigante", "Texto gigante e letreiro", "Texto na tela toda ou passando com o celular deitado", "Na tela", FtIcones.TextSize, OsDois, "TextMeasurer + tela cheia")
             f("camera.gerador", "Gerador de códigos", "QR Code, EAN-13, Code 128 e outros para mostrar ou compartilhar", "Na tela", FtIcones.Qrcode, OsDois, "ZXing")
             f("utilidades.notas", "Bloco de notas", "Um texto só, salvo a cada letra", "Anotações", FtIcones.Notebook, OsDois, "DataStore")
+            f("utilidades.tarefas", "Lista de tarefas", "Várias listas para marcar, com lembrete. Serve também para compras", "Anotações", FtIcones.Checklist, OsDois, "Room e AlarmManager")
             f("utilidades.quadro", "Quadro branco", "Desenhe com o dedo", "Anotações", FtIcones.Brush, OsDois, "Canvas")
             f("utilidades.conversor", "Conversor de unidades", "Comprimento, massa, volume, energia, potência, consumo e outras", "Conversões", FtIcones.ArrowsExchange, OsDois, "Cálculo puro")
             f("calc.cozinha", "Medidas de cozinha", "Xícara, colheres, gotas, mL e g", "Cozinha e festa", FtIcones.ChefHat, OsDois, "Cálculo puro (água como referência)")
@@ -262,11 +274,18 @@ object Catalogo {
         }
     }
 
+    /** Ferramentas que aparecem também em outro grupo, com a seção de lá. O id, a tela e o favorito são os mesmos. */
+    private val tambemEm: Map<Grupo, Map<String, String>> = mapOf(Grupo.Arquivos to mapOf("camera.documentos" to "Digitalizar"))
+
     private val porId: Map<String, Ferramenta> = ferramentas.associateBy { it.id }
 
     fun porId(id: String?): Ferramenta? = porId[id]
 
-    fun doGrupo(grupo: Grupo): List<Ferramenta> = ferramentas.filter { it.grupo == grupo }
+    /** As do grupo e as de outros grupos que também aparecem nele. */
+    fun doGrupo(grupo: Grupo): List<Ferramenta> = ferramentas.filter { it.grupo == grupo } + tambemEm[grupo].orEmpty().keys.map { porId.getValue(it) }
+
+    /** A seção em que a ferramenta aparece dentro de [grupo]. */
+    fun secaoEm(grupo: Grupo, f: Ferramenta): String = tambemEm[grupo]?.get(f.id) ?: f.secao
 
     init {
         require(porId.size == ferramentas.size) { "Há ids repetidos no catálogo." }

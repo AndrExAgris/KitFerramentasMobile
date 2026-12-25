@@ -21,15 +21,19 @@ class CatalogoTest {
         // v0.8.0: − 16 a pedido do André (tempo restante e histórico da bateria, franquia, distância ao roteador, Wi-Fi RTT,
         // sub-rede, certificado, sonar, contas do dia a dia, câmera térmica, termômetro e higrômetro, os 4 testes do Aparelho)
         // + leitor rápido. v0.10.0: + auditor de privacidade. v0.11.0: − trena AR, scanner 3D, UWB e infravermelho.
-        assertEquals(138, Catalogo.ferramentas.size)
+        // v0.13.0: − dividir despesas, velocidade por acelerômetro, inverter texto e letras estilizadas
+        // + 6 de PDF e arquivos, analisar número, equações e lista de tarefas.
+        assertEquals(143, Catalogo.ferramentas.size)
     }
 
     @Test
     fun quantidadePorGrupoIgualAoReadme() {
         val esperado = mapOf(
             Grupo.Bateria to 10, Grupo.Internet to 20, Grupo.Sinais to 5, Grupo.Nfc to 13, Grupo.Localizacao to 10,
-            Grupo.Medicao to 7, Grupo.Movimento to 5, Grupo.Ambiente to 6, Grupo.Som to 9, Grupo.Camera to 6,
-            Grupo.Saude to 3, Grupo.Aparelho to 8, Grupo.Calculadoras to 9, Grupo.Texto to 11, Grupo.Estatistica to 6, Grupo.Utilidades to 10,
+            Grupo.Medicao to 7, Grupo.Movimento to 4, Grupo.Ambiente to 6, Grupo.Som to 9, Grupo.Camera to 6,
+            Grupo.Saude to 3, Grupo.Aparelho to 8, Grupo.Calculadoras to 10, Grupo.Texto to 9, Grupo.Estatistica to 6, Grupo.Utilidades to 11,
+            // As 6 novas e o Scanner de documentos, que também é de Câmera.
+            Grupo.Arquivos to 7,
         )
         Grupo.entries.forEach { assertEquals(it.nome, esperado[it], Catalogo.doGrupo(it).size) }
     }
@@ -37,7 +41,7 @@ class CatalogoTest {
     @Test
     fun todaSecaoTemFerramenta() {
         Grupo.entries.forEach { g ->
-            g.secoes.forEach { s -> assertTrue("${g.nome} > $s vazia", Catalogo.doGrupo(g).any { it.secao == s }) }
+            g.secoes.forEach { s -> assertTrue("${g.nome} > $s vazia", Catalogo.doGrupo(g).any { f -> Catalogo.secaoEm(g, f) == s }) }
         }
     }
 
@@ -57,6 +61,7 @@ class CatalogoTest {
             "internet.sub-rede", "internet.site", "som.sonar", "calc.dia-a-dia", "camera.termica", "ambiente.termometro",
             "ambiente.higrometro", "aparelho.tela", "aparelho.toque", "aparelho.vibracao", "aparelho.botoes",
             "medicao.trena-ar", "medicao.scanner-3d", "sinais.uwb", "sinais.infravermelho",
+            "calc.dividir", "movimento.velocidade", "texto.inverter", "texto.estilos",
         ).forEach { assertTrue(it, Catalogo.porId(it) == null) }
     }
 

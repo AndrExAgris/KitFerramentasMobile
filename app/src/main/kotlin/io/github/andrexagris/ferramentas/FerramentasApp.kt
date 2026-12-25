@@ -8,6 +8,8 @@ import io.github.andrexagris.ferramentas.catalogo.VerificadorDisponibilidade
 import io.github.andrexagris.ferramentas.dados.Ajustes
 import io.github.andrexagris.ferramentas.dados.PreferenciasApp
 import io.github.andrexagris.ferramentas.servicos.ChavesPeriodicas
+import io.github.andrexagris.ferramentas.base.arquivos.limparTemporarios
+import io.github.andrexagris.ferramentas.servicos.Lembretes
 import io.github.andrexagris.ferramentas.servicos.TrabalhoPeriodico
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,9 @@ class FerramentasApp : Application() {
             val algumaLigada = listOf(ChavesPeriodicas.HISTORICO_PRESSAO, ChavesPeriodicas.APP_NOVO, ChavesPeriodicas.HOSTS)
                 .any { Ajustes.bool(this@FerramentasApp, it, false) }
             if (algumaLigada) TrabalhoPeriodico.agendar(this@FerramentasApp)
+            // Os alarmes somem se o Android forçar a parada do app: marca de novo os que faltam.
+            runCatching { Lembretes.reagendarTodos(this@FerramentasApp) }
+            runCatching { limparTemporarios(this@FerramentasApp) }
         }
     }
 }

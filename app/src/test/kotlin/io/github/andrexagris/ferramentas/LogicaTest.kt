@@ -192,11 +192,8 @@ class TextosTest {
         assertEquals(listOf(true to 1, false to 1, true to 1, false to 1, true to 1), Morse.sinais("S"))
     }
 
-    @Test fun inverterEstilos() {
-        assertEquals("👍 ão", Textos.inverter("oã 👍").let { it })
-        assertEquals("𝐎𝐢", Textos.estilos.first { it.nome == "Negrito" }.converter("Oi"))
-        assertEquals("ⓞⓘ", Textos.estilos.first { it.nome == "Em círculos" }.converter("oi"))
-        assertEquals("¡ᴉO", Textos.deCabecaParaBaixo("Oi!"))
+    @Test fun inverterPorGrafema() {
+        assertEquals("👍 ão", Textos.inverter("oã 👍"))
     }
 
     @Test fun contarETitulo() {
@@ -246,43 +243,6 @@ class CodigosTest {
         assertNull(io.github.andrexagris.ferramentas.base.conteudoCodigo("123", io.github.andrexagris.ferramentas.base.FormatoGerado.Itf))
         assertEquals("ABC-1", io.github.andrexagris.ferramentas.base.conteudoCodigo("abc-1", io.github.andrexagris.ferramentas.base.FormatoGerado.Code39))
         assertNull(io.github.andrexagris.ferramentas.base.conteudoCodigo("ação", io.github.andrexagris.ferramentas.base.FormatoGerado.Code128))
-    }
-}
-
-class DespesasTest {
-    private fun g(v: Long, pagou: String, vararg quem: String) = io.github.andrexagris.ferramentas.logica.Despesas.Gasto("x", "", v, pagou, quem.toList())
-
-    @Test fun uberRachado() {
-        val d = io.github.andrexagris.ferramentas.logica.Despesas
-        // Eu paguei R$ 30 de Uber dividido comigo e com A: A me deve R$ 15.
-        val s = d.saldos(listOf(g(3000, "eu", "eu", "a")))
-        assertEquals(1500L, s["eu"]); assertEquals(-1500L, s["a"])
-        assertEquals(listOf(io.github.andrexagris.ferramentas.logica.Despesas.Transferencia("a", "eu", 1500)), d.simplificar(s))
-    }
-
-    @Test fun centavosFecham() {
-        val d = io.github.andrexagris.ferramentas.logica.Despesas
-        val p = d.partes(g(1000, "a", "a", "b", "c"))
-        assertEquals(1000L, p.values.sum())
-        assertEquals(334L, p["a"])
-    }
-
-    @Test fun simplificaCadeia() {
-        val d = io.github.andrexagris.ferramentas.logica.Despesas
-        // A pagou 90 para A, B e C; B pagou 30 para B e C. Saldos: A +60, B 0, C −60... B: +30 −30 −15 = −15; C: −30 −15 = −45.
-        val s = d.saldos(listOf(g(9000, "a", "a", "b", "c"), g(3000, "b", "b", "c")))
-        assertEquals(0L, s.values.sum())
-        val t = d.simplificar(s)
-        assertEquals(2, t.size)
-        assertTrue(t.all { it.para == "a" })
-        assertEquals(6000L, t.sumOf { it.centavos })
-    }
-
-    @Test fun guardarELer() {
-        val d = io.github.andrexagris.ferramentas.logica.Despesas
-        val gs = listOf(io.github.andrexagris.ferramentas.logica.Despesas.Gasto("1", "Uber, ida", 2550, "eu", listOf("eu", "a")))
-        assertEquals(gs, d.lerGastos(d.salvarGastos(gs)))
-        assertEquals("R$ 1.234,56", d.reais(123456))
     }
 }
 

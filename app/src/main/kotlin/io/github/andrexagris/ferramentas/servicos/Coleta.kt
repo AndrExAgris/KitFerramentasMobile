@@ -178,7 +178,8 @@ object MotorWifi : Motor() {
 
 /** Chaves das fontes que a pessoa ligou para continuar com o app fechado (dentro de cada ferramenta). */
 object ChavesColeta {
-    const val ABERTO = "coleta.app-aberto"         // "Ferramentas em segundo plano" (padrão: ligado)
+    const val ABERTO = "coleta.app-aberto"         // "Medir com o app aberto"
+    const val ABERTO_PADRAO = false                // desligado desde a v0.13.0: gasta bateria. Quem já tinha escolhido mantém a escolha.
     const val FECHADO_GPS = "coleta.fechado.gps"
     const val FECHADO_BATERIA = "coleta.fechado.bateria"
 }

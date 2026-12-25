@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrexagris.ferramentas.FerramentasApp
+import io.github.andrexagris.ferramentas.catalogo.Catalogo
 import io.github.andrexagris.ferramentas.catalogo.Disponibilidade
 import io.github.andrexagris.ferramentas.catalogo.Ferramenta
 import io.github.andrexagris.ferramentas.catalogo.Grupo
@@ -20,16 +21,21 @@ import kotlinx.coroutines.launch
 @Stable
 class EstadoApp(
     private val disponibilidades: Map<String, Disponibilidade>,
-    val favoritos: Set<String>,
+    /** Ids na ordem escolhida pela pessoa. */
+    val favoritos: List<String>,
     val soDisponiveis: Boolean,
     val recentes: List<String>,
     val registrarRecente: (String) -> Unit,
     val alternarFavorito: (String) -> Unit,
     val definirSoDisponiveis: (Boolean) -> Unit,
+    val ordenarFavoritos: (List<String>) -> Unit,
 ) {
     fun disponibilidade(f: Ferramenta): Disponibilidade = disponibilidades[f.id] ?: Disponibilidade.Disponivel
 
     fun favorita(f: Ferramenta): Boolean = f.id in favoritos
+
+    /** As favoritas na ordem escolhida, inclusive as que não funcionam aqui. */
+    val favoritas: List<Ferramenta> get() = favoritos.mapNotNull { Catalogo.porId(it) }
 
     /** Aplica o filtro: com "só o que funciona aqui" ligado, tira as indisponíveis. */
     fun visiveis(lista: List<Ferramenta>): List<Ferramenta> = if (soDisponiveis) lista.filter { disponibilidade(it).disponivel } else lista
@@ -44,7 +50,7 @@ class EstadoApp(
 fun rememberEstadoApp(): EstadoApp {
     val app = LocalContext.current.applicationContext as FerramentasApp
     val escopo = rememberCoroutineScope()
-    val favoritos by app.preferencias.favoritos.collectAsStateWithLifecycle(emptySet())
+    val favoritos by app.preferencias.favoritos.collectAsStateWithLifecycle(emptyList())
     val soDisponiveis by app.preferencias.soDisponiveis.collectAsStateWithLifecycle(true)
     val disponibilidade by app.disponibilidade.collectAsStateWithLifecycle()
     val recentes by app.preferencias.recentes.collectAsStateWithLifecycle(emptyList())
@@ -54,6 +60,7 @@ fun rememberEstadoApp(): EstadoApp {
             registrarRecente = { id -> escopo.launch { app.preferencias.registrarRecente(id) } },
             alternarFavorito = { id -> escopo.launch { app.preferencias.alternarFavorito(id) } },
             definirSoDisponiveis = { v -> escopo.launch { app.preferencias.definirSoDisponiveis(v) } },
+            ordenarFavoritos = { ids -> escopo.launch { app.preferencias.ordenarFavoritos(ids) } },
         )
     }
 }
@@ -73,6 +80,7 @@ val Grupo.icone: ImageVector
         Grupo.Camera -> FtIcones.Camera
         Grupo.Saude -> FtIcones.Heart
         Grupo.Aparelho -> FtIcones.DeviceMobile
+        Grupo.Arquivos -> FtIcones.FileTypePdf
         Grupo.Calculadoras -> FtIcones.Calculator
         Grupo.Texto -> FtIcones.Typography
         Grupo.Estatistica -> FtIcones.ChartHistogram

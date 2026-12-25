@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,7 +23,6 @@ import io.github.andrexagris.ferramentas.base.num
 import io.github.andrexagris.ferramentas.base.rememberSensor
 import io.github.andrexagris.ferramentas.base.rememberSeriesXyz
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotaoMedir
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotoes
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
@@ -46,7 +44,6 @@ import kotlin.math.sqrt
 fun telasMovimento(): Map<String, TelaDeFerramenta> = mapOf(
     "movimento.acelerometro" com { Acelerometro() },
     "movimento.vibrometro" com { Vibrometro() },
-    "movimento.velocidade" com { VelocidadeAcelerometro() },
     "movimento.giroscopio" com { Giroscopio() },
     "movimento.andares" com { ContadorAndares() },
 )
@@ -133,35 +130,6 @@ private fun Vibrometro() {
         FtGraficoAoVivo(listOf(sismo.linha("Vibração")), "Vibração em torno da média (m/s²)", minimo = -2f, maximo = 2f)
         FtInfos(null, listOf("Intensidade (RMS)" to "${num(rms, 3)} m/s²", "Taxa do sensor" to "${num(taxa, 0)} Hz", "Maior frequência medível" to "${num(taxa / 2, 0)} Hz"))
         FtNota("Apoie o celular na superfície que vibra (máquina de lavar, motor). O sensor só enxerga vibrações até metade da taxa de amostragem.")
-    }
-}
-
-@Composable
-private fun VelocidadeAcelerometro() {
-    val c = LocalContext.current
-    var v by remember { mutableStateOf(floatArrayOf(0f, 0f, 0f)) }
-    var medindo by remember { mutableStateOf(false) }
-    var maxima by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(medindo) {
-        if (!medindo) return@LaunchedEffect
-        var t0 = 0L
-        c.fluxoSensor(Sensor.TYPE_LINEAR_ACCELERATION, SensorManager.SENSOR_DELAY_GAME).collect { l ->
-            if (t0 != 0L) {
-                val dt = (l.tempoNs - t0) / 1e9f
-                v = FloatArray(3) { i -> v[i] + (if (kotlin.math.abs(l[i]) > 0.05f) l[i] else 0f) * dt }
-                maxima = maxOf(maxima, mod(v))
-            }
-            t0 = l.tempoNs
-        }
-    }
-    FtColuna {
-        FtPainel(titulo = "Velocidade") { FtLeitura(odFormatar((mod(v) * 3.6).toDouble(), 1), unidade = "km/h", tamanho = OdTamanhoLeitura.Destaque); FtLeitura(odFormatar(mod(v).toDouble(), 2), unidade = "m/s") }
-        FtInfos(null, listOf("Máxima" to "${num(maxima * 3.6, 1)} km/h"))
-        FtBotoes {
-            OdBotao(if (medindo) "Parar" else "Iniciar", { medindo = !medindo }, Modifier.weight(1f), tipo = io.github.andrexagris.opendesign.OdTipoBotao.Primario)
-            OdBotao("Zerar", { v = floatArrayOf(0f, 0f, 0f); maxima = 0f }, Modifier.weight(1f))
-        }
-        FtNota("Integra a aceleração ao longo do tempo. O erro cresce rápido (em segundos), então serve só para movimentos curtos, como um arremesso ou uma arrancada.")
     }
 }
 

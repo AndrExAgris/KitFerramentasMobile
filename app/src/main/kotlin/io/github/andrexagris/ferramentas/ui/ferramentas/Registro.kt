@@ -34,7 +34,7 @@ class TelaDeFerramenta(
 object RegistroTelas {
     private val telas: Map<String, TelaDeFerramenta> by lazy {
         telasBateria() + telasInternet() + telasSinais() + telasNfc() + telasLocalizacao() + telasMedicao() +
-            telasMovimento() + telasAmbiente() + telasSom() + telasCamera() + telasSaude() + telasAparelho() + telasCalculadoras() + telasTexto() + telasEstatistica() + telasUtilidades()
+            telasMovimento() + telasAmbiente() + telasSom() + telasCamera() + telasSaude() + telasAparelho() + telasCalculadoras() + telasTexto() + telasEstatistica() + telasUtilidades() + io.github.andrexagris.ferramentas.ui.ferramentas.arquivos.telasArquivos()
     }
 
     fun de(id: String): TelaDeFerramenta? = telas[id]

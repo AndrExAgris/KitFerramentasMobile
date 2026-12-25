@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.andrexagris.ferramentas.base.arquivos.Recebidos
 import io.github.andrexagris.ferramentas.dados.dataStore
 import io.github.andrexagris.ferramentas.servicos.ChavesColeta
 import io.github.andrexagris.ferramentas.servicos.ColetaAppAberto
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 try {
-                    dataStore.data.map { it[booleanPreferencesKey(ChavesColeta.ABERTO)] ?: true }.distinctUntilChanged().collect { ligado ->
+                    dataStore.data.map { it[booleanPreferencesKey(ChavesColeta.ABERTO)] ?: ChavesColeta.ABERTO_PADRAO }.distinctUntilChanged().collect { ligado ->
                         if (ligado) ColetaAppAberto.ligar(this@MainActivity) else ColetaAppAberto.desligar()
                     }
                 } finally {
@@ -67,9 +68,19 @@ class MainActivity : ComponentActivity() {
 
     private fun lerPedido(i: Intent?) {
         i?.getStringExtra(EXTRA_FERRAMENTA)?.let { ferramentaPedida = it }
+        // PDF ou imagem mandados pelo Compartilhar de outro app.
+        val uris = when (i?.action) {
+            Intent.ACTION_SEND -> listOfNotNull(i.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE -> i.getParcelableArrayListExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java).orEmpty().filterNotNull()
+            else -> return
+        }
+        if (uris.isNotEmpty()) { Recebidos.copiar(applicationContext, uris); ferramentaPedida = EXTRA_RECEBIDOS }
     }
 
-    companion object { const val EXTRA_FERRAMENTA = "ferramenta" }
+    companion object {
+        const val EXTRA_FERRAMENTA = "ferramenta"
+        const val EXTRA_RECEBIDOS = "recebidos"
+    }
 
     override fun onResume() {
         super.onResume()

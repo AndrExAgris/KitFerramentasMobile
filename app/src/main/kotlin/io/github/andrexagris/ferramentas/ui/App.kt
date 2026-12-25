@@ -65,6 +65,7 @@ private val ABAS_DA_BARRA = listOf(Aba.Favoritos, Aba.Inicio, Aba.Mais)
 
 private fun rotaGrupo(aba: Aba, id: String = "{id}") = "${aba.raiz}/grupo/$id"
 private fun rotaFerramenta(aba: Aba, id: String = "{id}") = "${aba.raiz}/ferramenta/$id"
+private const val ROTA_RECEBIDOS = "inicio/recebidos"
 private const val ROTA_LICENCAS = "mais/licencas"
 private fun rotaTextoLicenca(arquivo: String = "{arquivo}") = "mais/licencas/$arquivo"
 
@@ -87,6 +88,7 @@ fun App(prefs: OdPreferencias, ferramentaPedida: String? = null, aoAbrirPedida: 
         val grupo = Grupo.deId(id.removePrefix("grupo:"))
         when {
             Catalogo.porId(id) != null -> nav.navigate(rotaFerramenta(Aba.Inicio, id)) { popUpTo(Aba.Inicio.raiz) }
+            id == io.github.andrexagris.ferramentas.MainActivity.EXTRA_RECEBIDOS -> nav.navigate(ROTA_RECEBIDOS) { popUpTo(Aba.Inicio.raiz) }
             aba != null -> nav.irParaAba(aba, abaAtual)
             grupo != null -> nav.navigate(rotaGrupo(Aba.Inicio, grupo.id)) { popUpTo(Aba.Inicio.raiz) }
         }
@@ -112,6 +114,11 @@ fun App(prefs: OdPreferencias, ferramentaPedida: String? = null, aoAbrirPedida: 
                 val grupo = Grupo.deId(e.argumento("id")) ?: return@composable VoltarSeInvalido(nav)
                 TelaGrupo(grupo, estado, aoAbrirFerramenta = { nav.navigate(rotaFerramenta(Aba.Inicio, it.id)) }, aoVoltar = { nav.navigateUp() }, barraInferior = barra)
             }
+            composable(ROTA_RECEBIDOS) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    io.github.andrexagris.ferramentas.ui.ferramentas.LocalAbrirFerramenta provides { id -> nav.navigate(rotaFerramenta(Aba.Inicio, id)) },
+                ) { io.github.andrexagris.ferramentas.ui.telas.TelaRecebidos(aoVoltar = { nav.navigateUp() }) }
+            }
             telaFerramenta(Aba.Inicio, nav, estado)
         }
         navigation(startDestination = Aba.Favoritos.raiz, route = Aba.Favoritos.rota) {
@@ -133,6 +140,7 @@ fun App(prefs: OdPreferencias, ferramentaPedida: String? = null, aoAbrirPedida: 
                     aoAbrirLicencas = { nav.navigate(ROTA_LICENCAS) }, barraInferior = barra,
                 ) {
                     ConfigSegundoPlano()
+                    io.github.andrexagris.ferramentas.ui.telas.ConfigBackup(toasts)
                     OdGrupoConfig("Ferramentas") {
                         val escondidas = estado.indisponiveis(Catalogo.ferramentas)
                         OdLinhaInterruptor(
@@ -192,7 +200,7 @@ private fun VoltarSeInvalido(nav: NavHostController) {
 @Composable
 private fun ConfigSegundoPlano() {
     val c = androidx.compose.ui.platform.LocalContext.current
-    var aberto by io.github.andrexagris.ferramentas.dados.rememberAjusteBool(io.github.andrexagris.ferramentas.servicos.ChavesColeta.ABERTO, true)
+    var aberto by io.github.andrexagris.ferramentas.dados.rememberAjusteBool(io.github.andrexagris.ferramentas.servicos.ChavesColeta.ABERTO, io.github.andrexagris.ferramentas.servicos.ChavesColeta.ABERTO_PADRAO)
     val gps by io.github.andrexagris.ferramentas.dados.rememberAjusteBool(io.github.andrexagris.ferramentas.servicos.ChavesColeta.FECHADO_GPS, false)
     val bateria by io.github.andrexagris.ferramentas.dados.rememberAjusteBool(io.github.andrexagris.ferramentas.servicos.ChavesColeta.FECHADO_BATERIA, false)
     val escopo = androidx.compose.runtime.rememberCoroutineScope()
@@ -203,7 +211,7 @@ private fun ConfigSegundoPlano() {
     OdGrupoConfig("Ferramentas em segundo plano") {
         OdLinhaInterruptor(
             "Medir com o app aberto", aberto, { aberto = it },
-            "GPS, bateria e Wi-Fi já vão medindo em qualquer tela, para a ferramenta abrir com os dados prontos. Gasta mais bateria.",
+            "Gasta bateria: o GPS, a bateria e o Wi-Fi ficam medindo em qualquer tela do app, só para a ferramenta já abrir com os dados prontos. Desligado, cada ferramenta mede quando você abre.",
             FtIcones.Satellite,
         )
         if (gps) OdLinhaInterruptor("GPS com o app fechado", true, { if (!it) desligarFechado(io.github.andrexagris.ferramentas.servicos.ChavesColeta.FECHADO_GPS) },

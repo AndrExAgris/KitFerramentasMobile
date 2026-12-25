@@ -430,6 +430,9 @@ private fun Trajeto() {
     val gps = rememberGps()
     var versao by remember { mutableStateOf(0) }
     var apagar by remember { mutableStateOf<TrajetoSalvo?>(null) }
+    val abrir = io.github.andrexagris.ferramentas.ui.ferramentas.LocalAbrirFerramenta.current
+    val escopo = androidx.compose.runtime.rememberCoroutineScope()
+    fun verNoMapa(inicio: Long) { escopo.launch { io.github.andrexagris.ferramentas.dados.Ajustes.definirTexto(c, CHAVE_TRAJETO_MAPA, inicio.toString()); abrir("localizacao.mapa") } }
     FtColuna {
         if (gps.posicao == null || (t != null && t.pontos.isEmpty())) FtEstadoGps(gps)
         FtBotaoMedir(rodando && t != null, { liga ->
@@ -441,11 +444,13 @@ private fun Trajeto() {
             FtInfos(null, listOf("Duração" to formatarDuracao(dur), "Pontos" to t.pontos.size.toString(),
                 "Velocidade média" to if (dur > 0) "${num(t.distanciaM / (dur / 1000.0) * 3.6, 1)} km/h" else null))
             OdBotao("Exportar GPX", { compartilharArquivo(c, "trajeto-${t.inicio}.gpx", "application/gpx+xml") { it.writeText(gpx(t.pontos)) } }, Modifier.fillMaxWidth(), habilitado = t.pontos.size > 1)
+            OdBotao("Ver no mapa", { verNoMapa(t.inicio) }, Modifier.fillMaxWidth(), icone = FtIcones.Map2, habilitado = t.pontos.size > 1, navega = true)
         }
         val salvos by produceState(emptyList<TrajetoSalvo>(), rodando, versao) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Trajetos.listar(c) } }
         if (salvos.isNotEmpty()) OdGrupoConfig("Trajetos gravados") {
             salvos.forEach { s ->
                 OdLinhaConfig("${num(s.metros / 1000.0, 2)} km", descricao = "${io.github.andrexagris.ferramentas.base.formatarDataHora(s.inicio)} · ${formatarDuracao(s.duracaoMs)}") {
+                    OdBotaoIcone(FtIcones.Map2, "Ver no mapa o trajeto de ${io.github.andrexagris.ferramentas.base.formatarDataHora(s.inicio)}", { verNoMapa(s.inicio) }, navega = true)
                     OdBotaoIcone(FtIcones.Share, "Exportar o trajeto de ${io.github.andrexagris.ferramentas.base.formatarDataHora(s.inicio)}", { compartilharArquivo(c, "trajeto-${s.inicio}.gpx", "application/gpx+xml") { s.arquivo.copyTo(it, overwrite = true) } }, navega = true)
                     OdBotaoIcone(io.github.andrexagris.opendesign.OdIcones.Lixeira, "Apagar o trajeto de ${io.github.andrexagris.ferramentas.base.formatarDataHora(s.inicio)}", { apagar = s })
                 }

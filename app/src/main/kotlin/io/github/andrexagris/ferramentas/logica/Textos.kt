@@ -4,91 +4,8 @@ import java.math.BigInteger
 import java.text.Normalizer
 import java.util.Base64
 
-/** Letras estilizadas em Unicode, texto invertido, cifras, Morse e bases numéricas. Código puro, testado. */
+/** Cifras, Morse, contagem de texto e bases numéricas. Código puro, testado. */
 object Textos {
-    // ------------------------------------------------------------------ Letras estilizadas
-
-    /** Um estilo: nome e a função que troca cada letra. */
-    class Estilo(val nome: String, val converter: (String) -> String)
-
-    private fun cp(c: Int) = String(Character.toChars(c))
-
-    /** Alfabeto matemático do Unicode a partir das maiúsculas A, minúsculas a e dígitos 0 (null = mantém). */
-    private fun alfabeto(maiuscula: Int, minuscula: Int, digito: Int? = null, excecoes: Map<Char, Int> = emptyMap()): (String) -> String = { s ->
-        val sb = StringBuilder()
-        for (ch in Normalizer.normalize(s, Normalizer.Form.NFD)) {
-            when {
-                excecoes.containsKey(ch) -> sb.append(cp(excecoes.getValue(ch)))
-                ch in 'A'..'Z' -> sb.append(cp(maiuscula + (ch - 'A')))
-                ch in 'a'..'z' -> sb.append(cp(minuscula + (ch - 'a')))
-                ch in '0'..'9' && digito != null -> sb.append(cp(digito + (ch - '0')))
-                else -> sb.append(ch)
-            }
-        }
-        // Acentos continuam como sinais combinantes sobre a letra estilizada.
-        sb.toString()
-    }
-
-    private fun combinante(marca: Char): (String) -> String = { s -> s.flatMap { if (it.isWhitespace()) listOf(it) else listOf(it, marca) }.joinToString("") }
-
-    private val circulos: (String) -> String = { s ->
-        Normalizer.normalize(s, Normalizer.Form.NFD).filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }.map { ch ->
-            when (ch) {
-                in 'A'..'Z' -> cp(0x24B6 + (ch - 'A'))
-                in 'a'..'z' -> cp(0x24D0 + (ch - 'a'))
-                '0' -> cp(0x24EA)
-                in '1'..'9' -> cp(0x2460 + (ch - '1'))
-                else -> ch.toString()
-            }
-        }.joinToString("")
-    }
-
-    private val circulosCheios: (String) -> String = { s ->
-        Normalizer.normalize(s, Normalizer.Form.NFD).filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }.map { ch ->
-            when (ch.uppercaseChar()) {
-                in 'A'..'Z' -> cp(0x1F150 + (ch.uppercaseChar() - 'A'))
-                '0' -> cp(0x24FF)
-                in '1'..'9' -> cp(0x2776 + (ch - '1'))
-                else -> ch.toString()
-            }
-        }.joinToString("")
-    }
-
-    private val quadrados: (String) -> String = { s ->
-        Normalizer.normalize(s, Normalizer.Form.NFD).filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }.map { ch ->
-            if (ch.uppercaseChar() in 'A'..'Z') cp(0x1F130 + (ch.uppercaseChar() - 'A')) else ch.toString()
-        }.joinToString("")
-    }
-
-    private val larga: (String) -> String = { s -> s.map { if (it in '!'..'~') (it.code + 0xFEE0).toChar() else if (it == ' ') '　' else it }.joinToString("") }
-
-    private const val VERSALETES = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ"
-    private val versaletes: (String) -> String = { s ->
-        Normalizer.normalize(s, Normalizer.Form.NFD).filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
-            .map { if (it.lowercaseChar() in 'a'..'z') VERSALETES[it.lowercaseChar() - 'a'] else it }.joinToString("")
-    }
-
-    val estilos: List<Estilo> = listOf(
-        Estilo("Negrito", alfabeto(0x1D400, 0x1D41A, 0x1D7CE)),
-        Estilo("Itálico", alfabeto(0x1D434, 0x1D44E, excecoes = mapOf('h' to 0x210E))),
-        Estilo("Negrito e itálico", alfabeto(0x1D468, 0x1D482)),
-        Estilo("Sem serifa negrito", alfabeto(0x1D5D4, 0x1D5EE, 0x1D7EC)),
-        Estilo("Sem serifa itálico", alfabeto(0x1D608, 0x1D622)),
-        Estilo("Cursiva", alfabeto(0x1D4D0, 0x1D4EA)), // a versão negrito, que existe completa em todas as fontes
-        Estilo("Gótica", alfabeto(0x1D56C, 0x1D586)),
-        Estilo("Contorno", alfabeto(0x1D538, 0x1D552, 0x1D7D8, mapOf('C' to 0x2102, 'H' to 0x210D, 'N' to 0x2115, 'P' to 0x2119, 'Q' to 0x211A, 'R' to 0x211D, 'Z' to 0x2124))),
-        Estilo("Máquina de escrever", alfabeto(0x1D670, 0x1D68A, 0x1D7F6)),
-        Estilo("Em círculos", circulos),
-        Estilo("Em círculos cheios", circulosCheios),
-        Estilo("Em quadrados", quadrados),
-        Estilo("Versaletes", versaletes),
-        Estilo("Largo", larga),
-        Estilo("Sublinhado", combinante('̲')),
-        Estilo("Riscado", combinante('̶')),
-        Estilo("Barra", combinante('̸')),
-        Estilo("De cabeça para baixo", ::deCabecaParaBaixo),
-    )
-
     // ------------------------------------------------------------------ Inverter
 
     /** De trás para frente, sem quebrar emojis nem letras com acento (inverte por grafema). */
@@ -101,21 +18,6 @@ object Textos {
         while (fim != java.text.BreakIterator.DONE) { partes += s.substring(ini, fim); ini = fim; fim = it.next() }
         return partes.asReversed().joinToString("")
     }
-
-    private val virado: Map<Char, String> = run {
-        val de = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?'\"()[]{}<>_&;"
-        val para = listOf(
-            "ɐ", "q", "ɔ", "p", "ǝ", "ɟ", "ƃ", "ɥ", "ᴉ", "ɾ", "ʞ", "l", "ɯ", "u", "o", "d", "b", "ɹ", "s", "ʇ", "n", "ʌ", "ʍ", "x", "ʎ", "z",
-            "∀", "ᗺ", "Ɔ", "ᗡ", "Ǝ", "Ⅎ", "⅁", "H", "I", "ſ", "ꓘ", "˥", "W", "N", "O", "Ԁ", "Ό", "ᴚ", "S", "⊥", "∩", "Λ", "M", "X", "⅄", "Z",
-            "0", "Ɩ", "ᄅ", "Ɛ", "ㄣ", "ϛ", "9", "ㄥ", "8", "6", ".", "'", "¡", "¿", ",", "„", ")", "(", "]", "[", "}", "{", ">", "<", "‾", "⅋", "؛",
-        ).map { if (it == ".") "˙" else it }
-        de.toList().zip(para).toMap()
-    }
-
-    /** De cabeça para baixo: troca cada letra pela parecida virada e inverte a ordem. Acentos saem. */
-    fun deCabecaParaBaixo(s: String): String =
-        Normalizer.normalize(s, Normalizer.Form.NFD).filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
-            .reversed().map { virado[it] ?: it.toString() }.joinToString("")
 
     // ------------------------------------------------------------------ Contar e transformar
 

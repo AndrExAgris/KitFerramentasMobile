@@ -25,7 +25,7 @@ val Context.dataStore by preferencesDataStore(name = "preferencias")
 
 /**
  * Preferências do app (DataStore). As de aparência ficam com o Open Design (rememberOdPreferencias).
- * - favoritos: ids das ferramentas fixadas.
+ * - favoritos: ids das ferramentas fixadas; favoritos_ordem: a ordem escolhida.
  * - soDisponiveis: mostra só as ferramentas que funcionam neste aparelho (padrão). Desligado ("Mostrar todas"),
  *   as que não funcionam aparecem em cinza com o motivo.
  * - ajustes de cada ferramenta: chaves "<id-da-ferramenta>.<nome>" (calibrações, limites, escolhas).
@@ -33,12 +33,14 @@ val Context.dataStore by preferencesDataStore(name = "preferencias")
 class PreferenciasApp(private val contexto: Context) {
     private object Chaves {
         val favoritos = stringSetPreferencesKey("favoritos")
+        val favoritosOrdem = stringPreferencesKey("favoritos_ordem") // ids separados por vírgula, desde a v0.13.0
         // "Mostrar todas": desligado por padrão, então o app mostra só o que funciona no aparelho.
         val mostrarTodas = booleanPreferencesKey("mostrar_todas")
         val recentes = stringPreferencesKey("recentes") // ids separados por vírgula, o mais novo primeiro
     }
 
-    val favoritos: Flow<Set<String>> = contexto.dataStore.data.map { it[Chaves.favoritos] ?: emptySet() }
+    /** Na ordem escolhida pela pessoa. */
+    val favoritos: Flow<List<String>> = contexto.dataStore.data.map { ordemDosFavoritos(it[Chaves.favoritos] ?: emptySet(), it[Chaves.favoritosOrdem]) }
     val soDisponiveis: Flow<Boolean> = contexto.dataStore.data.map { !(it[Chaves.mostrarTodas] ?: false) }
 
     val recentes: Flow<List<String>> = contexto.dataStore.data.map { p -> p[Chaves.recentes]?.split(',')?.filter { it.isNotBlank() } ?: emptyList() }
@@ -56,13 +58,29 @@ class PreferenciasApp(private val contexto: Context) {
     suspend fun alternarFavorito(id: String) {
         contexto.dataStore.edit { p ->
             val atuais = p[Chaves.favoritos] ?: emptySet()
+            p[Chaves.favoritosOrdem] = (ordemDosFavoritos(atuais, p[Chaves.favoritosOrdem]) - id + if (id in atuais) emptyList() else listOf(id)).joinToString(",")
             p[Chaves.favoritos] = if (id in atuais) atuais - id else atuais + id
+        }
+    }
+
+    /** Grava a ordem nova. Quem ficou de fora de [ids] (escondida pelo filtro, por exemplo) vai para o fim; ninguém deixa de ser favorito. */
+    suspend fun ordenarFavoritos(ids: List<String>) {
+        contexto.dataStore.edit { p ->
+            val atuais = ordemDosFavoritos(p[Chaves.favoritos] ?: emptySet(), p[Chaves.favoritosOrdem])
+            p[Chaves.favoritosOrdem] = (ids.filter { it in atuais } + (atuais - ids.toSet())).joinToString(",")
         }
     }
 
     suspend fun definirSoDisponiveis(valor: Boolean) {
         contexto.dataStore.edit { it[Chaves.mostrarTodas] = !valor }
     }
+}
+
+/** Primeiro as que têm lugar em [ordem]; depois as que faltam (favoritos de antes da v0.13.0), na ordem do catálogo, que era a da tela. */
+internal fun ordemDosFavoritos(favoritos: Set<String>, ordem: String?): List<String> {
+    val guardada = ordem.orEmpty().split(',').filter { it in favoritos }.distinct()
+    val catalogo = io.github.andrexagris.ferramentas.catalogo.Catalogo.ferramentas.map { it.id }
+    return guardada + (favoritos - guardada.toSet()).sortedBy { id -> catalogo.indexOf(id).let { if (it < 0) Int.MAX_VALUE else it } }
 }
 
 /** Ajustes soltos guardados no DataStore, para ferramentas e serviços (fora de composables). */

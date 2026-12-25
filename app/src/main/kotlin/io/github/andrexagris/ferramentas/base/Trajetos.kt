@@ -30,7 +30,16 @@ object Trajetos {
         val n = f.nameWithoutExtension.split('-').mapNotNull { it.toLongOrNull() }
         if (n.size == 3) TrajetoSalvo(f, n[0], n[1], n[2]) else null
     }.sortedByDescending { it.inicio }
+
+    fun pontos(f: File): List<Ponto> = runCatching { f.bufferedReader().use { pontosDoGpx(it.readText()) } }.getOrDefault(emptyList())
 }
+
+/** Latitude e longitude de cada ponto de um GPX. Pontos fora da Terra ou sem número são pulados. */
+internal fun pontosDoGpx(texto: String): List<Ponto> = Regex("<trkpt\\s([^>]*)>").findAll(texto).mapNotNull { m ->
+    fun n(nome: String) = Regex("\\b$nome\\s*=\\s*[\"']([^\"']+)[\"']").find(m.groupValues[1])?.groupValues?.get(1)?.toDoubleOrNull()
+    val la = n("lat"); val lo = n("lon")
+    if (la != null && lo != null && la in -90.0..90.0 && lo in -180.0..180.0) Ponto(la, lo) else null
+}.toList()
 
 fun gpx(pontos: List<PontoTrajeto>): String {
     val f = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }

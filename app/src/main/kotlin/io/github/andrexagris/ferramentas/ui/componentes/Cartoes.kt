@@ -33,6 +33,7 @@ fun corGrupo(g: Grupo): Color = odCorCategoria(
         Grupo.Ambiente -> OdCor.Samambaia
         Grupo.Som -> OdCor.Ameixa
         Grupo.Camera -> OdCor.Aco
+        Grupo.Arquivos -> OdCor.Vinho
         Grupo.Saude -> OdCor.Ameixa
         Grupo.Aparelho -> OdCor.Grafite
         Grupo.Estatistica -> OdCor.Violeta

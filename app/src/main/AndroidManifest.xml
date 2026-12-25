@@ -33,6 +33,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Timer: alarme na hora exata com o app fechado (app de relógio/timer, concedida na instalação). -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Lembretes de tarefas continuam valendo depois de reiniciar o aparelho (o WorkManager já trazia esta permissão). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Avisos e medições longas. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -75,6 +77,14 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- PDF e imagem recebidos pelo "Compartilhar" de outros apps: a pessoa escolhe a ferramenta. -->
+            <intent-filter android:label="@string/abrir_ferramentas">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
 
@@ -184,6 +194,16 @@
         <receiver
             android:name=".servicos.ReceptorTimer"
             android:exported="false" />
+
+        <!-- Lembretes da Lista de tarefas. Os alarmes somem ao reiniciar o aparelho; o receptor marca de novo. -->
+        <receiver
+            android:name=".servicos.ReceptorLembrete"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

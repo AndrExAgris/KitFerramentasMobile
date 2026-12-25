@@ -78,7 +78,7 @@ fun TelaInicio(
                     repeat(4 - recentes.size) { Box(Modifier.weight(1f)) }
                 }
             }
-            val favoritas = estado.visiveis(Catalogo.ferramentas.filter { estado.favorita(it) })
+            val favoritas = estado.visiveis(estado.favoritas)
             if (favoritas.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
                 Titulo("Favoritas")
                 Row(

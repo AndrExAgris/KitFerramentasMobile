@@ -36,7 +36,9 @@ import java.time.Duration
  *
  *     ./gradlew testDebugUnitTest --tests '*CapturasTest' -Pcapturas=bateria.painel,inicio
  *
- * capturas: ids do catálogo, "grupo:<id>", "inicio", "favoritos", "buscar", "mais" ou "todas".
+ * capturas: ids do catálogo, "grupo:<id>", "inicio", "favoritos", "buscar", "mais", "recebidos" ou "todas".
+ * Depois do id: "@pdf", "@foto", "@protegido" ou "@fotos" entregam arquivos de exemplo à ferramenta (como o Compartilhar), e
+ * ">Texto" toca no que tem esse texto ou descrição, quantas vezes for preciso: arquivos.organizar@pdf>Mais opções>Numerar páginas.
  * capturasPasta: subpasta de app/build/capturas (padrão "atual"). capturasTela: qualificadores do Robolectric
  * (padrão: Galaxy A24; use h2000dp para ver a rolagem inteira). capturasFonte: escala da fonte.
  * capturasPermissoes=nao: tudo negado.
@@ -64,14 +66,61 @@ class CapturasTest {
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(Duration.ofMillis(50))
         alvos.forEach { alvo ->
             File(pasta, "andamento.txt").writeText(alvo) // se uma tela travar, é a última escrita aqui
-            runCatching { capturarTela(alvo, File(pasta, alvo.replace(':', '-') + ".png")) }
+            runCatching { capturarTela(alvo, File(pasta, alvo.replace(Regex("[^\\p{L}\\d.-]+"), "-") + ".png")) }
                 .onFailure { e -> falhas += "$alvo: $e\n    ${e.stackTrace.take(6).joinToString("\n    ")}" }
         }
         File(pasta, "falhas.txt").writeText(falhas.joinToString("\n"))
         println("Capturas: ${alvos.size - falhas.size} de ${alvos.size}. Falhas:\n${falhas.joinToString("\n")}")
     }
 
-    private fun capturarTela(alvo: String, arquivo: File) {
+    private fun andar(vezes: Int = 12) = repeat(vezes) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250)); Thread.sleep(40) }
+
+    /** Todas as janelas abertas (a tela, folhas e diálogos), a de cima por último. */
+    private fun janelas(): List<android.view.View> {
+        val g = Class.forName("android.view.WindowManagerGlobal")
+        val campo = g.getDeclaredField("mViews").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        return (campo.get(g.getMethod("getInstance").invoke(null)) as List<android.view.View>).toList()
+    }
+
+    private fun tocar(texto: String) {
+        fun raizes(v: android.view.View): List<androidx.compose.ui.node.RootForTest> =
+            if (v is androidx.compose.ui.node.RootForTest) listOf(v) else if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { raizes(v.getChildAt(it)) } else emptyList()
+        fun nos(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = n.children.flatMap(::nos) + n
+        val todos = janelas().reversed().flatMap { raizes(it) }.flatMap { nos(it.semanticsOwner.rootSemanticsNode) }
+        val no = todos.firstOrNull { n ->
+            val ditos = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }.orEmpty().map { it.text } +
+                n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }.orEmpty()
+            texto in ditos && n.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        } ?: error("Nada para tocar com \"$texto\"")
+        no.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke()
+        andar()
+    }
+
+    private fun exemplos(tipo: String): List<io.github.andrexagris.ferramentas.base.arquivos.Arquivo> {
+        val p = File(app.cacheDir, "exemplos").apply { mkdirs() }
+        fun pdf(nome: String) = File(p, nome).also { pdfDeTeste(it, (1..7).map { n -> "Contrato, folha $n. CPF 529.982.247-25" }) }
+        fun foto(nome: String, k: Int) = File(p, nome).also { f ->
+            val b = android.graphics.Bitmap.createBitmap(1200, 900, android.graphics.Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(b).apply { drawColor(android.graphics.Color.rgb(60 * k, 120, 200 - 40 * k)); drawCircle(600f, 450f, 260f, android.graphics.Paint().apply { color = android.graphics.Color.rgb(240, 200, 90) }) }
+            f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) }
+        }
+        fun de(f: File, mime: String) = io.github.andrexagris.ferramentas.base.arquivos.Arquivo(f, f.name, mime)
+        return when (tipo) {
+            "pdf" -> listOf(de(pdf("contrato-de-aluguel.pdf"), "application/pdf"))
+            "protegido" -> listOf(de(File(p, "extrato.pdf").also { io.github.andrexagris.ferramentas.base.arquivos.Pdf(app).porSenha(pdf("x.pdf"), "1", it) }, "application/pdf"))
+            "foto" -> listOf(de(foto("praia.jpg", 1).also { android.media.ExifInterface(it).apply { setAttribute("Model", "SM-G780F"); setAttribute("DateTimeOriginal", "2026:12:01 10:20:30"); saveAttributes() } }, "image/jpeg"))
+            else -> (1..3).map { de(foto("foto-$it.jpg", it), "image/jpeg") }
+        }
+    }
+
+    private fun capturarTela(pedido: String, arquivo: File) {
+        val passos = pedido.split('>')
+        val (alvo, tipo) = passos[0].split('@').let { it[0] to it.getOrNull(1) }
+        io.github.andrexagris.ferramentas.base.arquivos.LeitorPaginas.abrir = { LeitorPeloPdfBox(it) }
+        val pacote = tipo?.let { io.github.andrexagris.ferramentas.base.arquivos.Recebidos.Pacote(exemplos(it)) }
+        io.github.andrexagris.ferramentas.base.arquivos.Recebidos.pacote.value = pacote
+        io.github.andrexagris.ferramentas.base.arquivos.Recebidos.compartilhado.value = pacote
         val controle = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         try {
             controle.get().setContent {
@@ -79,8 +128,9 @@ class CapturasTest {
                 OpenDesignTema(prefs) { App(prefs, ferramentaPedida = alvo) {} }
             }
             // O relógio do Robolectric só anda quando mandamos; as leituras em outras threads precisam de tempo de verdade.
-            repeat(12) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250)); Thread.sleep(40) }
-            controle.get().window.decorView.captureRoboImage(arquivo)
+            andar(if (tipo == null) 12 else 30)
+            passos.drop(1).forEach { tocar(it) }
+            if (janelas().size > 1) com.github.takahirom.roborazzi.captureScreenRoboImage(arquivo) else controle.get().window.decorView.captureRoboImage(arquivo)
         } finally {
             controle.pause().stop().destroy()
         }

@@ -84,8 +84,6 @@ import java.security.SecureRandom
 import java.util.Locale
 
 fun telasTexto(): Map<String, TelaDeFerramenta> = mapOf(
-    "texto.estilos" com { Estilos() },
-    "texto.inverter" com { Inverter() },
     "texto.simbolos" com { Simbolos() },
     "texto.cifras" com { Cifras() },
     "texto.morse" com { TelaMorse() },
@@ -106,35 +104,6 @@ private fun LinhaCopiar(titulo: String, texto: String) {
         Modifier.clickable(role = Role.Button, onClickLabel = "Copiar") { copiarTexto(c, texto); toasts.mostrar("Copiado.") },
         descricao = texto.ifEmpty { " " },
     ) { androidx.compose.material3.Icon(FtIcones.Copy, null, Modifier.sizeIn(maxWidth = 20.dp, maxHeight = 20.dp), tint = OdTema.cores.texto2) }
-}
-
-// ------------------------------------------------------------------ Letras estilizadas
-
-@Composable
-private fun Estilos() {
-    var texto by rememberTextoSalvo("texto.estilos.texto", "Ferramentas")
-    FtColuna {
-        FtCampo(texto, { texto = it }, "Seu texto", linhas = 2)
-        OdGrupoConfig("Toque para copiar") {
-            Textos.estilos.forEach { e -> LinhaCopiar(e.nome, e.converter(texto)) }
-        }
-        FtNota("São caracteres especiais do Unicode, não uma fonte: funcionam em nomes, bios e posts. Leitores de tela podem ler letra por letra, e alguns aparelhos antigos mostram quadradinhos.")
-    }
-}
-
-@Composable
-private fun Inverter() {
-    var texto by rememberTextoSalvo("texto.inverter.texto", "Olá, mundo!")
-    FtColuna {
-        FtCampo(texto, { texto = it }, "Seu texto", linhas = 3)
-        OdGrupoConfig("Toque para copiar") {
-            LinhaCopiar("De trás para frente", Textos.inverter(texto))
-            LinhaCopiar("De cabeça para baixo", Textos.deCabecaParaBaixo(texto))
-            LinhaCopiar("Palavras na ordem inversa", texto.split(Regex("\\s+")).reversed().joinToString(" "))
-            LinhaCopiar("Cada palavra invertida", texto.split(" ").joinToString(" ") { Textos.inverter(it) })
-        }
-        FtNota("De cabeça para baixo usa letras parecidas viradas; acentos saem.")
-    }
 }
 
 // ------------------------------------------------------------------ Emojis e símbolos
