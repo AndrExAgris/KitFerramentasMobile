@@ -2,23 +2,12 @@ package io.github.andrexagris.ferramentas.ui.ferramentas.camera
 
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtLeitura
 import androidx.core.graphics.toColorInt
-import androidx.core.graphics.scale
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
-import kotlin.math.hypot
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import io.github.andrexagris.ferramentas.logica.Ponto
-import io.github.andrexagris.ferramentas.logica.Documento
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas as TelaAndroid
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
-import android.graphics.Paint
-import android.graphics.pdf.PdfDocument
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import androidx.camera.core.ImageCapture
@@ -59,12 +48,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.google.zxing.BarcodeFormat
-import com.googlecode.tesseract.android.TessBaseAPI
 import io.github.andrexagris.ferramentas.base.ControleCamera
 import io.github.andrexagris.ferramentas.base.Lanterna
 import io.github.andrexagris.ferramentas.base.VistaCamera
 import io.github.andrexagris.ferramentas.base.Sons
-import io.github.andrexagris.ferramentas.base.compartilharArquivo
 import io.github.andrexagris.ferramentas.base.compartilharImagem
 import io.github.andrexagris.ferramentas.base.compartilharTexto
 import io.github.andrexagris.ferramentas.base.copiarTexto
@@ -93,14 +80,12 @@ import io.github.andrexagris.opendesign.OdSegmentado
 import io.github.andrexagris.opendesign.OdTamanhoLeitura
 import io.github.andrexagris.opendesign.OdTema
 import io.github.andrexagris.opendesign.OdTipoBotao
-import io.github.andrexagris.opendesign.OdTipoToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import io.github.andrexagris.ferramentas.ui.FtIcones
 import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.withContext
-import java.io.File
 
 fun telasCamera(): Map<String, TelaDeFerramenta> = mapOf(
     "camera.leitor" com { LeitorCodigos() },
@@ -108,7 +93,7 @@ fun telasCamera(): Map<String, TelaDeFerramenta> = mapOf(
     "camera.cores" com { SeletorCores() },
     "camera.lupa" com { Lupa() },
     "camera.documentos" com { ScannerDocumentos() },
-    "camera.ocr" com { Ocr() },
+    "camera.ocr" com { TelaOcr() },
     "camera.estroboscopio" com { Estroboscopio() },
     "camera.lanterna" com { LanternaAvancada() },
 )
@@ -365,7 +350,7 @@ private fun Lupa() {
 }
 
 /** Foto da câmera como bitmap já girado. */
-private fun capturar(c: Context, controle: ControleCamera, aoTerminar: (Bitmap?) -> Unit) {
+internal fun capturar(c: Context, controle: ControleCamera, aoTerminar: (Bitmap?) -> Unit) {
     val cap = controle.captura ?: return aoTerminar(null)
     cap.takePicture(ContextCompat.getMainExecutor(c), object : ImageCapture.OnImageCapturedCallback() {
         override fun onCaptureSuccess(img: ImageProxy) {
@@ -377,200 +362,6 @@ private fun capturar(c: Context, controle: ControleCamera, aoTerminar: (Bitmap?)
         }
         override fun onError(e: ImageCaptureException) = aoTerminar(null)
     })
-}
-
-/** Realce para documentos: tons de cinza com mais contraste. */
-private fun realcar(b: Bitmap): Bitmap {
-    val escala = 1600f / maxOf(b.width, b.height)
-    val menor = if (escala < 1) b.scale((b.width * escala).toInt(), (b.height * escala).toInt()) else b
-    val saida = createBitmap(menor.width, menor.height)
-    val cm = ColorMatrix().apply { setSaturation(0f) }
-    val contraste = 1.6f; val brilho = -0.3f * 255
-    cm.postConcat(ColorMatrix(floatArrayOf(contraste, 0f, 0f, 0f, brilho, 0f, contraste, 0f, 0f, brilho, 0f, 0f, contraste, 0f, brilho, 0f, 0f, 0f, 1f, 0f)))
-    TelaAndroid(saida).drawBitmap(menor, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(cm) })
-    return saida
-}
-
-/** Luminância reduzida (lado maior até 256 px) para achar a folha rápido. Devolve os cantos em pixels da foto. */
-private fun acharFolha(foto: Bitmap): List<Ponto>? {
-    val e = minOf(1f, 256f / maxOf(foto.width, foto.height))
-    val w = (foto.width * e).toInt().coerceAtLeast(8); val h = (foto.height * e).toInt().coerceAtLeast(8)
-    val px = IntArray(w * h).also { foto.scale(w, h).getPixels(it, 0, w, 0, 0, w, h) }
-    val lum = IntArray(w * h) { val c = px[it]; ((c shr 16 and 0xFF) * 299 + (c shr 8 and 0xFF) * 587 + (c and 0xFF) * 114) / 1000 }
-    return Documento.detectar(lum, w, h)?.map { Ponto(it.x / e, it.y / e) }
-}
-
-/** Recorta a folha pelos 4 cantos e endireita a perspectiva (lado maior até 2000 px). */
-private fun endireitar(foto: Bitmap, cantos: List<Ponto>): Bitmap {
-    val (l, a) = Documento.tamanho(cantos)
-    val e = minOf(1f, 2000f / maxOf(l, a))
-    val lw = (l * e).toInt().coerceAtLeast(1); val ah = (a * e).toInt().coerceAtLeast(1)
-    val src = Documento.ordenar(cantos).flatMap { listOf(it.x.toFloat(), it.y.toFloat()) }.toFloatArray()
-    val dst = floatArrayOf(0f, 0f, lw.toFloat(), 0f, lw.toFloat(), ah.toFloat(), 0f, ah.toFloat())
-    val m = Matrix().apply { setPolyToPoly(src, 0, dst, 0, 4) }
-    return createBitmap(lw, ah).also { TelaAndroid(it).drawBitmap(foto, m, Paint(Paint.FILTER_BITMAP_FLAG)) }
-}
-
-@Composable
-private fun ScannerDocumentos() {
-    val c = LocalContext.current
-    val controle = remember { ControleCamera() }
-    val paginas = remember { mutableStateListOf<Bitmap>() }
-    var processando by remember { mutableStateOf(false) }
-    // Foto à espera do ajuste dos cantos (em pixels da foto) antes de virar página.
-    var foto by remember { mutableStateOf<Bitmap?>(null) }
-    val cantos = remember { mutableStateListOf<Ponto>() }
-    var achou by remember { mutableStateOf(false) }
-    val escopo = rememberCoroutineScope()
-    val atual = foto
-    if (atual != null) {
-        FtColuna {
-            AjusteCantos(atual, cantos)
-            FtNota(if (achou) "A folha foi encontrada. Arraste os cantos se precisar acertar." else "Não deu para achar a folha sozinho. Arraste os cantos até os da folha.")
-            FtBotoes {
-                OdBotao("Tirar de novo", { foto = null }, Modifier.weight(1f))
-                OdBotao("Adicionar página", {
-                    processando = true
-                    val pontos = cantos.toList()
-                    escopo.launch {
-                        paginas += withContext(Dispatchers.Default) { realcar(endireitar(atual, pontos)) }
-                        foto = null; processando = false
-                    }
-                }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, carregando = processando)
-            }
-        }
-        return
-    }
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f)) { VistaCamera(Modifier.fillMaxSize(), controle = controle, comCaptura = true) }
-        FtColuna {
-            FtBotoes {
-                OdBotao("Fotografar página", {
-                    processando = true
-                    capturar(c, controle) { b ->
-                        escopo.launch {
-                            if (b != null) {
-                                val achados = withContext(Dispatchers.Default) { acharFolha(b) }
-                                achou = achados != null
-                                cantos.clear()
-                                cantos += achados ?: run {
-                                    val mx = b.width * 0.1; val my = b.height * 0.1
-                                    listOf(Ponto(mx, my), Ponto(b.width - mx, my), Ponto(b.width - mx, b.height - my), Ponto(mx, b.height - my))
-                                }
-                                foto = b
-                            }
-                            processando = false
-                        }
-                    }
-                }, Modifier.weight(1f), tipo = OdTipoBotao.Primario, carregando = processando, navega = true)
-                OdBotao("Gerar PDF (${paginas.size})", {
-                    compartilharArquivo(c, "documento-${System.currentTimeMillis()}.pdf", "application/pdf") { f ->
-                        val pdf = PdfDocument()
-                        paginas.forEachIndexed { i, p ->
-                            val pg = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, i + 1).create())
-                            val e = minOf(595f / p.width, 842f / p.height)
-                            pg.canvas.drawBitmap(p, Matrix().apply { postScale(e, e); postTranslate((595 - p.width * e) / 2, (842 - p.height * e) / 2) }, Paint(Paint.FILTER_BITMAP_FLAG))
-                            pdf.finishPage(pg)
-                        }
-                        f.outputStream().use { pdf.writeTo(it) }
-                        pdf.close()
-                    }
-                }, Modifier.weight(1f), habilitado = paginas.isNotEmpty())
-            }
-            if (paginas.isNotEmpty()) {
-                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(OdEspacos.e2)) {
-                    paginas.takeLast(4).forEach { Image(it.asImageBitmap(), "Página", Modifier.height(96.dp).aspectRatio(it.width.toFloat() / it.height)) }
-                }
-                OdBotao("Descartar páginas", { paginas.clear() }, Modifier.fillMaxWidth())
-            }
-            FtNota("Fotografe o documento de cima, sobre um fundo escuro e com boa luz. Depois de cada foto, confira os cantos da folha: a página sai recortada e endireitada, e o PDF sai em tamanho A4, uma folha por página.")
-        }
-    }
-}
-
-/** Foto com os 4 cantos arrastáveis (toque perto de um canto e arraste). cantos em pixels da foto. */
-@Composable
-private fun AjusteCantos(foto: Bitmap, cantos: androidx.compose.runtime.snapshots.SnapshotStateList<Ponto>) {
-    val cor = OdTema.cores.primaria.cor
-    val alcance = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.toPx() }
-    Box(Modifier.fillMaxWidth().aspectRatio(foto.width.toFloat() / foto.height)) {
-        Image(foto.asImageBitmap(), "Foto da página", Modifier.fillMaxSize())
-        Canvas(Modifier.fillMaxSize().pointerInput(foto) {
-            var arrastando = -1
-            detectDragGestures(
-                onDragStart = { o ->
-                    val e = size.width.toFloat() / foto.width
-                    arrastando = cantos.indices.minByOrNull { val p = cantos[it]; hypot(p.x * e - o.x, p.y * e - o.y) }
-                        ?.takeIf { val p = cantos[it]; hypot(p.x * e - o.x, p.y * e - o.y) <= alcance } ?: -1
-                },
-                onDragEnd = { arrastando = -1 },
-            ) { mudanca, d ->
-                if (arrastando < 0) return@detectDragGestures
-                mudanca.consume()
-                val e = size.width.toFloat() / foto.width
-                val p = cantos[arrastando]
-                cantos[arrastando] = Ponto((p.x + d.x / e).coerceIn(0.0, foto.width.toDouble()), (p.y + d.y / e).coerceIn(0.0, foto.height.toDouble()))
-            }
-        }) {
-            val e = size.width / foto.width
-            val pts = cantos.map { Offset((it.x * e).toFloat(), (it.y * e).toFloat()) }
-            if (pts.size == 4) {
-                for (i in 0 until 4) drawLine(cor, pts[i], pts[(i + 1) % 4], strokeWidth = 3.dp.toPx())
-                pts.forEach { drawCircle(cor, 12.dp.toPx(), it, style = Stroke(3.dp.toPx())) }
-            }
-        }
-    }
-}
-
-/** Copia o modelo do Tesseract dos assets na primeira vez. */
-private fun prepararTesseract(c: Context): File {
-    val pasta = File(c.filesDir, "tesseract/tessdata").apply { mkdirs() }
-    val arq = File(pasta, "por.traineddata")
-    if (!arq.exists()) c.assets.open("tessdata/por.traineddata").use { i -> arq.outputStream().use { i.copyTo(it) } }
-    return pasta.parentFile!!
-}
-
-@Composable
-private fun Ocr() {
-    val c = LocalContext.current
-    val controle = remember { ControleCamera() }
-    var texto by remember { mutableStateOf<String?>(null) }
-    var processando by remember { mutableStateOf(false) }
-    val escopo = rememberCoroutineScope()
-    val toasts = LocalToasts.current
-    Column(Modifier.fillMaxSize()) {
-        if (texto == null) Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f)) { VistaCamera(Modifier.fillMaxSize(), controle = controle, comCaptura = true) }
-        FtColuna {
-            if (texto == null) OdBotao("Fotografar e reconhecer", {
-                processando = true
-                capturar(c, controle) { b ->
-                    escopo.launch {
-                        texto = withContext(Dispatchers.Default) {
-                            runCatching {
-                                val base = prepararTesseract(c)
-                                val api = TessBaseAPI()
-                                try {
-                                    api.init(base.absolutePath, "por")
-                                    api.setImage(realcar(b ?: error("sem foto")))
-                                    api.getUTF8Text().trim()
-                                } finally { api.recycle() }
-                            }.getOrElse { "" }
-                        }
-                        processando = false
-                        if (texto.isNullOrBlank()) { toasts.mostrar("Nenhum texto reconhecido. Aproxime e use mais luz.", OdTipoToast.Aviso); texto = null }
-                    }
-                }
-            }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, carregando = processando)
-            texto?.let { t ->
-                FtPainel { Text(t, style = OdTema.tipografia.ui, color = OdTema.cores.texto) }
-                FtBotoes {
-                    OdBotao("Copiar", { copiarTexto(c, t); toasts.mostrar("Texto copiado.") }, Modifier.weight(1f), tipo = OdTipoBotao.Primario)
-                    OdBotao("Nova foto", { texto = null }, Modifier.weight(1f))
-                }
-            }
-            FtNota("Reconhece texto impresso em português, tudo no aparelho (Tesseract). Fotografe reto, com o texto ocupando a tela e boa luz.")
-        }
-    }
 }
 
 @Composable
