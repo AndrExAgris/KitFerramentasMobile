@@ -62,6 +62,11 @@ interface AmostrasDao {
 
     @Query("DELETE FROM amostras WHERE tempo < :antes")
     suspend fun apagarAntigas(antes: Long)
+
+    // Backup
+    @Query("SELECT * FROM amostras ORDER BY id") suspend fun todas(): List<Amostra>
+    @Query("DELETE FROM amostras") suspend fun apagarTudo()
+    @Insert suspend fun inserirTodas(a: List<Amostra>)
 }
 
 @Dao
@@ -76,17 +81,23 @@ interface ItensDao {
 
     @Query("DELETE FROM itens WHERE id = :id")
     suspend fun apagar(id: Long)
+
+    // Backup
+    @Query("SELECT * FROM itens ORDER BY id") suspend fun todos(): List<ItemSalvo>
+    @Query("DELETE FROM itens") suspend fun apagarTudo()
+    @Insert suspend fun inserirTodos(i: List<ItemSalvo>)
 }
 
-@Database(entities = [Amostra::class, ItemSalvo::class], version = 2, exportSchema = true)
+@Database(entities = [Amostra::class, ItemSalvo::class, ListaTarefas::class, Tarefa::class], version = 3, exportSchema = true)
 abstract class BancoDados : RoomDatabase() {
     abstract fun amostras(): AmostrasDao
     abstract fun itens(): ItensDao
+    abstract fun tarefas(): TarefasDao
 
     companion object {
         @Volatile private var instancia: BancoDados? = null
         fun de(contexto: Context): BancoDados = instancia ?: synchronized(this) {
-            instancia ?: Room.databaseBuilder(contexto.applicationContext, BancoDados::class.java, "ferramentas.db").addMigrations(MIGRACAO_1_2).build().also { instancia = it }
+            instancia ?: Room.databaseBuilder(contexto.applicationContext, BancoDados::class.java, "ferramentas.db").addMigrations(MIGRACAO_1_2, MIGRACAO_2_3).build().also { instancia = it }
         }
     }
 }
@@ -115,5 +126,14 @@ val MIGRACAO_1_2 = object : Migration(1, 2) {
         db.execSQL("DROP TABLE `amostras`")
         db.execSQL("ALTER TABLE `amostras_nova` RENAME TO `amostras`")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_amostras_serie_tempo` ON `amostras` (`serie`, `tempo`)")
+    }
+}
+
+/** Versão 3 (v0.13.0): só cria as tabelas da Lista de tarefas; nada do que existia muda. */
+val MIGRACAO_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `listas_tarefas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nome` TEXT NOT NULL, `ordem` INTEGER NOT NULL, `criada` INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `tarefas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `lista` INTEGER NOT NULL, `texto` TEXT NOT NULL, `feita` INTEGER NOT NULL, `ordem` INTEGER NOT NULL, `lembrete` INTEGER, `avisada` INTEGER NOT NULL, `criada` INTEGER NOT NULL, FOREIGN KEY(`lista`) REFERENCES `listas_tarefas`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_tarefas_lista` ON `tarefas` (`lista`)")
     }
 }

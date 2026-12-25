@@ -70,6 +70,7 @@ fun telasUtilidades(): Map<String, TelaDeFerramenta> = mapOf(
     "utilidades.texto-gigante" com { TextoGigante() },
     "utilidades.sorteador" com { Sorteador() },
     "utilidades.notas" com { BlocoNotas() },
+    "utilidades.tarefas" com { ListaDeTarefas() },
     "utilidades.quadro" com { QuadroBranco() },
     "utilidades.teleprompter" com { Teleprompter() },
 )

@@ -17,6 +17,7 @@ object Canais {
     const val MEDICOES = "medicoes"
     const val VELOCIDADE = "velocidade"
     const val TIMER = "timer"
+    const val LEMBRETES = "lembretes"
 
     fun criar(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java)
@@ -31,6 +32,7 @@ object Canais {
                     enableVibration(true)
                     vibrationPattern = longArrayOf(0, 500, 300, 500, 300, 500)
                 },
+                NotificationChannel(LEMBRETES, "Lembretes de tarefas", NotificationManager.IMPORTANCE_HIGH).apply { description = "Avisos na hora marcada na Lista de tarefas" },
                 NotificationChannel(VELOCIDADE, "Velocidade na barra", NotificationManager.IMPORTANCE_LOW).apply { description = "Velocidade da internet ao vivo"; setShowBadge(false) },
             ),
         )
@@ -61,10 +63,11 @@ fun Context.notificar(id: Int, titulo: String, texto: String, canal: String = Ca
     getSystemService(NotificationManager::class.java).notify(id, n)
 }
 
-/** Avisos de app novo e de host usam faixas próprias (base + até 999), longe das notificações dos serviços. */
+/** Avisos de app novo, de host e de tarefa usam faixas próprias (base + até 999), longe das notificações dos serviços. */
 object IdsNotificacao {
     const val APP_NOVO = 1000
     const val HOST = 2000
+    const val LEMBRETE = 3000
     const val SERVICO_MEDICAO = 200
     const val SERVICO_VELOCIDADE = 201
     const val SERVICO_VPN = 202
@@ -73,6 +76,8 @@ object IdsNotificacao {
     const val AVISO_SAUDE = 211
     const val TIMER = 212
 }
+
+fun idLembrete(tarefa: Long): Int = IdsNotificacao.LEMBRETE + (tarefa % 1000).toInt()
 
 /** Tipo "uso especial" do serviço em primeiro plano: existe a partir do Android 14; no 13 o serviço fica sem tipo. */
 val TIPO_USO_ESPECIAL: Int get() = if (android.os.Build.VERSION.SDK_INT >= 34) android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
