@@ -154,8 +154,8 @@ private fun Moedas() {
         }
         val dist = d
         if (dist != null && n != null) {
-            if (k != null && k in 0..n) FtPainel(titulo = "$k caras em $n lançamentos") {
-                FtLeitura(porcentagem(dist.p(k)), unidade = "exatamente", tamanho = OdTamanhoLeitura.Destaque)
+            if (k != null && k in 0..n) FtPainel(titulo = "Exatamente $k ${if (k == 1) "cara" else "caras"} em $n ${if (n == 1) "lançamento" else "lançamentos"}") {
+                FtLeitura(porcentagem(dist.p(k)), tamanho = OdTamanhoLeitura.Destaque)
                 FtLeitura(porcentagem(dist.peloMenos(k)), unidade = "$k ou mais")
                 FtLeitura(porcentagem(dist.noMaximo(k)), unidade = "$k ou menos")
             }

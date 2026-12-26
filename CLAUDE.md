@@ -223,6 +223,8 @@ docs/versoes/vX.Y.Z.md         notas de cada release
 - **Função local e estado do Compose:** não passe `::funcaoLocal` que leia uma cópia da tela (`val marcadas = …`): a referência pode ficar com o valor antigo. Leia da sessão, dentro da função.
 - **Banco versão 3:** listas de tarefas. Mudança de banco precisa de migração com teste a partir de todas as versões antigas (`MigracaoTest`).
 - **Backup** (`dados/Backup.kt`): dado novo que a pessoa não quer perder entra no backup e no `BackupTest`. O campo `formato` só sobe se o arquivo novo não puder mais ser lido como o antigo; campo que falta vale como vazio. Antes de restaurar, guarda os dados atuais para desfazer.
+- **Fileiras:** botões lado a lado usam `FtBotoes` (passa para duas colunas ou uma quando o texto não cabe) e campos lado a lado usam `FtLado`. Confira tela nova com `-PcapturasFonte=1.5` e `-PcapturasTela=pt-rBR-w800dp-h360dp-notround-land-xhdpi`.
+- **Arrastar:** `FtGradeArrastavel` consome os movimentos na passagem inicial, antes da rolagem. No teste, o "segurar" do Compose conta no relógio de verdade (`ArrastarTest`).
 - **Lembretes:** `servicos/Lembretes.kt` (alarme do sistema, refeito ao ligar o celular e ao restaurar o backup).
 - **Também em outro grupo:** `tambemEm` em `Catalogo.kt` mostra uma ferramenta em dois grupos com o mesmo id (o scanner).
 - **Capturas com conteúdo:** `id@pdf`, `id@foto`, `id@fotos` e `id@protegido` entregam um arquivo de exemplo, e `>Texto` toca no que tem aquele texto ou descrição. Ex.: `-Pcapturas='arquivos.organizar@pdf>Página 2>Girar'`.

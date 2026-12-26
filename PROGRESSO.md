@@ -2,7 +2,7 @@
 
 ## Rodada de dezembro (v0.13.0), a partir de 25/12/2026
 
-Ponto de partida: tag local `antes-rodada-dez-2026` (v0.12.0). Etapa atual: rodadas de autocrítica.
+Ponto de partida: tag local `antes-rodada-dez-2026` (v0.12.0). Etapa atual: entrega.
 
 | Item | Situação |
 | --- | --- |
@@ -15,7 +15,7 @@ Ponto de partida: tag local `antes-rodada-dez-2026` (v0.12.0). Etapa atual: roda
 | Trajeto gravado no mapa | feito (o mapa não aparece nas capturas: só dá para ver no celular) |
 | Reordenar favoritos arrastando | feito, com teste de toque |
 | "Medir com o app aberto" desligado por padrão | feito |
-| Cinco rodadas de autocrítica | não começaram |
+| Cinco rodadas de autocrítica | prontas |
 | Entrega da v0.13.0 | não começou |
 
 Achados ao conferir a seção 3: "Girar" só girava a primeira página marcada (referência a função com a marcação antiga); o arraste podia ser roubado pela rolagem da lista num movimento rápido (o gesto agora consome os movimentos antes da rolagem); girar a tela cancelava o salvar e o backup; um segundo Compartilhar podia misturar arquivos; reabrir pelos apps recentes repetia o Compartilhar.
@@ -53,6 +53,13 @@ Medido no computador (JVM), não no celular.
 - PDF de 97 MB: juntar 120 páginas em 1,2 s e comprimir 60 em 5,8 s, com pico de 126 MB de memória. Número de 18 dígitos: o pior caso sai em menos de 5 s com folga (todos os do teste juntos).
 - Bateria: nada novo roda em segundo plano (o lembrete é um alarme do sistema), e "Medir com o app aberto" vem desligado.
 - APK de release sem assinatura: 41.847.043 bytes, contra 41.350.485 da v0.12.0 (1,2% a mais). Nenhuma biblioteca nova.
+
+### Rodada 5: revisão final
+
+- Das 143 ferramentas, 140 abriram e foram vistas em imagem; mapa, info de hardware e armazenamento não abrem no Robolectric porque ele não tem a biblioteca nativa, a tela e o disco de verdade.
+- Em Moedas, "exatamente" quebrava no meio da palavra: foi para o título.
+- Procurado código sem uso nos arquivos novos e o que sobrou das ferramentas removidas: nada a tirar (`Textos.inverter` continua, a cifra Reverso usa).
+- Textos sem travessão, créditos com a licença do Bouncy Castle, README, CLAUDE.md, PENDENCIAS.md e notas conferidos.
 
 Onde está o código: `base/arquivos/` (PDF, imagem, OCR, copiar e salvar), `ui/ferramentas/arquivos/` (telas; `Sessao.kt` é o ViewModel comum), `ui/componentes/Arrastar.kt` (arrastar), `dados/Tarefas.kt`, `dados/Backup.kt`, `servicos/Lembretes.kt`.
 
