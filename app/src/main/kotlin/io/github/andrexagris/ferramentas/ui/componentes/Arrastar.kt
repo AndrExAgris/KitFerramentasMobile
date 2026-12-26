@@ -1,7 +1,9 @@
 package io.github.andrexagris.ferramentas.ui.componentes
 
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -118,16 +122,22 @@ fun <T : Any> FtGradeArrastavel(
     LazyVerticalGrid(
         colunas,
         modifier.pointerInput(Unit) {
-            detectDragGesturesAfterLongPress(
-                onDragStart = { p ->
-                    // A posição dos itens conta a partir do conteúdo, depois das margens.
-                    val i = e.em(p + Offset(-esquerda, grade.layoutInfo.viewportStartOffset.toFloat())) { k -> lista.any { chaveDe(it) == k } }
-                    if (i != null && lista.size > 1) { e.canto = i.offset.toOffset(); e.chave = i.key; toque.performHapticFeedback(HapticFeedbackType.LongPress) }
-                },
-                onDrag = { m, d -> if (e.chave != null) { m.consume(); e.canto += d; trocar() } },
-                onDragEnd = { if (e.chave != null) { e.chave = null; soltar() } },
-                onDragCancel = { if (e.chave != null) { e.chave = null; soltar() } },
-            )
+            awaitEachGesture {
+                val toque0 = awaitLongPressOrCancellation(awaitFirstDown(requireUnconsumed = false).id) ?: return@awaitEachGesture
+                // A posição dos itens conta a partir do conteúdo, depois das margens.
+                val i = e.em(toque0.position + Offset(-esquerda, grade.layoutInfo.viewportStartOffset.toFloat())) { k -> lista.any { chaveDe(it) == k } }
+                if (i == null || lista.size < 2) return@awaitEachGesture
+                e.canto = i.offset.toOffset(); e.chave = i.key; toque.performHapticFeedback(HapticFeedbackType.LongPress)
+                try {
+                    // Na passagem inicial a grade vê o movimento antes da rolagem e dos itens: com um item na mão, nada mais o usa.
+                    do {
+                        val m = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == toque0.id } ?: break
+                        val d = m.positionChange()
+                        if (d != Offset.Zero) { e.canto += d; trocar() }
+                        m.consume()
+                    } while (m.pressed)
+                } finally { e.chave = null; soltar() }
+            }
         },
         grade, margem, verticalArrangement = Arrangement.spacedBy(espaco), horizontalArrangement = Arrangement.spacedBy(espaco),
     ) {

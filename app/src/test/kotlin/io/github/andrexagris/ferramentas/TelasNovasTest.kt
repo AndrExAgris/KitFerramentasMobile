@@ -1,0 +1,208 @@
+package io.github.andrexagris.ferramentas
+
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import io.github.andrexagris.ferramentas.base.arquivos.LeitorPaginas
+import io.github.andrexagris.ferramentas.base.arquivos.Recebidos
+import io.github.andrexagris.ferramentas.base.arquivos.novaPastaDeTrabalho
+import io.github.andrexagris.ferramentas.base.arquivos.limparTemporarios
+import io.github.andrexagris.ferramentas.base.arquivos.nomeSeguro
+import io.github.andrexagris.ferramentas.ui.componentes.FtGradeArrastavel
+import io.github.andrexagris.ferramentas.ui.componentes.mover
+import io.github.andrexagris.ferramentas.ui.ferramentas.arquivos.PDF_E_IMAGEM
+import io.github.andrexagris.ferramentas.ui.ferramentas.arquivos.SO_PDF
+import io.github.andrexagris.ferramentas.ui.ferramentas.arquivos.SessaoOrganizar
+import io.github.andrexagris.ferramentas.ui.ferramentas.arquivos.SessaoReduzir
+import io.github.andrexagris.opendesign.OdPreferencias
+import io.github.andrexagris.opendesign.OpenDesignTema
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowChoreographer
+import java.io.File
+import java.time.Duration
+
+private fun andar(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
+/** O "tocar e segurar" do Compose conta no relógio de verdade (delay), não no simulado do Robolectric: precisa passar nos dois. */
+private fun segurar(ms: Long) = repeat((ms / 20).toInt()) { Thread.sleep(20); andar(20) }
+
+@RunWith(RobolectricTestRunner::class)
+class ArrastarTest {
+    /** Quadros de 16 ms que avançam o relógio simulado: o arraste acompanha cada quadro da tela enquanto o dedo segura o item. */
+    @Before fun quadros() { ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(Duration.ofMillis(16)) }
+
+    private fun montar(itens: MutableList<Int>, tocados: MutableList<Int>, soltou: () -> Unit): View {
+        RuntimeEnvironment.setQualifiers("w400dp-h800dp-mdpi")
+        val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        a.setContent {
+            OpenDesignTema(OdPreferencias()) {
+                FtGradeArrastavel(itens, { it }, GridCells.Fixed(1), { de, para -> itens.mover(de, para) }, soltou, Modifier.fillMaxSize(), espaco = 0.dp) { n, _, seNaoArrastou ->
+                    Box(Modifier.fillMaxWidth().height(100.dp).clickable { seNaoArrastou { tocados += n } })
+                }
+            }
+        }
+        andar(500)
+        return a.window.decorView
+    }
+
+    private fun evento(v: View, acao: Int, y: Float, inicio: Long) = MotionEvent.obtain(inicio, SystemClock.uptimeMillis(), acao, 200f, y, 0).let { v.dispatchTouchEvent(it); it.recycle() }
+
+    private fun arrastar(v: View, de: Float, para: Float, espera: Long) {
+        val t = SystemClock.uptimeMillis()
+        evento(v, MotionEvent.ACTION_DOWN, de, t); segurar(espera)
+        for (i in 1..20) { evento(v, MotionEvent.ACTION_MOVE, de + (para - de) * i / 20, t); andar(16) }
+        andar(100)
+        evento(v, MotionEvent.ACTION_UP, para, t); andar(300)
+    }
+
+    @Test
+    fun segurarEArrastarMudaAOrdemESoltaUmaVez() {
+        val itens = mutableStateListOf(0, 1, 2, 3, 4); val tocados = ArrayList<Int>(); var soltou = 0
+        val v = montar(itens, tocados) { soltou++ }
+        arrastar(v, 50f, 260f, 700)
+        assertEquals(listOf(1, 2, 0, 3, 4), itens.toList())
+        assertEquals(1, soltou); assertTrue("arrastar não conta como toque", tocados.isEmpty())
+        // De baixo para cima, incluindo o primeiro lugar.
+        arrastar(v, 450f, 40f, 700)
+        assertEquals(listOf(4, 1, 2, 0, 3), itens.toList())
+    }
+
+    @Test
+    fun toqueERolagemContinuamNormais() {
+        val itens = mutableStateListOf(*(0..30).toList().toTypedArray()); val tocados = ArrayList<Int>(); var soltou = 0
+        val v = montar(itens, tocados) { soltou++ }
+        val t = SystemClock.uptimeMillis()
+        evento(v, MotionEvent.ACTION_DOWN, 250f, t); andar(50); evento(v, MotionEvent.ACTION_UP, 250f, t); andar(300)
+        assertEquals(listOf(2), tocados.toList())
+        arrastar(v, 600f, 100f, 20)
+        assertEquals((0..30).toList(), itens.toList()); assertEquals(0, soltou); assertEquals(1, tocados.size)
+    }
+
+    @Test
+    fun segurarNaBordaRolaALista() {
+        val itens = mutableStateListOf(*(0..30).toList().toTypedArray())
+        val v = montar(itens, ArrayList()) {}
+        val t = SystemClock.uptimeMillis()
+        evento(v, MotionEvent.ACTION_DOWN, 50f, t); segurar(700)
+        for (i in 1..20) { evento(v, MotionEvent.ACTION_MOVE, 50f + 740f * i / 20, t); andar(16) }
+        repeat(190) { andar(16) } // quadro a quadro: um avanço grande de uma vez junta os quadros
+        evento(v, MotionEvent.ACTION_UP, 790f, t); andar(300)
+        assertTrue("passou da primeira tela: ${itens.indexOf(0)}", itens.indexOf(0) > 9)
+        assertEquals(31, itens.toSet().size)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class SessaoArquivosTest {
+    private val app: Application get() = RuntimeEnvironment.getApplication()
+
+    @Before fun preparar() { com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(app); LeitorPaginas.abrir = { LeitorPeloPdfBox(it) } }
+
+    /** Registra o arquivo como se outro app o oferecesse. */
+    private fun oferecer(nome: String, conteudo: ByteArray): Uri = Uri.parse("content://outro.app/$nome").also { u ->
+        shadowOf(app.contentResolver).registerInputStreamSupplier(u) { conteudo.inputStream() }
+    }
+
+    private fun esperar(condicao: () -> Boolean) { val fim = System.nanoTime() + 20_000_000_000; while (!condicao()) { andar(20); Thread.sleep(10); check(System.nanoTime() < fim) { "demorou demais" } }; andar(50) }
+
+    private fun pdf(n: Int) = File(app.cacheDir, "t$n.pdf").also { pdfDeTeste(it, (1..n).map { k -> "P$k" }) }.readBytes()
+
+    @Test
+    fun arquivoRuimAvisaEOsBonsEntram() {
+        val s = SessaoOrganizar(app)
+        s.importar(listOf(oferecer("a", pdf(3)), oferecer("b", "isto não é PDF".toByteArray()), oferecer("c", "%PDF-1.7 quebrado".toByteArray()), oferecer("vazio", ByteArray(0))), SO_PDF)
+        esperar { s.trabalho == null && s.paginas.isNotEmpty() }
+        assertEquals(3, s.paginas.size); assertNotNull(s.erro)
+        s.marcadas += listOf(s.paginas[0].id, s.paginas[2].id); s.girarMarcadas()
+        assertEquals(listOf(90, 0, 90), s.paginas.map { it.giro })
+        s.gerarPdf(null, false); esperar { s.trabalho == null && s.resultado != null }
+        assertTrue(s.resultado!!.arquivos.single().file.length() > 0)
+    }
+
+    @Test
+    fun enderecoDeArquivoInternoERecusado() {
+        val s = SessaoOrganizar(app)
+        s.importar(listOf(Uri.fromFile(app.getDatabasePath("ferramentas.db")), Uri.parse("content://${app.packageName}.arquivos/exportar/x")), SO_PDF)
+        esperar { s.trabalho == null && s.erro != null }
+        assertTrue(s.entradas.isEmpty())
+    }
+
+    @Test
+    fun senhaErradaPerguntaDeNovoECertaAbre() {
+        val f = File(app.cacheDir, "prot.pdf"); io.github.andrexagris.ferramentas.base.arquivos.Pdf(app).porSenha(File(app.cacheDir, "x.pdf").also { it.writeBytes(pdf(2)) }, "abc", f)
+        val s = SessaoOrganizar(app)
+        s.importar(listOf(oferecer("p", f.readBytes())), SO_PDF); esperar { s.trabalho == null && s.pedeSenha != null }
+        s.informarSenha("nada"); esperar { s.trabalho == null && s.senhaErrada }
+        s.informarSenha("abc"); esperar { s.trabalho == null && s.paginas.size == 2 }
+        assertNull(s.pedeSenha)
+    }
+
+    @Test
+    fun cancelarNaoDeixaResultadoNemTrava() {
+        val s = SessaoOrganizar(app)
+        s.importar(listOf(oferecer("a", pdf(200))), SO_PDF); esperar { s.trabalho == null && s.paginas.size == 200 }
+        s.gerarPdf(null, false); s.cancelar()
+        assertNull(s.trabalho); andar(200); Thread.sleep(300); andar(200)
+        assertNull(s.resultado); assertNull(s.erro)
+        s.gerarPdf(null, false); esperar { s.trabalho == null && s.resultado != null }
+        assertEquals(200, s.pdf.info(s.resultado!!.arquivos.single().file).paginas)
+    }
+
+    @Test
+    fun semComoReduzirAvisaENaoGera() {
+        val s = SessaoReduzir(app)
+        val jpg = java.io.ByteArrayOutputStream().also { android.graphics.Bitmap.createBitmap(40, 40, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.JPEG, 20, it) }.toByteArray()
+        s.importar(listOf(oferecer("i", jpg)), PDF_E_IMAGEM); esperar { s.trabalho == null && s.entradas.size == 1 }
+        s.comprimirImagens(95); esperar { s.trabalho == null && s.erro != null }
+        assertNull(s.resultado); assertTrue(s.erro!!, "nenhum arquivo foi gerado" in s.erro!!)
+        assertTrue(File(app.cacheDir, "exportar").listFiles().orEmpty().all { it.listFiles().orEmpty().isEmpty() })
+    }
+
+    @Test
+    fun compartilharDeOutroAppAbreAEscolha() {
+        val u = oferecer("contrato", pdf(1))
+        val c = Robolectric.buildActivity(MainActivity::class.java, Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u)).setup()
+        esperar { Recebidos.compartilhado.value?.copiando == false }
+        assertEquals("application/pdf", Recebidos.compartilhado.value!!.arquivos.single().mime)
+        c.pause().stop().destroy()
+        // Reaberto pelos recentes: não repete.
+        Recebidos.compartilhado.value = null
+        val d = Robolectric.buildActivity(MainActivity::class.java, Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)).setup()
+        andar(100); assertNull(Recebidos.compartilhado.value); d.pause().stop().destroy()
+    }
+
+    @Test
+    fun temporariosAntigosSaemEOsNovosFicam() {
+        val velho = novaPastaDeTrabalho(app).apply { File(this, "x").writeText("x"); setLastModified(System.currentTimeMillis() - 7_200_000) }
+        val novo = novaPastaDeTrabalho(app)
+        limparTemporarios(app)
+        assertFalse(velho.exists()); assertTrue(novo.exists())
+        assertEquals("_etc_senha.pdf", nomeSeguro("../etc/senha.pdf").removePrefix(".")); assertEquals("arquivo", nomeSeguro("  "))
+    }
+}

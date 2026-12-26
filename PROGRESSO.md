@@ -2,21 +2,23 @@
 
 ## Rodada de dezembro (v0.13.0), a partir de 25/12/2026
 
-Ponto de partida: tag local `antes-rodada-dez-2026` (v0.12.0). Etapa atual: itens da seção 3 escritos, conferindo testes e telas.
+Ponto de partida: tag local `antes-rodada-dez-2026` (v0.12.0). Etapa atual: fim da seção 3 (testes e lint completos).
 
 | Item | Situação |
 | --- | --- |
 | Remover Dividir despesas, Velocidade por acelerômetro, Inverter texto e Letras estilizadas | feito |
-| Grupo PDF e arquivos: Organizar, Assinar, Converter, Reduzir, Proteger, Extrair dados | escrito, falta conferir as telas |
-| Receber PDF e imagem pelo Compartilhar | escrito, falta conferir a tela |
-| Scanner e OCR: não perdem as páginas ao girar, aceitam foto da galeria, ligam com o grupo novo | escrito |
-| Analisar número, Equações, Lista de tarefas | escrito, falta conferir as telas |
+| Grupo PDF e arquivos: Organizar, Assinar, Converter, Reduzir, Proteger, Extrair dados | feito, telas vistas em captura |
+| Receber PDF e imagem pelo Compartilhar | feito, com teste |
+| Scanner e OCR: não perdem as páginas ao girar, aceitam foto da galeria, ligam com o grupo novo | feito |
+| Analisar número, Equações, Lista de tarefas | feito, com testes |
 | Backup e restauração num arquivo | feito, com testes |
 | Trajeto gravado no mapa | feito (o mapa não aparece nas capturas: só dá para ver no celular) |
-| Reordenar favoritos arrastando | feito |
+| Reordenar favoritos arrastando | feito, com teste de toque |
 | "Medir com o app aberto" desligado por padrão | feito |
 | Cinco rodadas de autocrítica | não começaram |
 | Entrega da v0.13.0 | não começou |
+
+Achados ao conferir a seção 3: "Girar" só girava a primeira página marcada (referência a função com a marcação antiga); o arraste podia ser roubado pela rolagem da lista num movimento rápido (o gesto agora consome os movimentos antes da rolagem); girar a tela cancelava o salvar e o backup; um segundo Compartilhar podia misturar arquivos; reabrir pelos apps recentes repetia o Compartilhar.
 
 Onde está o código: `base/arquivos/` (PDF, imagem, OCR, copiar e salvar), `ui/ferramentas/arquivos/` (telas; `Sessao.kt` é o ViewModel comum), `ui/componentes/Arrastar.kt` (arrastar), `dados/Tarefas.kt`, `dados/Backup.kt`, `servicos/Lembretes.kt`.
 
