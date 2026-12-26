@@ -45,6 +45,15 @@ Vistas em imagem (Robolectric, não celular) as telas novas em tamanho normal, c
 - Textos mais curtos em Reduzir, Converter, Separar e "Medir com o app aberto"; "Sobra 1 em branco" no singular.
 - Leitor de tela: arrastar tem as ações "Mover para antes" e "Mover para depois"; assinatura tem ações para mover; botões com pelo menos 48 dp.
 
+### Rodada 4: desempenho
+
+Medido no computador (JVM), não no celular.
+
+- Rolar depressa um PDF comprido punha na fila páginas que já tinham saído da tela: a espera agora pode ser cancelada. Fechar o PDF esperava a página em desenho na thread da tela: passou para outra.
+- PDF de 97 MB: juntar 120 páginas em 1,2 s e comprimir 60 em 5,8 s, com pico de 126 MB de memória. Número de 18 dígitos: o pior caso sai em menos de 5 s com folga (todos os do teste juntos).
+- Bateria: nada novo roda em segundo plano (o lembrete é um alarme do sistema), e "Medir com o app aberto" vem desligado.
+- APK de release sem assinatura: 41.847.043 bytes, contra 41.350.485 da v0.12.0 (1,2% a mais). Nenhuma biblioteca nova.
+
 Onde está o código: `base/arquivos/` (PDF, imagem, OCR, copiar e salvar), `ui/ferramentas/arquivos/` (telas; `Sessao.kt` é o ViewModel comum), `ui/componentes/Arrastar.kt` (arrastar), `dados/Tarefas.kt`, `dados/Backup.kt`, `servicos/Lembretes.kt`.
 
 ## Sessão de 24/12/2026 (v0.12.0)

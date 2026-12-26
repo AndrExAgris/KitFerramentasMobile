@@ -22,6 +22,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -211,7 +213,8 @@ fun compararTamanhos(antes: Long, depois: Long): String {
 /** Páginas de um PDF para mostrar na tela, com um leitor só aberto e as miniaturas guardadas até um limite de memória. */
 class Miniaturas(private val f: File) {
     private val leitor by lazy { LeitorPaginas.abrir(f) }
-    private var usado = false
+    @Volatile private var usado = false
+    private val vez = Mutex()
     private val guardadas = object : android.util.LruCache<Pair<Int, Int>, android.graphics.Bitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: Pair<Int, Int>, value: android.graphics.Bitmap) = value.allocationByteCount
     }
@@ -221,8 +224,11 @@ class Miniaturas(private val f: File) {
     fun pronta(pagina: Int, largura: Int): android.graphics.Bitmap? = guardadas.get(pagina to largura)
 
     suspend fun pagina(pagina: Int, largura: Int): android.graphics.Bitmap? = pronta(pagina, largura) ?: withContext(Dispatchers.IO) {
-        usado = true
-        runCatching { leitor.desenhar(pagina, largura) }.getOrNull()?.also { guardadas.put(pagina to largura, it) }
+        // Quem espera a vez pode desistir: rolando depressa, só as páginas que ainda estão na tela são desenhadas.
+        vez.withLock {
+            usado = true
+            pronta(pagina, largura) ?: runCatching { leitor.desenhar(pagina, largura) }.getOrNull()?.also { guardadas.put(pagina to largura, it) }
+        }
     }
 
     /** Proporção altura ÷ largura da página como aparece. */
@@ -231,5 +237,9 @@ class Miniaturas(private val f: File) {
         runCatching { leitor.tamanho(pagina).let { (w, h) -> h.toFloat() / w.coerceAtLeast(1) } }.getOrDefault(1.414f)
     }
 
-    fun fechar() { if (usado) runCatching { leitor.close() }; guardadas.evictAll() }
+    fun fechar() {
+        guardadas.evictAll()
+        // Fechar espera a página que está sendo desenhada: fora da thread da tela, para não travar.
+        if (usado) Thread { runCatching { leitor.close() } }.start()
+    }
 }
