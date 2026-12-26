@@ -22,6 +22,7 @@ import io.github.andrexagris.ferramentas.base.arquivos.Papel
 import io.github.andrexagris.ferramentas.base.arquivos.PdfCompacto
 import io.github.andrexagris.ferramentas.ui.FtIcones
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotoes
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLado
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtDeslizante
@@ -156,9 +157,9 @@ private fun OpcoesPdf(s: SessaoReduzir) {
     var nivel by rememberSaveable { mutableStateOf<NivelPdf?>(null) }
     var papel by rememberSaveable { mutableStateOf(Papel.A4) }
     FtPainel(titulo = "PDF") {
-        OdSegmentado(listOf(false to "Menos MB", true to "Tamanho da página"), papelModo, { papelModo = it })
+        OdSegmentado(listOf(false to "Menos MB", true to "Papel"), papelModo, { papelModo = it })
         if (papelModo) {
-            OdGrupoConfig("Papel") { Papel.entries.forEach { p -> OdLinhaOpcao(p.rotulo, papel == p, { papel = p }) } }
+            OdGrupoConfig("Tamanho da página") { Papel.entries.forEach { p -> OdLinhaOpcao(p.rotulo, papel == p, { papel = p }) } }
             OdBotao("Mudar para ${papel.name.let { if (it == "Oficio") "Ofício" else it }}", { s.mudarPapel(papel) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
         } else {
             OdGrupoConfig("Como reduzir") {
@@ -177,7 +178,7 @@ private fun OpcoesImagem(s: SessaoReduzir) {
     var qualidade by rememberSaveable { mutableFloatStateOf(75f) }
     val imagens = s.entradas.filter { it.imagem }
     FtPainel(titulo = if (imagens.size == 1) "Imagem" else "Imagens") {
-        OdSegmentado(listOf(false to "Menos MB", true to "Largura e altura"), medidas, { medidas = it })
+        OdSegmentado(listOf(false to "Menos MB", true to "Medidas"), medidas, { medidas = it })
         if (medidas) Medidas(s, imagens)
         else {
             OdGrupoConfig("Como reduzir") {
@@ -201,7 +202,7 @@ private fun Medidas(s: SessaoReduzir, imagens: List<Arquivo>) {
     val l = largura.toIntOrNull(); val a = altura.toIntOrNull()
     if (uma != null) {
         FtNota("Hoje: ${uma.largura} × ${uma.altura} pontos. A proporção é mantida.")
-        FtBotoes {
+        FtLado {
             FtCampo(largura, { v -> largura = v.filter(Char::isDigit).take(5); altura = largura.toIntOrNull()?.let { (it.toLong() * uma.altura / uma.largura).coerceAtLeast(1).toString() } ?: "" }, "Largura", Modifier.weight(1f), teclado = KeyboardType.Number)
             FtCampo(altura, { v -> altura = v.filter(Char::isDigit).take(5); largura = altura.toIntOrNull()?.let { (it.toLong() * uma.largura / uma.altura).coerceAtLeast(1).toString() } ?: "" }, "Altura", Modifier.weight(1f), teclado = KeyboardType.Number)
         }

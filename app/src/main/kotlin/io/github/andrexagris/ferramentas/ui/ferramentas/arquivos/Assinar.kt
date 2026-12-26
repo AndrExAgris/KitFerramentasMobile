@@ -175,8 +175,11 @@ private fun Posicionar(s: SessaoAssinar) {
             Text("Página ${s.pagina + 1} de ${s.paginas}" + if (nesta > 0) " (assinada)" else "", Modifier.weight(1f), style = OdTema.tipografia.uiMedio, color = c.texto, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             OdBotaoIcone(FtIcones.ChevronRight, "Próxima página", { s.pagina++; s.escolhida = null }, habilitado = s.pagina < s.paginas - 1)
         }
+        if (s.salvas.isEmpty()) OdBotao("Desenhar assinatura", { s.desenhando = true }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, icone = FtIcones.Signature, navega = true)
+        // A página inteira cabe na altura da tela, também com o celular deitado.
+        val alto = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 170
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(1 / prop.coerceIn(0.2f, 5f)).background(Color.White).pointerInput(Unit) { detectTapGestures { s.escolhida = null } }) {
+            BoxWithConstraints(Modifier.widthIn(max = (alto / prop).dp.coerceIn(200.dp, 480.dp)).fillMaxWidth().aspectRatio(1 / prop.coerceIn(0.2f, 5f)).background(Color.White).pointerInput(Unit) { detectTapGestures { s.escolhida = null } }) {
                 img?.let { Image(it.asImageBitmap(), "Página ${s.pagina + 1}", Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds) }
                 val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
                 s.colocadas.filter { it.pagina == s.pagina }.forEach { a -> androidx.compose.runtime.key(a.id) { AssinaturaArrastavel(s, a, w, h) } }
@@ -205,8 +208,7 @@ private fun Posicionar(s: SessaoAssinar) {
                 }
             }
         }
-        OdBotao(if (s.salvas.isEmpty()) "Desenhar assinatura" else "Desenhar outra", { s.desenhando = true }, Modifier.fillMaxWidth(),
-            tipo = if (s.salvas.isEmpty()) OdTipoBotao.Primario else OdTipoBotao.Secundario, icone = FtIcones.Signature, navega = true)
+        if (s.salvas.isNotEmpty()) OdBotao("Desenhar outra", { s.desenhando = true }, Modifier.fillMaxWidth(), icone = FtIcones.Signature, navega = true)
         if (s.salvas.isNotEmpty()) OdBotao("Gerar PDF assinado", { s.assinar() }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = s.colocadas.isNotEmpty())
         if (s.salvas.isNotEmpty() && s.colocadas.isEmpty()) FtNota("Toque numa assinatura para pôr nesta página.")
         FtNota(NOTA_CERTIFICADO)

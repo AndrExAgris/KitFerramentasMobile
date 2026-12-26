@@ -35,6 +35,9 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -218,10 +221,52 @@ fun FtVerTambem(vararg ids: String) {
     }
 }
 
-/** Fileira de botões que dividem a largura. */
+/** Campos lado a lado que dividem a largura. */
+@Composable
+fun FtLado(conteudo: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), content = conteudo)
+}
+
+/** O weight de [FtBotoes]: só marca quem divide a largura; a conta é da própria fileira. */
+private object EscopoBotoes : RowScope {
+    override fun Modifier.weight(weight: Float, fill: Boolean) = layoutId(weight)
+    override fun Modifier.align(alignment: Alignment.Vertical) = this
+    override fun Modifier.alignBy(alignmentLine: androidx.compose.ui.layout.HorizontalAlignmentLine) = this
+    override fun Modifier.alignBy(alignmentLineBlock: (androidx.compose.ui.layout.Measured) -> Int) = this
+    override fun Modifier.alignByBaseline() = this
+}
+
+/**
+ * Fileira de botões que dividem a largura. Se algum texto não couber (letra grande, tela estreita), passa para duas
+ * colunas ou uma, em vez de cortar o texto.
+ */
 @Composable
 fun FtBotoes(conteudo: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OdEspacos.e2), content = conteudo)
+    Layout({ EscopoBotoes.conteudo() }, Modifier.fillMaxWidth()) { ms, limite ->
+        if (ms.isEmpty()) return@Layout layout(limite.minWidth, 0) {}
+        val esp = OdEspacos.e2.roundToPx()
+        val w = limite.maxWidth
+        val pesos = ms.map { it.layoutId as? Float ?: 0f }
+        val quer = ms.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        fun larguras(l: List<Int>): List<Int> {
+            val soma = l.sumOf { pesos[it].toDouble() }
+            val livre = w - esp * (l.size - 1) - l.filter { pesos[it] == 0f }.sumOf { quer[it] }
+            return l.map { if (pesos[it] == 0f) quer[it] else (livre * pesos[it] / soma).toInt().coerceAtLeast(0) }
+        }
+        fun cabe(l: List<Int>) = larguras(l).let { ls -> l.indices.all { ls[it] >= quer[l[it]] } && ls.sum() + esp * (l.size - 1) <= w }
+        val todos = ms.indices.toList()
+        val fileiras = when {
+            cabe(todos) -> listOf(todos)
+            ms.size > 2 && todos.chunked(2).all(::cabe) -> todos.chunked(2)
+            else -> todos.map { listOf(it) }
+        }
+        val postos = fileiras.map { l -> larguras(l).mapIndexed { k, x -> val r = x.coerceIn(0, w); ms[l[k]].measure(if (pesos[l[k]] > 0f) Constraints(minWidth = r, maxWidth = r) else Constraints(maxWidth = r)) } }
+        val altos = postos.map { l -> l.maxOf { it.height } }
+        layout(w, altos.sum() + esp * (postos.size - 1)) {
+            var y = 0
+            postos.forEachIndexed { i, l -> var x = 0; l.forEach { p -> p.placeRelative(x, y); x += p.width + esp }; y += altos[i] + esp }
+        }
+    }
 }
 
 /** Deslizante com rótulo e valor à direita. */

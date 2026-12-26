@@ -160,7 +160,7 @@ private fun OpcoesConverter(s: SessaoConverter) {
                     }
                     if (temPdf) FtPainel(titulo = "Páginas do PDF em imagens") {
                         OdSegmentado(listOf(FormatoImagem.Jpg to "JPG", FormatoImagem.Png to "PNG"), formatoPdf, { formatoPdf = it })
-                        OdSegmentado(listOf(false to "Para ver na tela", true to "Para imprimir"), alta, { alta = it })
+                        OdSegmentado(listOf(false to "Para a tela", true to "Para imprimir"), alta, { alta = it })
                         FtCampo(paginas, { paginas = it }, "Páginas", ajuda = "Por exemplo, 1-3, 5. Vazio converte todas.")
                         OdBotao("Gerar imagens", { s.pdfEmImagens(formatoPdf, if (alta) 300 else 150, paginas) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
                     }

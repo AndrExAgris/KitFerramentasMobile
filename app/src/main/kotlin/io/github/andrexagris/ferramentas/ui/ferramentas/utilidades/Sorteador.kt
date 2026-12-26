@@ -22,7 +22,7 @@ import io.github.andrexagris.ferramentas.base.formatarHora
 import io.github.andrexagris.ferramentas.base.localeBr
 import io.github.andrexagris.ferramentas.dados.rememberAjusteBool
 import io.github.andrexagris.ferramentas.dados.rememberAjusteTexto
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotoes
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLado
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
@@ -160,12 +160,12 @@ fun Sorteador() {
             OdSegmentado(TipoSorteio.entries.drop(4).map { it to it.rotulo }, tipo, { tipoTexto = it.name; resultado = null; erro = null })
         }
         when (tipo) {
-            TipoSorteio.Numero -> FtBotoes {
+            TipoSorteio.Numero -> FtLado {
                 FtCampo(de, { de = it }, "De", Modifier.weight(1f), numerico = true)
                 FtCampo(ate, { ate = it }, "Até", Modifier.weight(1f), numerico = true)
             }
             TipoSorteio.Lista -> FtCampo(lista, { lista = it }, "Itens, um por linha", linhas = 5)
-            TipoSorteio.Data -> FtBotoes {
+            TipoSorteio.Data -> FtLado {
                 FtCampo(dataDe, { dataDe = it }, "De (dd/mm/aaaa)", Modifier.weight(1f))
                 FtCampo(dataAte, { dataAte = it }, "Até (dd/mm/aaaa)", Modifier.weight(1f))
             }

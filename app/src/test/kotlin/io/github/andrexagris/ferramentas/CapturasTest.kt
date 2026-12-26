@@ -85,6 +85,9 @@ class CapturasTest {
         return (campo.get(g.getMethod("getInstance").invoke(null)) as List<android.view.View>).toList()
     }
 
+    /** Desenhar força a medida: numa lista que acabou de entrar, os itens só existem depois dela. */
+    private fun desenhar(v: android.view.View) { v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888))); andar(2) }
+
     private fun tocar(texto: String, tentativas: Int = 6) {
         fun raizes(v: android.view.View): List<androidx.compose.ui.node.RootForTest> =
             if (v is androidx.compose.ui.node.RootForTest) listOf(v) else if (v is android.view.ViewGroup) (0 until v.childCount).flatMap { raizes(v.getChildAt(it)) } else emptyList()
@@ -150,7 +153,7 @@ class CapturasTest {
             }
             // O relógio do Robolectric só anda quando mandamos; as leituras em outras threads precisam de tempo de verdade.
             andar(if (tipo == null) 12 else 30)
-            passos.drop(1).forEach { tocar(it) }
+            try { passos.drop(1).forEach { p -> desenhar(controle.get().window.decorView); tocar(p) } } catch (x: IllegalStateException) { controle.get().window.decorView.captureRoboImage(File(arquivo.parentFile, "falha-${arquivo.name}")); throw x }
             if (janelas().size > 1) com.github.takahirom.roborazzi.captureScreenRoboImage(arquivo) else controle.get().window.decorView.captureRoboImage(arquivo)
         } finally {
             controle.pause().stop().destroy()

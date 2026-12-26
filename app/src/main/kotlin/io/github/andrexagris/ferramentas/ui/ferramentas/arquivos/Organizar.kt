@@ -174,7 +174,7 @@ private fun GradeDePaginas(s: SessaoOrganizar) {
                             style = OdTema.tipografia.uiMedio, color = OdTema.cores.texto,
                         )
                         FtBotoes {
-                            OdBotao("Juntar outro PDF", adicionar, Modifier.weight(1f), icone = FtIcones.FilePlus, navega = true)
+                            OdBotao("Juntar outro PDF", adicionar, Modifier.weight(1f), navega = true)
                             OdBotao(if (marcadas.size == s.paginas.size) "Desmarcar" else "Marcar todas", {
                                 val todas = marcadas.size == s.paginas.size
                                 s.marcadas.clear(); if (!todas) s.marcadas.addAll(s.paginas.map { it.id })
@@ -189,12 +189,16 @@ private fun GradeDePaginas(s: SessaoOrganizar) {
             CartaoPagina(s, p, i + 1, p.id in marcadas) { seNaoArrastou { if (p.id in marcadas) s.marcadas.remove(p.id) else s.marcadas.add(p.id) } }
         }
         Column(Modifier.fillMaxWidth().background(OdTema.cores.superficie).padding(horizontal = OdMedidas.gradeMargemCompacta, vertical = OdEspacos.e3), verticalArrangement = Arrangement.spacedBy(OdEspacos.e2)) {
-            if (marcadas.isNotEmpty()) FtBotoes {
+            val dePaginas: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
                 OdBotao("Girar", { s.girarMarcadas() }, Modifier.weight(1f))
                 OdBotao("Remover", { remover() }, Modifier.weight(1f))
                 OdBotao("Só estas", { s.gerarPdf(null, false, s.paginas.filter { it.id in s.marcadas }) }, Modifier.weight(1f))
             }
+            // Com o celular deitado, uma fileira só: duas esconderiam as páginas.
+            val baixa = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+            if (marcadas.isNotEmpty() && !baixa) FtBotoes(dePaginas)
             FtBotoes {
+                if (marcadas.isNotEmpty() && baixa) dePaginas()
                 OdBotao("Mais opções", { folha = "opcoes" }, Modifier.weight(1f), navega = true)
                 OdBotao("Gerar PDF", { s.gerarPdf(null, false) }, Modifier.weight(1f), tipo = OdTipoBotao.Primario)
             }
@@ -212,7 +216,7 @@ private fun GradeDePaginas(s: SessaoOrganizar) {
             val n = s.paginas.size; val folhas = (n + 3) / 4
             Column(Modifier.padding(bottom = OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
                 FtNota("Põe duas páginas em cada lado da folha A4, já na ordem para dobrar: $n ${if (n == 1) "página vira" else "páginas viram"} $folhas ${if (folhas == 1) "folha" else "folhas"} frente e verso." +
-                    if (n % 4 != 0) " Sobram ${4 - n % 4} em branco no fim." else "")
+                    if (n % 4 != 0) (if (n % 4 == 3) " Sobra 1 em branco no fim." else " Sobram ${4 - n % 4} em branco no fim.") else "")
                 OdBotao("Gerar livreto", { folha = null; s.gerarPdf(null, true) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario)
             }
         }
@@ -279,7 +283,7 @@ private fun FolhaSeparar(total: Int, aoFechar: () -> Unit, aoSeparar: (List<IntR
     val erro = leitura.exceptionOrNull()?.message
     OdFolhaInferior(aoFechar, titulo = "Separar em vários PDFs") {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = OdEspacos.e4), verticalArrangement = Arrangement.spacedBy(OdEspacos.e3)) {
-            OdSegmentado(listOf(false to "Partes iguais", true to "Escolher páginas"), porIntervalo, { porIntervalo = it })
+            OdSegmentado(listOf(false to "Partes iguais", true to "Por páginas"), porIntervalo, { porIntervalo = it })
             if (porIntervalo) FtCampo(intervalos, { intervalos = it }, "Páginas de cada PDF", erro = if (intervalos.isNotBlank()) erro else null, ajuda = "1-3, 4-6, 9 gera três arquivos")
             else FtCampo(cada, { cada = it.filter(Char::isDigit).take(4) }, "Páginas por arquivo", teclado = androidx.compose.ui.text.input.KeyboardType.Number, erro = erro)
             OdBotao(if (partes == null) "Separar" else if (partes.size == 1) "Gerar 1 arquivo" else "Gerar ${partes.size} arquivos", { partes?.let(aoSeparar) }, Modifier.fillMaxWidth(), tipo = OdTipoBotao.Primario, habilitado = partes != null)

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -297,6 +298,9 @@ private fun EditarTarefa(t: Tarefa, aoFechar: () -> Unit, aoApagar: () -> Unit, 
     }
     if (relogio) {
         val estado = rememberTimePickerState(hora / 60, hora % 60, is24Hour = true)
-        OdDialogo("Hora do lembrete", null, "Escolher", { hora = estado.hour * 60 + estado.minute; relogio = false }, { relogio = false }) { TimePicker(estado) }
+        OdDialogo("Hora do lembrete", null, "Escolher", { hora = estado.hour * 60 + estado.minute; relogio = false }, { relogio = false }) {
+            // Com o celular deitado o relógio redondo não cabe na altura: digita a hora.
+            if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480) TimeInput(estado) else TimePicker(estado)
+        }
     }
 }

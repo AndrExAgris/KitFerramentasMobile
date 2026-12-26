@@ -35,6 +35,16 @@ Comparação item por item com a seção 3.2: tudo presente; as contas foram con
 - Testes novos com 90 PDFs estragados ao acaso, 80 backups estragados, textos feitos para travar as buscas, senha errada, cancelar no meio, Compartilhar e reabrir pelos apps recentes: nada travou e os dados ficaram inteiros.
 - Conferido sem mudança: migração 1 para 3 e 2 para 3, backup de formato mínimo, arquivo de backup com campo errado, girar a tela (estado nos ViewModels), falta de espaço, e desfazer da lista de tarefas depois de voltar às listas.
 
+### Rodada 3: uso e aparência
+
+Vistas em imagem (Robolectric, não celular) as telas novas em tamanho normal, com letra 1,5, tela de 320 dp e celular deitado.
+
+- Com letra grande, os botões lado a lado cortavam o texto ("Remov", "Compartilh"): `FtBotoes` agora passa para duas colunas ou uma quando não cabe. Vale para o app todo; campos lado a lado usam `FtLado`.
+- Deitado, as duas fileiras de botões de Organizar PDF escondiam as páginas (agora é uma), a página de Assinar não cabia na altura e o relógio do lembrete passava do diálogo (agora digita a hora).
+- Sem assinatura salva, "Desenhar assinatura" ficava depois da página: subiu.
+- Textos mais curtos em Reduzir, Converter, Separar e "Medir com o app aberto"; "Sobra 1 em branco" no singular.
+- Leitor de tela: arrastar tem as ações "Mover para antes" e "Mover para depois"; assinatura tem ações para mover; botões com pelo menos 48 dp.
+
 Onde está o código: `base/arquivos/` (PDF, imagem, OCR, copiar e salvar), `ui/ferramentas/arquivos/` (telas; `Sessao.kt` é o ViewModel comum), `ui/componentes/Arrastar.kt` (arrastar), `dados/Tarefas.kt`, `dados/Backup.kt`, `servicos/Lembretes.kt`.
 
 ## Sessão de 24/12/2026 (v0.12.0)

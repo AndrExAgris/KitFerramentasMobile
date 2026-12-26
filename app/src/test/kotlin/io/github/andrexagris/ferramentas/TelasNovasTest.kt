@@ -49,23 +49,33 @@ import java.time.Duration
 
 private fun andar(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
-/** O "tocar e segurar" do Compose conta no relógio de verdade (delay), não no simulado do Robolectric: precisa passar nos dois. */
-private fun segurar(ms: Long) = repeat((ms / 20).toInt()) { Thread.sleep(20); andar(20) }
-
 @RunWith(RobolectricTestRunner::class)
 class ArrastarTest {
     /** Quadros de 16 ms que avançam o relógio simulado: o arraste acompanha cada quadro da tela enquanto o dedo segura o item. */
     @Before fun quadros() { ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(Duration.ofMillis(16)) }
 
+    /** Conta as vibrações: a grade vibra quando o item é pego. */
+    private var pegou = 0
+    private val vibracao = object : androidx.compose.ui.hapticfeedback.HapticFeedback {
+        override fun performHapticFeedback(hapticFeedbackType: androidx.compose.ui.hapticfeedback.HapticFeedbackType) { pegou++ }
+    }
+
+    /** O tempo de "segurar" do Compose conta no relógio de verdade (delay), não no simulado: espera até o item ser pego. */
+    private fun segurar() {
+        val antes = pegou; val fim = System.nanoTime() + 20_000_000_000
+        while (pegou == antes) { andar(16); Thread.sleep(10); check(System.nanoTime() < fim) { "segurar não pegou o item" } }
+        andar(100)
+    }
+
     private fun montar(itens: MutableList<Int>, tocados: MutableList<Int>, soltou: () -> Unit): View {
         RuntimeEnvironment.setQualifiers("w400dp-h800dp-mdpi")
         val a = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         a.setContent {
-            OpenDesignTema(OdPreferencias()) {
+            OpenDesignTema(OdPreferencias()) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalHapticFeedback provides vibracao) {
                 FtGradeArrastavel(itens, { it }, GridCells.Fixed(1), { de, para -> itens.mover(de, para) }, soltou, Modifier.fillMaxSize(), espaco = 0.dp) { n, _, seNaoArrastou ->
                     Box(Modifier.fillMaxWidth().height(100.dp).clickable { seNaoArrastou { tocados += n } })
                 }
-            }
+            } }
         }
         andar(500)
         return a.window.decorView
@@ -73,9 +83,9 @@ class ArrastarTest {
 
     private fun evento(v: View, acao: Int, y: Float, inicio: Long) = MotionEvent.obtain(inicio, SystemClock.uptimeMillis(), acao, 200f, y, 0).let { v.dispatchTouchEvent(it); it.recycle() }
 
-    private fun arrastar(v: View, de: Float, para: Float, espera: Long) {
+    private fun arrastar(v: View, de: Float, para: Float, segurando: Boolean = true) {
         val t = SystemClock.uptimeMillis()
-        evento(v, MotionEvent.ACTION_DOWN, de, t); segurar(espera)
+        evento(v, MotionEvent.ACTION_DOWN, de, t); if (segurando) segurar() else andar(20)
         for (i in 1..20) { evento(v, MotionEvent.ACTION_MOVE, de + (para - de) * i / 20, t); andar(16) }
         andar(100)
         evento(v, MotionEvent.ACTION_UP, para, t); andar(300)
@@ -85,11 +95,11 @@ class ArrastarTest {
     fun segurarEArrastarMudaAOrdemESoltaUmaVez() {
         val itens = mutableStateListOf(0, 1, 2, 3, 4); val tocados = ArrayList<Int>(); var soltou = 0
         val v = montar(itens, tocados) { soltou++ }
-        arrastar(v, 50f, 260f, 700)
+        arrastar(v, 50f, 260f)
         assertEquals(listOf(1, 2, 0, 3, 4), itens.toList())
         assertEquals(1, soltou); assertTrue("arrastar não conta como toque", tocados.isEmpty())
         // De baixo para cima, incluindo o primeiro lugar.
-        arrastar(v, 450f, 40f, 700)
+        arrastar(v, 450f, 40f)
         assertEquals(listOf(4, 1, 2, 0, 3), itens.toList())
     }
 
@@ -100,7 +110,7 @@ class ArrastarTest {
         val t = SystemClock.uptimeMillis()
         evento(v, MotionEvent.ACTION_DOWN, 250f, t); andar(50); evento(v, MotionEvent.ACTION_UP, 250f, t); andar(300)
         assertEquals(listOf(2), tocados.toList())
-        arrastar(v, 600f, 100f, 20)
+        arrastar(v, 600f, 100f, segurando = false)
         assertEquals((0..30).toList(), itens.toList()); assertEquals(0, soltou); assertEquals(1, tocados.size)
     }
 
@@ -109,7 +119,7 @@ class ArrastarTest {
         val itens = mutableStateListOf(*(0..30).toList().toTypedArray())
         val v = montar(itens, ArrayList()) {}
         val t = SystemClock.uptimeMillis()
-        evento(v, MotionEvent.ACTION_DOWN, 50f, t); segurar(700)
+        evento(v, MotionEvent.ACTION_DOWN, 50f, t); segurar()
         for (i in 1..20) { evento(v, MotionEvent.ACTION_MOVE, 50f + 740f * i / 20, t); andar(16) }
         repeat(190) { andar(16) } // quadro a quadro: um avanço grande de uma vez junta os quadros
         evento(v, MotionEvent.ACTION_UP, 790f, t); andar(300)

@@ -211,7 +211,7 @@ private fun ConfigSegundoPlano() {
     OdGrupoConfig("Ferramentas em segundo plano") {
         OdLinhaInterruptor(
             "Medir com o app aberto", aberto, { aberto = it },
-            "Gasta bateria: o GPS, a bateria e o Wi-Fi ficam medindo em qualquer tela do app, só para a ferramenta já abrir com os dados prontos. Desligado, cada ferramenta mede quando você abre.",
+            "Gasta bateria: GPS, bateria e Wi-Fi medem em qualquer tela do app, só para a ferramenta já abrir com os dados prontos.",
             FtIcones.Satellite,
         )
         if (gps) OdLinhaInterruptor("GPS com o app fechado", true, { if (!it) desligarFechado(io.github.andrexagris.ferramentas.servicos.ChavesColeta.FECHADO_GPS) },

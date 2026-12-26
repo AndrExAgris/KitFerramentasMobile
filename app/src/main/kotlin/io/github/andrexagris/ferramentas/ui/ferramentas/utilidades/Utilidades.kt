@@ -43,6 +43,7 @@ import io.github.andrexagris.ferramentas.base.localeBr
 import io.github.andrexagris.ferramentas.dados.rememberAjusteFloat
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotaoMedir
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotoes
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLado
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtNota
@@ -172,7 +173,7 @@ private fun Timer() {
     }
     val restante = (fim - agora).coerceAtLeast(0)
     if (rodando || tocando) FtPainel { FtLeitura(if (tocando) "Tempo esgotado" else formatarCronometro(restante + 999, false), tamanho = OdTamanhoLeitura.Destaque) }
-    else FtBotoes {
+    else FtLado {
         FtCampo(minutos, { minutos = it }, "Minutos", Modifier.weight(1f), numerico = true)
         FtCampo(segundos, { segundos = it }, "Segundos", Modifier.weight(1f), numerico = true)
     }

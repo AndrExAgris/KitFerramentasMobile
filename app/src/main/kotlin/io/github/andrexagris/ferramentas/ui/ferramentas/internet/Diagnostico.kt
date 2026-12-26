@@ -75,6 +75,7 @@ import io.github.andrexagris.ferramentas.servicos.ChavesPeriodicas
 import io.github.andrexagris.ferramentas.servicos.TrabalhoPeriodico
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotaoMedir
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotoes
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLado
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
@@ -348,7 +349,7 @@ private fun ScannerPortas() {
         FtCampoEndereco(host, { host = it; erro = null }, erro = erro, aoEnviar = { iniciar() })
         OdSegmentado(listOf("comuns" to "Comuns", "1024" to "1 a 1024", "faixa" to "Faixa"), faixa, { faixa = it })
         if (faixa == "faixa") {
-            FtBotoes {
+            FtLado {
                 FtCampo(inicio, { inicio = it.filter(Char::isDigit) }, "De", Modifier.weight(1f), numerico = true)
                 FtCampo(fim, { fim = it.filter(Char::isDigit) }, "Até", Modifier.weight(1f), numerico = true)
             }

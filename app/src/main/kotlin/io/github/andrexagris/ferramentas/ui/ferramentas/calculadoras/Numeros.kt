@@ -20,7 +20,7 @@ import io.github.andrexagris.ferramentas.dados.rememberTextoSalvo
 import io.github.andrexagris.ferramentas.logica.Equacoes
 import io.github.andrexagris.ferramentas.logica.Fracao
 import io.github.andrexagris.ferramentas.logica.Numeros
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotoes
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLado
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtInfos
@@ -114,8 +114,8 @@ private fun CampoCoef(valor: String, aoMudar: (String) -> Unit, rotulo: String, 
 private fun PrimeiroGrau() {
     val v = listOf("a" to "2", "b" to "3", "c" to "", "d" to "11").map { (n, p) -> rememberTextoSalvo("calc.equacoes.1.$n", p) }
     Text("ax + b = cx + d", style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
-    FtBotoes { listOf("a", "b").forEachIndexed { i, r -> CampoCoef(v[i].value, { v[i].value = it }, r, Modifier.weight(1f)) } }
-    FtBotoes { listOf("c", "d").forEachIndexed { i, r -> CampoCoef(v[i + 2].value, { v[i + 2].value = it }, r, Modifier.weight(1f)) } }
+    FtLado { listOf("a", "b").forEachIndexed { i, r -> CampoCoef(v[i].value, { v[i].value = it }, r, Modifier.weight(1f)) } }
+    FtLado { listOf("c", "d").forEachIndexed { i, r -> CampoCoef(v[i + 2].value, { v[i + 2].value = it }, r, Modifier.weight(1f)) } }
     val f = v.map { coeficiente(it.value) }
     if (f.all { it != null }) Resposta(Equacoes.primeiroGrau(f[0]!!, f[1]!!, f[2]!!, f[3]!!))
 }
@@ -124,7 +124,7 @@ private fun PrimeiroGrau() {
 private fun SegundoGrau() {
     val v = listOf("a" to "1", "b" to "-5", "c" to "6").map { (n, p) -> rememberTextoSalvo("calc.equacoes.2.$n", p) }
     Text("ax² + bx + c = 0", style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
-    FtBotoes { listOf("a", "b", "c").forEachIndexed { i, r -> CampoCoef(v[i].value, { v[i].value = it }, r, Modifier.weight(1f)) } }
+    FtLado { listOf("a", "b", "c").forEachIndexed { i, r -> CampoCoef(v[i].value, { v[i].value = it }, r, Modifier.weight(1f)) } }
     val f = v.map { coeficiente(it.value) }
     if (f.all { it != null }) Resposta(Equacoes.segundoGrau(f[0]!!, f[1]!!, f[2]!!))
 }
@@ -140,7 +140,7 @@ private fun Sistema(n: Int) {
     Text(nomes.mapIndexed { i, x -> "${"abc"[i]}$x" }.joinToString(" + ") + " = ${"abcd"[n]}", style = OdTema.tipografia.uiSubtitulo, color = OdTema.cores.texto)
     for (l in 0 until n) {
         Text("Equação ${l + 1}", style = OdTema.tipografia.uiPequeno, color = OdTema.cores.texto2)
-        FtBotoes { for (k in 0..n) { val i = l * (n + 1) + k; CampoCoef(v[i].value, { v[i].value = it }, if (k == n) "=" else "de ${nomes[k]}".takeIf { n == 2 } ?: nomes[k], Modifier.weight(1f)) } }
+        FtLado { for (k in 0..n) { val i = l * (n + 1) + k; CampoCoef(v[i].value, { v[i].value = it }, if (k == n) "=" else "de ${nomes[k]}".takeIf { n == 2 } ?: nomes[k], Modifier.weight(1f)) } }
     }
     val f = v.map { coeficiente(it.value) }
     if (f.all { it != null }) Resposta(Equacoes.sistema(f.map { it!! }.chunked(n + 1)))

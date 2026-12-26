@@ -16,7 +16,7 @@ import io.github.andrexagris.ferramentas.base.Hipergeometrica
 import io.github.andrexagris.ferramentas.base.num
 import io.github.andrexagris.ferramentas.base.porcentagem
 import io.github.andrexagris.ferramentas.dados.rememberAjusteTexto
-import io.github.andrexagris.ferramentas.ui.ferramentas.FtBotoes
+import io.github.andrexagris.ferramentas.ui.ferramentas.FtLado
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtCampo
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtColuna
 import io.github.andrexagris.ferramentas.ui.ferramentas.FtGraficoBarras
@@ -148,7 +148,7 @@ private fun Moedas() {
     }
     val k = caras.toIntOrNull()
     FtColuna {
-        FtBotoes {
+        FtLado {
             FtCampo(lancamentos, { lancamentos = it.filter(Char::isDigit) }, "Lançamentos", Modifier.weight(1f), numerico = true, erro = erroN)
             FtCampo(caras, { caras = it.filter(Char::isDigit) }, "Caras", Modifier.weight(1f), numerico = true)
         }
@@ -196,7 +196,7 @@ private fun CompraCartas() {
     FtColuna {
         FtCampo(baralho, { baralho = it.filter(Char::isDigit) }, "Cartas no baralho", numerico = true, erro = erroTotal)
         FtCampo(interesse, { interesse = it.filter(Char::isDigit) }, "Cartas do tipo que interessa", numerico = true, erro = erroK)
-        FtBotoes {
+        FtLado {
             FtCampo(compra, { compra = it.filter(Char::isDigit) }, "Cartas compradas", Modifier.weight(1f), numerico = true, erro = erroN)
             FtCampo(minimo, { minimo = it.filter(Char::isDigit) }, "Quero pelo menos", Modifier.weight(1f), numerico = true)
         }
