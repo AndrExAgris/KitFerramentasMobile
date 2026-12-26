@@ -16,7 +16,7 @@ Ponto de partida: tag local `antes-rodada-dez-2026` (v0.12.0). Etapa atual: entr
 | Reordenar favoritos arrastando | feito, com teste de toque |
 | "Medir com o app aberto" desligado por padrão | feito |
 | Cinco rodadas de autocrítica | prontas |
-| Entrega da v0.13.0 | não começou |
+| Entrega da v0.13.0 | main e tag `v0.13.0` enviadas depois de build, 187 testes e lint sem erro; a release sai pelo GitHub Actions |
 
 Achados ao conferir a seção 3: "Girar" só girava a primeira página marcada (referência a função com a marcação antiga); o arraste podia ser roubado pela rolagem da lista num movimento rápido (o gesto agora consome os movimentos antes da rolagem); girar a tela cancelava o salvar e o backup; um segundo Compartilhar podia misturar arquivos; reabrir pelos apps recentes repetia o Compartilhar.
 
@@ -32,7 +32,7 @@ Comparação item por item com a seção 3.2: tudo presente; as contas foram con
 ### Rodada 2: erros e dados
 
 - Um PDF danificado de um jeito que o PdfBox não prevê interrompia a abertura dos outros escolhidos: cada arquivo agora falha sozinho, com o nome dele no aviso.
-- Testes novos com 90 PDFs estragados ao acaso, 80 backups estragados, textos feitos para travar as buscas, senha errada, cancelar no meio, Compartilhar e reabrir pelos apps recentes: nada travou e os dados ficaram inteiros.
+- Testes novos com 60 PDFs estragados ao acaso, 80 backups estragados, textos feitos para travar as buscas, senha errada, cancelar no meio, Compartilhar e reabrir pelos apps recentes: nada travou e os dados ficaram inteiros.
 - Conferido sem mudança: migração 1 para 3 e 2 para 3, backup de formato mínimo, arquivo de backup com campo errado, girar a tela (estado nos ViewModels), falta de espaço, e desfazer da lista de tarefas depois de voltar às listas.
 
 ### Rodada 3: uso e aparência
