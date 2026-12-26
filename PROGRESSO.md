@@ -29,6 +29,12 @@ Comparação item por item com a seção 3.2: tudo presente; as contas foram con
 - Comprimir imagem maior que a memória diminuía os pontos sem dizer: avisa. Ampliar além da memória é recusado com aviso.
 - Raiz de fração no passo a passo sem parênteses ("√16/9"): "√(16/9)".
 
+### Rodada 2: erros e dados
+
+- Um PDF danificado de um jeito que o PdfBox não prevê interrompia a abertura dos outros escolhidos: cada arquivo agora falha sozinho, com o nome dele no aviso.
+- Testes novos com 90 PDFs estragados ao acaso, 80 backups estragados, textos feitos para travar as buscas, senha errada, cancelar no meio, Compartilhar e reabrir pelos apps recentes: nada travou e os dados ficaram inteiros.
+- Conferido sem mudança: migração 1 para 3 e 2 para 3, backup de formato mínimo, arquivo de backup com campo errado, girar a tela (estado nos ViewModels), falta de espaço, e desfazer da lista de tarefas depois de voltar às listas.
+
 Onde está o código: `base/arquivos/` (PDF, imagem, OCR, copiar e salvar), `ui/ferramentas/arquivos/` (telas; `Sessao.kt` é o ViewModel comum), `ui/componentes/Arrastar.kt` (arrastar), `dados/Tarefas.kt`, `dados/Backup.kt`, `servicos/Lembretes.kt`.
 
 ## Sessão de 24/12/2026 (v0.12.0)

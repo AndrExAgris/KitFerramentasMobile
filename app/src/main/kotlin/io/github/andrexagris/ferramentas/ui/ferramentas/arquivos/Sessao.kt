@@ -89,10 +89,14 @@ open class SessaoArquivos(app: Application) : AndroidViewModel(app) {
 
     private suspend fun entrar(novos: List<Arquivo>) {
         for (a in novos) {
-            if (a.pdf && !aceitaProtegido) {
-                try { withContext(Dispatchers.IO) { pdf.abrir(a.file).close() } } catch (_: PrecisaDeSenha) { fila.addLast(a); continue } catch (x: FalhaArquivo) { erro = "\"${a.nome}\": ${x.message}"; continue }
+            // Um arquivo ruim no meio não impede os outros de entrar.
+            try {
+                if (a.pdf && !aceitaProtegido) withContext(Dispatchers.IO) { pdf.abrir(a.file).close() }
+                aceitar(a)
+            } catch (x: CancellationException) { throw x } catch (_: PrecisaDeSenha) { fila.addLast(a) } catch (x: Throwable) {
+                android.util.Log.w("Ferramentas", "Arquivo recusado", x)
+                erro = listOfNotNull(erro, "\"${a.nome}\": ${(x as? FalhaArquivo)?.message ?: "não deu para abrir; ele pode estar danificado."}").joinToString("\n")
             }
-            aceitar(a)
         }
         proximaSenha()
     }

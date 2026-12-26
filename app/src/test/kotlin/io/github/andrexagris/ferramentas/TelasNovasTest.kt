@@ -198,6 +198,51 @@ class SessaoArquivosTest {
         assertEquals(294, io.github.andrexagris.ferramentas.base.arquivos.Imagens.tamanho(r.arquivos[0].file).largura)
     }
 
+    /** Estraga bytes ao acaso: o app pode recusar, mas não pode travar nem perder os arquivos bons. */
+    @Test
+    fun arquivosEstragadosNaoTravam() {
+        val sorte = java.util.Random(42); val bom = pdf(4)
+        val ruins = (0 until 60).map { n -> bom.copyOf(if (n % 5 == 0) sorte.nextInt(bom.size) + 1 else bom.size).also { b -> repeat(1 + n / 2) { b[sorte.nextInt(b.size)] = sorte.nextInt(256).toByte() }; "%PDF-".toByteArray().copyInto(b, 0, 0, minOf(5, b.size)) } }
+        val s = SessaoOrganizar(app)
+        s.importar(ruins.mapIndexed { i, b -> oferecer("x$i", b) } + oferecer("bom", bom), SO_PDF)
+        esperar { while (s.pedeSenha != null && s.trabalho == null) s.desistirDaSenha(); s.trabalho == null && s.fontes.any { it.tamanho == bom.size.toLong() } }
+        s.gerarPdf(null, false); esperar { s.trabalho == null && (s.resultado != null || s.erro != null) }
+        s.resultado = null; s.erro = null
+        val r = SessaoReduzir(app)
+        r.importar(ruins.take(30).mapIndexed { i, b -> oferecer("y$i", b) }, SO_PDF)
+        esperar { while (r.pedeSenha != null && r.trabalho == null) r.desistirDaSenha(); r.trabalho == null && r.entradas.isNotEmpty() }
+        r.comprimirPdf(io.github.andrexagris.ferramentas.base.arquivos.NivelPdf.Forte); esperar { r.trabalho == null && (r.resultado != null || r.erro != null) }
+    }
+
+    @Test
+    fun textoFeitoParaTravarTerminaRapido() {
+        val n = 100_000
+        listOf("1".repeat(n), "a.".repeat(n / 2), "1.".repeat(n / 2), "a-".repeat(n / 2) + "@", "+55 ".repeat(n / 4), "1 ".repeat(n / 2), "www.".repeat(n / 4), "(11) 9".repeat(n / 6), "A1".repeat(n / 2), "R$ 1.".repeat(n / 5), "a@".repeat(n / 2), "x".repeat(n), " ".repeat(n), "1-".repeat(n / 2)).forEach { t ->
+            val i = System.nanoTime()
+            io.github.andrexagris.ferramentas.logica.ExtrairDados.extrair(t)
+            val s = (System.nanoTime() - i) / 1e9
+            assertTrue("${t.take(6)}: $s s", s < 5)
+        }
+    }
+
+    @Test
+    fun backupEstragadoERecusadoSemMexerEmNada() {
+        val dao = io.github.andrexagris.ferramentas.dados.BancoDados.de(app).tarefas()
+        val B = io.github.andrexagris.ferramentas.dados.Backup
+        kotlinx.coroutines.runBlocking {
+            val l = dao.criarLista("Mercado"); dao.adicionar(l, "Arroz")
+            val antes = dao.todas() // o banco fica aberto entre as classes de teste
+            val certo = java.io.ByteArrayOutputStream().also { B.gravar(app, it) }.toByteArray()
+            val sorte = java.util.Random(5)
+            repeat(80) { k ->
+                val b = certo.copyOf(if (k % 3 == 0) sorte.nextInt(certo.size) else certo.size)
+                if (b.isNotEmpty()) repeat(1 + k / 10) { b[sorte.nextInt(b.size)] = sorte.nextInt(256).toByte() }
+                try { B.ler(app, b.inputStream()) } catch (_: io.github.andrexagris.ferramentas.dados.Backup.BackupInvalido) {}
+            }
+            assertEquals(antes, dao.todas()); assertTrue(antes.any { it.texto == "Arroz" })
+        }
+    }
+
     @Test
     fun compartilharDeOutroAppAbreAEscolha() {
         val u = oferecer("contrato", pdf(1))
