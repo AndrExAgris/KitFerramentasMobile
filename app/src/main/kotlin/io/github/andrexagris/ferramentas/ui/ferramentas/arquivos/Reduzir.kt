@@ -45,6 +45,7 @@ internal class SessaoReduzir(app: Application) : SessaoArquivos(app) {
 
     /** Só guarda o que ficou menor. Se nada diminuiu, avisa e não gera arquivo. */
     private fun comprimir(titulo: String, quais: List<Arquivo>, dica: String, uma: (Arquivo, File, (Int, Int) -> Unit) -> Arquivo?) = gerar(titulo) { pasta, passo ->
+        diminuidas = 0
         val bons = ArrayList<Arquivo>(); var antes = 0L; val iguais = ArrayList<String>()
         quais.forEachIndexed { i, a ->
             if (quais.size > 1) passo(i, quais.size)
@@ -53,7 +54,10 @@ internal class SessaoReduzir(app: Application) : SessaoArquivos(app) {
             if (r != null && r.tamanho < a.tamanho * 0.99) { bons += r; antes += a.tamanho } else { r?.file?.delete(); iguais += a.nome }
         }
         if (bons.isEmpty()) throw FalhaArquivo((if (quais.size == 1) "Este arquivo já está bem comprimido: não deu para diminuir deste jeito, e nenhum arquivo foi gerado. " else "Estes arquivos já estão bem comprimidos: nenhum diminuiu, e nada foi gerado. ") + dica)
-        Resultado(bons, if (bons.size == 1) "Arquivo menor pronto" else "Arquivos menores prontos", if (iguais.isEmpty()) null else "Não diminuíram e ficaram de fora: ${iguais.joinToString(", ")}.", antes)
+        Resultado(bons, if (bons.size == 1) "Arquivo menor pronto" else "Arquivos menores prontos", listOfNotNull(
+            if (diminuidas > 0) "Imagem grande demais para a memória deste aparelho: saiu também com menos pontos." else null,
+            if (iguais.isEmpty()) null else "Não diminuíram e ficaram de fora: ${iguais.joinToString(", ")}.",
+        ).joinToString(" ").ifEmpty { null }, antes)
     }
 
     fun comprimirPdf(nivel: NivelPdf?) = comprimir("Comprimindo", entradas.filter { it.pdf }, if (nivel == null) "Tente \"Reduzir qualidade\"." else if (nivel != NivelPdf.Forte) "Tente um nível mais forte." else "O PDF tem mais texto que imagens.") { a, pasta, passo ->
@@ -68,11 +72,15 @@ internal class SessaoReduzir(app: Application) : SessaoArquivos(app) {
         }
     }
 
+    /** Imagens abertas menores do que são, por não caberem na memória: o resultado avisa. */
+    private var diminuidas = 0
+
     fun comprimirImagens(qualidade: Int?) = comprimir("Comprimindo", entradas.filter { it.imagem }, if (qualidade == null) "Tente \"Reduzir qualidade\"." else "Tente uma qualidade menor ou redimensione.") { a, pasta, _ ->
         val tmp = temporario()
         try {
             val formato = if (qualidade == null) Imagens.comprimirSemPerda(a.file, tmp) else {
                 val b = Imagens.abrir(contexto, a.file)
+                if (b.width < (tamanhos[a]?.largura ?: 0)) diminuidas++
                 // JPG serve em todo lugar; quem tem transparência vai de WebP para não perdê-la.
                 val f = if (b.hasAlpha() && temTransparencia(b)) FormatoImagem.Webp else FormatoImagem.Jpg
                 try { tmp.outputStream().buffered().use { Imagens.gravar(b, f, qualidade, it) } } finally { b.recycle() }
@@ -85,16 +93,30 @@ internal class SessaoReduzir(app: Application) : SessaoArquivos(app) {
     fun redimensionar(conta: (Imagens.Tamanho) -> Imagens.Tamanho) {
         val quais = entradas.filter { it.imagem }
         gerar("Redimensionando") { pasta, passo ->
-            val saida = quais.mapIndexed { i, a ->
+            val fora = ArrayList<String>()
+            val saida = quais.mapIndexedNotNull { i, a ->
                 passo(i, quais.size)
-                val t = conta(Imagens.tamanho(a.file))
+                val original = Imagens.tamanho(a.file)
+                val t = conta(original)
+                if (t.largura.toLong() * t.altura > Imagens.limiteDePontos(contexto)) throw FalhaArquivo("${t.largura} × ${t.altura} não cabe na memória deste aparelho. Use uma medida menor.")
                 val formato = FormatoImagem.de(a.mime) ?: FormatoImagem.Jpg
                 val b = Imagens.abrir(contexto, a.file, maxLado = maxOf(t.largura, t.altura) * 2)
                 val r = Imagens.redimensionar(b, t.largura, t.altura)
-                try { novoArquivo(pasta, "${a.base}-${t.largura}x${t.altura}.${formato.extensao}", formato.mime) { f -> f.outputStream().buffered().use { Imagens.gravar(r, formato, if (formato == FormatoImagem.Png) null else 92, it) } } }
-                finally { r.recycle(); b.recycle() }
+                // Com menos pontos, o arquivo não pode sair com mais MB: baixa a qualidade até caber no tamanho da original.
+                val menos = t.largura.toLong() * t.altura < original.largura.toLong() * original.altura
+                val pronto = try {
+                    (if (formato == FormatoImagem.Png) listOf(null) else listOf(92, 80, 65, 50)).firstNotNullOfOrNull { q ->
+                        val f = temporario()
+                        f.outputStream().buffered().use { Imagens.gravar(r, formato, q, it) }
+                        f.takeIf { !menos || it.length() <= a.tamanho } ?: run { f.delete(); null }
+                    }
+                } finally { r.recycle(); b.recycle() }
+                if (pronto == null) { fora += a.nome; return@mapIndexedNotNull null }
+                novoArquivo(pasta, "${a.base}-${t.largura}x${t.altura}.${formato.extensao}", formato.mime) { f -> pronto.copyTo(f, overwrite = true); pronto.delete() } to a.tamanho
             }
-            Resultado(saida, if (saida.size == 1) "Imagem pronta" else "Imagens prontas", null, quais.sumOf { it.tamanho })
+            if (saida.isEmpty()) throw FalhaArquivo("Com essa medida o arquivo ficaria com mais MB que o original, e nada foi gerado. Para uma imagem PNG, converta antes para JPG em Converter arquivos.")
+            Resultado(saida.map { it.first }, if (saida.size == 1) "Imagem pronta" else "Imagens prontas",
+                if (fora.isEmpty()) null else "Ficariam com mais MB que o original e não foram gerados: ${fora.joinToString(", ")}.", saida.sumOf { it.second })
         }
     }
 
@@ -102,7 +124,7 @@ internal class SessaoReduzir(app: Application) : SessaoArquivos(app) {
         val quais = entradas.filter { it.pdf }
         gerar("Mudando o tamanho") { pasta, passo ->
             Resultado(quais.map { a -> novoArquivo(pasta, "${a.base}-${papel.name.lowercase()}.pdf", MIME_PDF) { pdf.mudarPapel(a.file, papel, it, passo) } },
-                if (quais.size == 1) "PDF pronto" else "PDFs prontos", "Todas as páginas em ${papel.rotulo}, sem cortar nem esticar. Links e campos viram parte do desenho.")
+                if (quais.size == 1) "PDF pronto" else "PDFs prontos", "Todas as páginas em ${papel.rotulo}, sem cortar nem esticar. Links e campos viram parte do desenho.", quais.sumOf { it.tamanho })
         }
     }
 

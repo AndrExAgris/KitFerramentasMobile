@@ -70,6 +70,7 @@ class EquacoesTest {
         assertEquals("x = −1", Equacoes.segundoGrau(f("1"), f("2"), f("1")).resposta)
         assertEquals("Sem raízes reais", Equacoes.segundoGrau(f("1"), f("0"), f("1")).resposta)
         assertEquals("x₁ ≈ 1,414214\nx₂ ≈ −1,414214", Equacoes.segundoGrau(f("1"), f("0"), f("-2")).resposta)
+        assertTrue(Equacoes.segundoGrau(f("1"), f("0"), f("-4/9")).passos.any { "√(16/9)" in it.conta })
         assertEquals("x = 3", Equacoes.segundoGrau(f("0"), f("2"), f("-6")).resposta)
         // Confere trocando na equação, com raízes inexatas.
         for (x in Equacoes.segundoGrau(f("2,5"), f("-7/3"), f("-4")).valores) assertEquals(0.0, 2.5 * x.toDouble() * x.toDouble() - 7.0 / 3 * x.toDouble() - 4, 1e-9)

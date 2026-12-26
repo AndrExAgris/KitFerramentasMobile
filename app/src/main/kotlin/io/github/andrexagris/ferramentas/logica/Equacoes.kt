@@ -145,7 +145,7 @@ object Equacoes {
             return Solucao("x = ${x.comDecimal()}", passos, listOf(x.decimal()))
         }
         if (exata != null) {
-            passos += Passo("Tire a raiz do delta", "√$delta = $exata")
+            passos += Passo("Tire a raiz do delta", "√${par(delta)} = $exata")
             val x1 = (-b + exata) / dois; val x2 = (-b - exata) / dois
             passos += Passo("Use a fórmula: x = (−b ± √Δ) ÷ 2a",
                 "x₁ = (${-b} + $exata) ÷ ${par(dois)} = ${x1.comDecimal()}\nx₂ = (${-b} − $exata) ÷ ${par(dois)} = ${x2.comDecimal()}")
@@ -157,7 +157,7 @@ object Equacoes {
         val menosB = BigDecimal((-b).num).divide(BigDecimal(b.den), mc)
         val d = BigDecimal(dois.num).divide(BigDecimal(dois.den), mc)
         val x1 = (menosB + raiz).divide(d, mc); val x2 = (menosB - raiz).divide(d, mc)
-        passos += Passo("Tire a raiz do delta", "√${if ('/' in "$delta") "($delta)" else "$delta"} ≈ ${aprox(raiz)} (não é exata)")
+        passos += Passo("Tire a raiz do delta", "√${par(delta)} ≈ ${aprox(raiz)} (não é exata)")
         passos += Passo("Use a fórmula: x = (−b ± √Δ) ÷ 2a",
             "x₁ = (${-b} + ${aprox(raiz)}) ÷ ${par(dois)} ≈ ${aprox(x1)}\nx₂ = (${-b} − ${aprox(raiz)}) ÷ ${par(dois)} ≈ ${aprox(x2)}")
         return Solucao("x₁ ≈ ${aprox(x1)}\nx₂ ≈ ${aprox(x2)}", passos, listOf(x1, x2))

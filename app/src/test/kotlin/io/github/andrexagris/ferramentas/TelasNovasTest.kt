@@ -185,6 +185,20 @@ class SessaoArquivosTest {
     }
 
     @Test
+    fun redimensionarParaMenosPontosNuncaGeraArquivoMaior() {
+        val s = SessaoReduzir(app)
+        val sorte = java.util.Random(7)
+        val b = android.graphics.Bitmap.createBitmap(300, 200, android.graphics.Bitmap.Config.ARGB_8888)
+        b.setPixels(IntArray(60_000) { sorte.nextInt() or (0xFF shl 24) }, 0, 300, 0, 0, 300, 200)
+        val jpg = java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 55, it) }.toByteArray()
+        s.importar(listOf(oferecer("r", jpg)), PDF_E_IMAGEM); esperar { s.trabalho == null && s.entradas.size == 1 }
+        s.redimensionar { io.github.andrexagris.ferramentas.base.arquivos.Imagens.Tamanho(294, 196) }; esperar { s.trabalho == null && (s.resultado != null || s.erro != null) }
+        val r = s.resultado!!
+        assertTrue("${r.arquivos[0].file.length()} de ${jpg.size}", r.arquivos[0].file.length() in 1..jpg.size)
+        assertEquals(294, io.github.andrexagris.ferramentas.base.arquivos.Imagens.tamanho(r.arquivos[0].file).largura)
+    }
+
+    @Test
     fun compartilharDeOutroAppAbreAEscolha() {
         val u = oferecer("contrato", pdf(1))
         val c = Robolectric.buildActivity(MainActivity::class.java, Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u)).setup()

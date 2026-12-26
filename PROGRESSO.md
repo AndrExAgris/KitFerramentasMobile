@@ -2,7 +2,7 @@
 
 ## Rodada de dezembro (v0.13.0), a partir de 25/12/2026
 
-Ponto de partida: tag local `antes-rodada-dez-2026` (v0.12.0). Etapa atual: fim da seção 3 (testes e lint completos).
+Ponto de partida: tag local `antes-rodada-dez-2026` (v0.12.0). Etapa atual: rodadas de autocrítica.
 
 | Item | Situação |
 | --- | --- |
@@ -19,6 +19,15 @@ Ponto de partida: tag local `antes-rodada-dez-2026` (v0.12.0). Etapa atual: fim 
 | Entrega da v0.13.0 | não começou |
 
 Achados ao conferir a seção 3: "Girar" só girava a primeira página marcada (referência a função com a marcação antiga); o arraste podia ser roubado pela rolagem da lista num movimento rápido (o gesto agora consome os movimentos antes da rolagem); girar a tela cancelava o salvar e o backup; um segundo Compartilhar podia misturar arquivos; reabrir pelos apps recentes repetia o Compartilhar.
+
+### Rodada 1: pedido e regras
+
+Comparação item por item com a seção 3.2: tudo presente; as contas foram conferidas por leitura e pelos testes (`ContasNovasTest`, `ArquivosLogicaTest`, `PdfTest`).
+
+- Redimensionar para menos pontos podia gerar um arquivo com mais MB (JPG já muito comprimido): agora baixa a qualidade até caber no tamanho do original, e se não der avisa e não gera.
+- Mudar o tamanho da página não mostrava antes e depois: mostra.
+- Comprimir imagem maior que a memória diminuía os pontos sem dizer: avisa. Ampliar além da memória é recusado com aviso.
+- Raiz de fração no passo a passo sem parênteses ("√16/9"): "√(16/9)".
 
 Onde está o código: `base/arquivos/` (PDF, imagem, OCR, copiar e salvar), `ui/ferramentas/arquivos/` (telas; `Sessao.kt` é o ViewModel comum), `ui/componentes/Arrastar.kt` (arrastar), `dados/Tarefas.kt`, `dados/Backup.kt`, `servicos/Lembretes.kt`.
 
